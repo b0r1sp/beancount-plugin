@@ -147,6 +147,23 @@ def content_to_bytes(content, content_encoding: str = "auto") -> bytes:
     return content.encode("utf-8")
 
 
+def file_statement(data: bytes, path: Path) -> dict:
+    """The record of a statement that is read in place and NOT stored.
+
+    A file given by path is parsed where it is. Nothing is copied into the
+    book: endpoint security (DLP) may forbid copying a bank export into a
+    synced folder, and the commit does not need the file — the parsed rows are
+    kept in the proposal.
+    """
+    return {
+        "statement_id": None,
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "bytes": len(data),
+        "filename": _clean_filename(path.name),
+        "path": str(path),
+    }
+
+
 def read_statement_file(file_path: str) -> tuple[bytes, str]:
     """The bytes of a statement file on this machine, and its file name.
 
@@ -172,7 +189,7 @@ def read_statement_file(file_path: str) -> tuple[bytes, str]:
             f"{MAX_STATEMENT_BYTES:,}. Export a shorter date range."
         )
     try:
-        return target.read_bytes(), target.name
+        return target.read_bytes(), str(target)
     except OSError as exc:
         raise ProposalError(f"Could not read {target}: {exc}") from None
 
@@ -348,15 +365,21 @@ def propose(book_root, book_text: str, statement_id: str, account: str, **option
     output is kept on the book under the returned ``proposal_id``.
     """
     data, meta = load_statement(book_root, statement_id)
+    return propose_data(book_root, book_text, data, meta, account, **options)
+
+
+def propose_data(book_root, book_text: str, data: bytes, meta: dict, account: str, **options) -> dict:
+    """``propose`` for statement bytes already in hand (``meta`` describes them)."""
     result = importing.propose(
         data, account, book_text=book_text, filename=meta.get("filename", ""), **options,
     )
     result.pop("beancount", None)   # re-rendered at commit, from the rows
+    categorise(book_root, result)
     proposal_id = f"prp_{secrets.token_hex(6)}"
     record = {
         "proposal_id": proposal_id,
         "created_at": _now(),
-        "statement": _public_statement(meta),
+        "statement": meta if meta.get("statement_id") is None else _public_statement(meta),
         "account": result["account"],
         "options": {k: v for k, v in options.items() if v not in ("", None, "auto", {})},
         "result": result,
@@ -364,6 +387,73 @@ def propose(book_root, book_text: str, statement_id: str, account: str, **option
     }
     _save_proposal(book_root, record)
     return summarise(record)
+
+
+# ---------------------------------------------------------------- categorise --
+CATEGORY_SOURCES = ("rule", "history", "ambiguous", "none")
+ALTERNATIVES_LIMIT = 3
+
+
+def categorise(book_root, result: dict) -> None:
+    """Fill in each proposed row's account: a rule first, then the book's history.
+
+    Writes ``row["category"]`` (the account and where it came from) and moves
+    ``row["counter_account"]`` off the placeholder when there is an answer, so
+    the commit writes it unless an override says otherwise. Ambiguous history
+    is reported, never guessed. Broken rules are added to the notes.
+    """
+    from beancount import loader
+
+    from . import history, rules
+
+    rows = result["proposed"]
+    counts = Counter({source: 0 for source in CATEGORY_SOURCES})
+    if rows:
+        main = Path(book_root) / "main.beancount"
+        entries, _errors, _options = loader.load_file(str(main))
+        ruleset = rules.from_entries(entries)
+        hist = history.learn(entries, result["account"])
+        result["notes"] = list(result.get("notes") or []) + ruleset.problems
+        for row in rows:
+            category = _category(row, ruleset, hist)
+            row["category"] = category
+            row["counter_account"] = category["account"]
+            counts[category["source"]] += 1
+    result["categorised"] = dict(counts)
+
+
+def _category(row: dict, ruleset, hist) -> dict:
+    iban = row.get("counterparty_iban") or ""
+    payee = row.get("payee") or ""
+    narration = row.get("narration") or ""
+    rule = ruleset.match(counterparty_iban=iban, payee=payee, narration=narration)
+    if rule is not None:
+        return {"account": rule.account, "source": "rule", "rule": rule.where}
+    placeholder = row["counter_account"]
+    suggestion = hist.suggest(counterparty_iban=iban, payee=payee, narration=narration)
+    if suggestion is None:
+        return {"account": placeholder, "source": "none"}
+    if suggestion.ambiguous:
+        return {
+            "account": placeholder, "source": "ambiguous", "basis": suggestion.basis,
+            "alternatives": dict(list(suggestion.alternatives.items())[:ALTERNATIVES_LIMIT]),
+        }
+    return {
+        "account": suggestion.account, "source": "history",
+        "basis": suggestion.basis, "seen": suggestion.count,
+    }
+
+
+def _group_category(categories: list[dict]) -> dict:
+    """One payee's category: the shared one, or the accounts its rows got."""
+    distinct = {json.dumps(c, sort_keys=True) for c in categories}
+    if len(distinct) == 1:
+        return categories[0]
+    accounts = Counter(c["account"] for c in categories)
+    return {
+        "source": "mixed",
+        "accounts": dict(accounts.most_common(ALTERNATIVES_LIMIT)),
+    }
 
 
 def _money(values: dict) -> dict:
@@ -394,8 +484,11 @@ def summarise(record: dict) -> dict:
             "payee": key, "rows": 0, "net": defaultdict(Decimal),
             "example": row["narration"][:80], "names": Counter(),
             "iban": row.get("counterparty_iban") or "",
+            "categories": [],
         })
         entry["rows"] += 1
+        if row.get("category"):
+            entry["categories"].append(row["category"])
         entry["net"][row["currency"]] += amount
         if row.get("payee"):
             entry["names"][row["payee"][:60]] += 1
@@ -427,6 +520,8 @@ def summarise(record: dict) -> dict:
                 item["names_not_listed"] = len(p["names"]) - 3
         if p["example"].upper() != p["payee"]:
             item["example"] = p["example"]
+        if p["categories"]:
+            item["category"] = _group_category(p["categories"])
         listed.append(item)
 
     dates = [r["date"] for r in rows]
@@ -451,6 +546,7 @@ def summarise(record: dict) -> dict:
             "skipped_sample": source["rows_skipped"][:5],
         },
         "already_in_book": counts.get("skipped_as_already_imported", 0),
+        "categorised": result.get("categorised") or {source: 0 for source in CATEGORY_SOURCES},
         "flagged": {
             "rows": counts.get("flagged_for_review", 0),
             "reasons": [{"reason": r, "rows": n} for r, n in reasons.most_common(8)],
@@ -462,15 +558,20 @@ def summarise(record: dict) -> dict:
         "notes": result["notes"],
         "next_step": (
             "Nothing is written yet. Tell the user the counts, the date range "
-            "and anything flagged. Then choose an account for each payee and call "
-            "commit_proposal with this proposal_id and overrides like "
+            "and anything flagged. Each payee already has a `category`: its "
+            "account and where it came from — a rule in the book (`rule`), "
+            "earlier transactions with the same counterparty (`history`, with "
+            "how many were `seen`), or nothing (`none`, the placeholder "
+            "Expenses:Unclassified / Income:Unclassified). `ambiguous` means "
+            "earlier transactions used different accounts; its `alternatives` "
+            "are listed, the row is NOT guessed — ask the user. Show the user "
+            "the accounts and their source, then call commit_proposal with this "
+            "proposal_id. Pass overrides only for what should differ: "
             '{"payees": {"<payee>": "Expenses:Groceries"}}, using each payee '
-            "value exactly as listed — an IBAN when the statement has one, so "
-            "a counterparty is recognised however its name is spelled. An IBAN "
-            "with several names (a payment provider such as PayPal) may need "
-            "per-row accounts. Payees you leave out "
-            "stay on Expenses:Unclassified / Income:Unclassified. To change or "
-            'drop one row, use {"rows": {"<import_id>": "<account>" or "skip"}}. '
+            "value exactly as listed — an IBAN when the statement has one. An "
+            "IBAN with several names (a payment provider such as PayPal) may "
+            'need per-row accounts: {"rows": {"<import_id>": "<account>" or '
+            '"skip"}}. Overrides beat rules and history. '
             "Do NOT re-type the transactions into add_transactions — the commit "
             "writes them from the parsed rows."
             if rows else
@@ -517,7 +618,8 @@ def parse_overrides(overrides) -> tuple[dict, dict]:
     return {override_key(k): v for k, v in payees.items()}, dict(rows)
 
 
-def commit(ledger, proposal_id: str, overrides=None, open_new_accounts: bool = False) -> dict:
+def commit(ledger, proposal_id: str, overrides=None, open_new_accounts: bool = False,
+           remember: bool = False) -> dict:
     """Write a stored proposal to the book — bean-check, then git, like every write.
 
     The transactions are rendered HERE from the parsed rows. The model's only
@@ -552,6 +654,7 @@ def commit(ledger, proposal_id: str, overrides=None, open_new_accounts: bool = F
 
     chosen: list[importing.Proposal] = []
     skipped_in_book = skipped_by_you = unclassified = 0
+    categorised_by = Counter({"rule": 0, "history": 0, "override": 0, "none": 0})
     for row in rows:
         if row["import_id"] in in_book:
             skipped_in_book += 1
@@ -566,6 +669,11 @@ def commit(ledger, proposal_id: str, overrides=None, open_new_accounts: bool = F
             skipped_by_you += 1
             continue
         counter = target or row["counter_account"]
+        if target:
+            categorised_by["override"] += 1
+        else:
+            source = (row.get("category") or {}).get("source", "none")
+            categorised_by[source if source in ("rule", "history") else "none"] += 1
         if counter in (importing.EXPENSE_PLACEHOLDER, importing.INCOME_PLACEHOLDER):
             unclassified += 1
         chosen.append(importing.Proposal(
@@ -627,14 +735,43 @@ def commit(ledger, proposal_id: str, overrides=None, open_new_accounts: bool = F
         raise
     record["committed"] = {"commit": result.commit, "at": _now()}
     _save_proposal(root, record)
-    return {
+    outcome = {
         "commit": result.commit,
         "message": result.message,
         "proposal_id": proposal_id,
         "written": len(chosen),
         "flagged": sum(1 for p in chosen if p.flag == "!"),
         "still_unclassified": unclassified,
+        "categorised_by": dict(categorised_by),
         "skipped_already_in_book": skipped_in_book,
         "skipped_by_overrides": skipped_by_you,
         "opened_accounts": opened,
     }
+    if remember:
+        outcome["remembered"] = _remember(ledger, payees, proposal_id)
+    return outcome
+
+
+def _remember(ledger, payees: dict, proposal_id: str) -> dict:
+    """Save the payee accounts chosen at commit as rules, in a commit of their own.
+
+    An IBAN key becomes an ``iban`` rule; a name key an exact ``payee`` rule
+    (``^BILLA DANKT$``, matched against the payee key). ``skip`` and per-row
+    overrides are not remembered. The import is already committed, so a
+    failure here is reported, not raised.
+    """
+    from . import rules
+
+    specs = []
+    for key, account in sorted(payees.items()):
+        if account == SKIP:
+            continue
+        iban = importing.normalise_iban(key)
+        specs.append(("iban", iban, account) if iban
+                     else ("payee", rules.exact_payee_pattern(key), account))
+    if not specs:
+        return {"added": 0, "commit": None}
+    try:
+        return rules.add(ledger, specs, message=f"Remember {len(specs)} rules from {proposal_id}")
+    except LedgerError as exc:
+        return {"added": 0, "commit": None, "error": str(exc)}

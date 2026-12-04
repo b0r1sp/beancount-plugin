@@ -97,6 +97,16 @@ _GIT_MISSING = (
 ACCOUNTS_FILE = "accounts.beancount"
 TRANSACTIONS_FILE = "transactions.beancount"
 PRICES_FILE = "prices.beancount"
+# Categorisation rules (`custom "rule"` entries, see rules.py). Written by hand
+# or by the rule tools, never by add_directives: the write gate refuses custom.
+RULES_FILE = "rules.beancount"
+RULES_FILE_HEADER = (
+    "; Categorisation rules. One per line:\n"
+    ';   2026-12-01 custom "rule" "iban"  "<IBAN>"    Expenses:Category\n'
+    ';   2026-12-01 custom "rule" "payee" "<pattern>" Expenses:Category\n'
+    ';   2026-12-01 custom "rule" "text"  "<pattern>" Expenses:Category\n'
+    "; text beats iban beats payee; within a kind the newer rule wins.\n"
+)
 
 _OPEN_PREFIXES = ("open ", "close ", "commodity ", "note ", "document ")
 
@@ -117,6 +127,9 @@ _ALLOWED_DATED_KINDS = frozenset(
     {"open", "close", "commodity", "balance", "pad", "note", "document",
      "price", "event"}
 )
+
+# `include "file"` at the start of a line, in any book file.
+_INCLUDE_LINE_RE = re.compile(r'^include\s+"([^"]+)"', re.MULTILINE)
 
 # A transaction line is a date followed by `txn` or a single-character flag.
 _TXN_FLAGS = frozenset("*!&#?%PSTCURM")
@@ -889,6 +902,7 @@ class Ledger:
             f'include "{ACCOUNTS_FILE}"\n'
             f'include "{TRANSACTIONS_FILE}"\n'
             f'include "{PRICES_FILE}"\n'
+            f'include "{RULES_FILE}"\n'
         )
         (self.root / ACCOUNTS_FILE).write_text(
             "; Account openings live here.\n"
@@ -896,6 +910,7 @@ class Ledger:
         )
         (self.root / TRANSACTIONS_FILE).write_text("; Transactions live here.\n")
         (self.root / PRICES_FILE).write_text("; Price directives live here.\n")
+        (self.root / RULES_FILE).write_text(RULES_FILE_HEADER)
         (self.root / ".gitignore").write_text(
             "".join(line + "\n" for line in GITIGNORE_LINES)
         )
@@ -913,6 +928,7 @@ class Ledger:
                 ACCOUNTS_FILE,
                 TRANSACTIONS_FILE,
                 PRICES_FILE,
+                RULES_FILE,
             ],
         )
 
@@ -1103,6 +1119,54 @@ class Ledger:
                 text = rounding_account_open_line() + "\n" + text
         return text, rounding
 
+    def edit_rules(self, plan, message: str) -> dict:
+        """Change ``rules.beancount`` under the write lock, validate, commit.
+
+        ``plan()`` runs INSIDE the lock, so the line numbers it reads are the
+        lines it changes; it returns ``(lines_to_add, line_numbers_to_drop)``.
+        The rule lines are composed by ``rules.format_rule`` from checked
+        values, never from caller text, which is why this bypasses the gate
+        that refuses ``custom`` from the write tools.
+
+        A book made before rules existed gets the file, and an ``include`` of it
+        at the end of ``main.beancount``, in the same commit.
+        """
+        with self.write_lock():
+            add, drop = plan()
+            path = self.root / RULES_FILE
+            existed = path.exists()
+            old_rules = path.read_text() if existed else None
+            main_text = self.main.read_text()
+            included = re.search(
+                r'^include\s+"' + re.escape(RULES_FILE) + r'"', main_text, re.MULTILINE
+            )
+            if not add and not drop:
+                head = self._git("rev-parse", "--short", "HEAD", check=False).stdout.strip()
+                return {"added": 0, "removed": 0, "commit": None, "head": head,
+                        "created_rules_file": False, "added_include": False}
+
+            lines = (old_rules if existed else RULES_FILE_HEADER).splitlines()
+            kept = [line for number, line in enumerate(lines, start=1) if number not in drop]
+            changes = {RULES_FILE: "\n".join(kept + list(add)) + "\n"}
+            if not included:
+                sep = "" if main_text.endswith("\n") or not main_text else "\n"
+                changes["main.beancount"] = main_text + sep + f'include "{RULES_FILE}"\n'
+            backups = {RULES_FILE: old_rules, "main.beancount": main_text}
+            try:
+                for name, content in changes.items():
+                    self._write_atomic(self.root / name, content)
+                self.validate()
+                result = self._commit(message, sorted(changes))
+            except BaseException:
+                if not existed:
+                    path.unlink(missing_ok=True)
+                self._restore({n: o for n, o in backups.items() if o is not None})
+                raise
+            return {
+                "added": len(add), "removed": len(drop), "commit": result.commit,
+                "created_rules_file": not existed, "added_include": not included,
+            }
+
     def upgrade_template(self) -> CommitResult | None:
         """Bring an existing book up to the template ``init`` writes today.
 
@@ -1283,12 +1347,37 @@ class Ledger:
 
     # ---- reads -----------------------------------------------------------
     def read_all(self) -> str:
+        """The text of every file of the book: main.beancount and all it includes.
+
+        Not only the files ``init`` makes: a book may include its own files
+        (a migrated history, a hand-kept file), and the import reads this text
+        to know which accounts are open and which rows are already booked.
+        Missing one re-opens an account (a duplicate ``open``) or books a row
+        twice.
+        """
         parts = []
-        for name in (ACCOUNTS_FILE, TRANSACTIONS_FILE, PRICES_FILE):
-            path = self.root / name
-            if path.exists():
-                parts.append(f"; ==== {name} ====\n" + path.read_text())
+        for path in self._book_files():
+            name = path.relative_to(self.root) if path.is_relative_to(self.root) else path
+            parts.append(f"; ==== {name} ====\n" + path.read_text())
         return "\n".join(parts)
+
+    def _book_files(self) -> list[Path]:
+        """main.beancount and every file it includes, recursively (globs too)."""
+        import glob
+
+        seen: list[Path] = []
+        todo = [self.main]
+        while todo:
+            path = todo.pop(0).resolve()
+            if path in seen or not path.is_file():
+                continue
+            seen.append(path)
+            for match in _INCLUDE_LINE_RE.finditer(path.read_text()):
+                pattern = match.group(1)
+                if not os.path.isabs(pattern):
+                    pattern = str(path.parent / pattern)
+                todo.extend(Path(p) for p in sorted(glob.glob(pattern)))
+        return seen
 
     def query(self, bql: str) -> list[dict[str, str]]:
         """Run a BQL query via bean-query and return rows as dicts.

@@ -21,7 +21,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
 from .ledger import Ledger, LedgerError
-from . import assessment, instructions, proposals, receipts, reporting
+from . import assessment, charts, instructions, proposals, receipts, reporting, rules
 
 BOOK_ENV = "BEANCOUNT_BOOK"
 
@@ -293,6 +293,26 @@ def list_accounts() -> str:
     return "\n".join(_require(_book()).accounts()) or "(no accounts yet)"
 
 
+@mcp.tool(**_tool("Starter chart of accounts", 'read', destructive=False, idempotent=True))
+def starter_chart(language: str = "de-AT", currency: str = "EUR") -> str:
+    """A starter chart of accounts for a household, as `open` directives.
+
+    language: "de-AT" (German names, Austrian terms) or "en". currency: the
+    book's currency; bank, card and loan accounts are pinned to it, category
+    accounts are not. Accounts already open in the book are left out. Nothing
+    is written: show the chart to the user, remove what they do not want, and
+    open the rest with open_accounts.
+    """
+    ledger = _book()
+    opened: set[str] = set()
+    if ledger.exists():
+        opened = rules._opened(rules._load_entries(ledger.main))
+    try:
+        return charts.render(language, currency, skip=opened)
+    except ValueError as exc:
+        raise LedgerError(str(exc)) from None
+
+
 @mcp.tool(**_tool("Read the whole ledger", 'read', destructive=False, idempotent=True))
 def get_ledger() -> str:
     """Return the full plain-text ledger (accounts, transactions, prices)."""
@@ -385,8 +405,9 @@ def propose_transactions(
 
     Give exactly ONE source:
     - `file_path` — the FULL path of the statement file on this machine.
-      Preferred: the server reads the file and its rows never pass through
-      you, so a large statement (up to 8 MB) is no problem;
+      Preferred: the server reads the file in place (it is not copied into
+      the book) and its rows never pass through you, so a large statement
+      (up to 8 MB) is no problem;
     - `statement_id` when you were given one (`stm_…`): the statement is
       already staged beside the book, so do NOT ask for or copy the file;
     - `content` — the statement's bytes, base64-encoded, or its text pasted
@@ -430,9 +451,14 @@ def propose_transactions(
             "statement's text or base64). Nothing was read."
         )
     if file_path.strip():
-        data, name = proposals.read_statement_file(file_path)
-        statement_id = proposals.stage_statement(book.root, data, filename or name)["statement_id"]
-    elif not statement_id:
+        # Read in place, never copied into the book (see proposals.file_statement).
+        data, path = proposals.read_statement_file(file_path)
+        meta = proposals.file_statement(data, Path(path))
+        if filename:
+            meta["filename"] = proposals._clean_filename(filename)
+        summary = proposals.propose_data(book.root, book.read_all(), data, meta, account, **options)
+        return json.dumps(summary, separators=(",", ":"), ensure_ascii=False)
+    if not statement_id:
         statement_id = proposals.stage_statement(
             book.root, proposals.content_to_bytes(content, content_encoding), filename,
         )["statement_id"]
@@ -444,7 +470,9 @@ def propose_transactions(
 
 
 @mcp.tool(**_tool("Write a proposed import", 'write', destructive=False, idempotent=True))
-def commit_proposal(proposal_id: str, overrides: str = "", open_new_accounts: bool = False) -> str:
+def commit_proposal(
+    proposal_id: str, overrides: str = "", open_new_accounts: bool = False, remember: bool = False,
+) -> str:
     """Write a proposal from `propose_transactions` into the book, as ONE commit.
 
     `overrides` is a JSON object with the accounts you chose:
@@ -467,14 +495,54 @@ def commit_proposal(proposal_id: str, overrides: str = "", open_new_accounts: bo
     the names with the user, then call again with open_new_accounts=true to
     open them in the same commit.
 
+    remember=true also saves each payee account from `overrides.payees` as a
+    categorisation rule (an IBAN as an `iban` rule, a name as an exact `payee`
+    rule), in a second commit, so the next import finds it. Ask the user once
+    per import whether to remember; per-row overrides and "skip" are never
+    remembered.
+
     Only commit after the user has agreed.
     """
     # Raises on refusal, unlike `add_transactions`' catch-and-return, on
     # purpose: MCP reports a raise as `isError: true`, so a caller branching on
     # the error flag cannot read a refused commit as a written one.
     book = _require(_book())
-    result = proposals.commit(book, proposal_id, overrides, open_new_accounts)
+    result = proposals.commit(book, proposal_id, overrides, open_new_accounts, remember)
     return json.dumps(result, indent=1)
+
+
+# ------------------------------------------------------------------ rules ----
+@mcp.tool(**_tool("List categorisation rules", 'read', destructive=False, idempotent=True))
+def list_rules() -> str:
+    """List the book's categorisation rules (`custom "rule"` entries), the one in
+    force first, with where each is written; rules that are broken (an unopened
+    account, a bad pattern) under `problems`. `rules_file` says whether
+    rules.beancount exists and is included — if not, the first add_rule creates
+    it and adds `include "rules.beancount"` to main.beancount; tell the user."""
+    return json.dumps(rules.status(_require(_book())), indent=1)
+
+
+@mcp.tool(**_tool("Add a categorisation rule", 'write', destructive=False, idempotent=True))
+def add_rule(kind: str, pattern: str, account: str) -> str:
+    """Add a rule that puts imported rows on `account`, and commit it.
+
+    kind: "iban" — the counterparty IBAN (exact); "payee" — a case-insensitive
+    regular expression searched in the payee name (and in its key without
+    digit words); "text" — a regular expression searched in the narration, for
+    payment providers such as PayPal whose IBAN stands for many merchants.
+    `text` beats `iban` beats `payee`. A rule with the same kind and pattern is
+    replaced. The account must be open. Show the user the rule before adding.
+    """
+    out = rules.add(_require(_book()), [(kind, pattern, account)])
+    return json.dumps(out, indent=1)
+
+
+@mcp.tool(**_tool("Remove a categorisation rule", 'write', destructive=True, idempotent=False))
+def remove_rule(kind: str, pattern: str) -> str:
+    """Remove the rule with this kind and pattern from rules.beancount, and
+    commit. A rule written elsewhere in the book is named, not removed."""
+    out = rules.remove(_require(_book()), kind, pattern)
+    return json.dumps(out, indent=1)
 
 
 # ---------------------------------------------------------------- reports ----

@@ -1,0 +1,280 @@
+"""Categorisation rules kept in the book as `custom "rule"` entries.
+
+    2026-12-01 custom "rule" "iban"  "AT61 1904 3002 3457 3201" Expenses:Wohnen:Energie
+    2026-12-01 custom "rule" "payee" "BILLA|HOFER"              Expenses:Lebensmittel
+    2026-12-01 custom "rule" "text"  "PAYPAL.*Steam"            Expenses:Freizeit:Spiele
+
+The rules are plain Beancount: git versions them, bean-check parses them and
+Fava shows them. New books keep them in ``rules.beancount``, included from
+``main.beancount``; a rule anywhere else in the book counts the same.
+
+Kinds, and what each one is compared with:
+
+* ``iban``  — the counterparty IBAN, exactly (spaces and case do not matter).
+* ``payee`` — a case-insensitive regular expression searched in the payee.
+* ``text``  — a case-insensitive regular expression searched in the narration.
+  For payment providers (PayPal, Klarna) whose IBAN stands for many merchants.
+
+The most specific kind wins: ``text`` before ``iban`` before ``payee``. Within
+one kind the newer rule wins (later date, then later in the file), so a rule
+can be replaced by adding a new one.
+
+A ``payee`` pattern is tried on the payee as written and on its key (the
+payee without words that contain digits, uppercased — ``proposals.payee_key``),
+so ``^BILLA DANKT$`` matches "BILLA DANKT 4711".
+
+Beancount does not check the account of a `custom` entry against `open`, so
+this module does. A broken rule is skipped and reported, never fatal: one typo
+must not stop an import.
+"""
+from __future__ import annotations
+
+import datetime
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from .importing import normalise_iban
+from .ledger import RULES_FILE, RULES_FILE_HEADER, LedgerError  # noqa: F401 (re-exported)
+from .proposals import _ACCOUNT_RE, payee_key
+
+KINDS = ("text", "iban", "payee")  # most specific first
+_RANK = {kind: rank for rank, kind in enumerate(KINDS)}
+_INCLUDE_RE = re.compile(r'^include\s+"' + re.escape(RULES_FILE) + r'"\s*(;.*)?$', re.MULTILINE)
+_REGEX_SPECIALS = re.compile(r"([.^$*+?{}\[\]\\|()])")
+
+
+@dataclass(frozen=True)
+class Rule:
+    kind: str
+    pattern: str
+    account: str
+    date: str
+    where: str  # "file:line"
+    order: int  # position in the book, for "later wins"
+    regex: re.Pattern | None = field(default=None, compare=False, repr=False)
+    file: str = ""
+    line: int = 0
+
+    def matches(self, counterparty_iban: str, payee: str, narration: str) -> bool:
+        if self.kind == "iban":
+            return bool(counterparty_iban) and normalise_iban(counterparty_iban) == self.pattern
+        if self.kind == "payee":
+            # A row without a payee is grouped by its narration (group_key),
+            # so a payee rule falls back to it the same way.
+            name = payee or narration
+            return bool(name) and (
+                self.regex.search(name) is not None
+                or self.regex.search(payee_key(name)) is not None
+            )
+        return bool(narration) and self.regex.search(narration) is not None
+
+    def public(self) -> dict:
+        return {"kind": self.kind, "pattern": self.pattern, "account": self.account,
+                "date": self.date, "where": self.where}
+
+
+@dataclass
+class RuleSet:
+    rules: list[Rule] = field(default_factory=list)
+    problems: list[str] = field(default_factory=list)
+
+    def match(self, counterparty_iban: str = "", payee: str = "", narration: str = "") -> Rule | None:
+        hits = [r for r in self.rules if r.matches(counterparty_iban, payee, narration)]
+        if not hits:
+            return None
+        return min(hits, key=_precedence)
+
+    def same(self, kind: str, pattern: str) -> list[Rule]:
+        """The rules with this kind and (normalised) pattern, the one in force first."""
+        return sorted((r for r in self.rules if r.kind == kind and r.pattern == pattern),
+                      key=_precedence)
+
+
+def _precedence(rule: Rule):
+    return (_RANK[rule.kind], _negate(rule.date), -rule.order)
+
+
+def _negate(date: str) -> tuple[int, ...]:
+    return tuple(-int(part) for part in date.split("-"))
+
+
+def _load_entries(main):
+    from beancount import loader
+
+    entries, _errors, _options = loader.load_file(str(main))
+    return entries
+
+
+def load(main: str | Path) -> RuleSet:
+    """Read every `custom "rule"` entry of the book whose main file is ``main``."""
+    return from_entries(_load_entries(main))
+
+
+def _opened(entries) -> set[str]:
+    from beancount.core import data
+
+    return {e.account for e in entries if isinstance(e, data.Open)}
+
+
+def from_entries(entries) -> RuleSet:
+    """The rules among already-loaded book ``entries``."""
+    from beancount.core import data
+
+    opened = _opened(entries)
+    ruleset = RuleSet()
+    customs = [e for e in entries if isinstance(e, data.Custom) and e.type == "rule"]
+    for order, entry in enumerate(customs):
+        where = f"{entry.meta.get('filename', '?')}:{entry.meta.get('lineno', '?')}"
+        try:
+            ruleset.rules.append(_parse(entry, where, order, opened))
+        except ValueError as exc:
+            ruleset.problems.append(f"Rule at {where} skipped: {exc}")
+    return ruleset
+
+
+def _parse(entry, where: str, order: int, opened: set[str]) -> Rule:
+    values = entry.values
+    if len(values) != 3:
+        raise ValueError(
+            f"needs three values (kind, pattern, account), found {len(values)}"
+        )
+    kind, pattern, account = values
+    if kind.dtype is not str:
+        raise ValueError(f"unknown kind {kind.value!r}; use one of {', '.join(KINDS)}")
+    if pattern.dtype is not str:
+        raise ValueError("the pattern must be a quoted string")
+    if account.dtype is str or not isinstance(account.value, str):
+        raise ValueError(
+            f"{account.value!r} is not an account; write it without quotes"
+        )
+    text, regex = _validate(kind.value, pattern.value, account.value, opened)
+    return Rule(kind.value, text, account.value, str(entry.date), where, order, regex,
+                str(entry.meta.get("filename", "")), int(entry.meta.get("lineno", 0)))
+
+
+def _validate(kind: str, pattern: str, account: str | None, opened: set[str]):
+    """``(normalised pattern, compiled regex or None)``, or ValueError saying why not."""
+    if kind not in KINDS:
+        raise ValueError(f"unknown kind {kind!r}; use one of {', '.join(KINDS)}")
+    if "\n" in pattern or "\r" in pattern:
+        raise ValueError("the pattern must be one line")
+    text = pattern.strip()
+    if not text:
+        raise ValueError("empty pattern")
+    if account is not None:
+        if not _ACCOUNT_RE.match(account):
+            raise ValueError(
+                f"{account!r} is not an account; write it without quotes, "
+                "like Expenses:Groceries"
+            )
+        if account not in opened:
+            raise ValueError(f"account {account} is not open in the book")
+    if kind == "iban":
+        iban = normalise_iban(text)
+        if not iban:
+            raise ValueError(f"{pattern!r} is not a valid IBAN")
+        return iban, None
+    try:
+        return text, re.compile(text, re.IGNORECASE)
+    except re.error as exc:
+        raise ValueError(f"{text!r} is not a valid pattern ({exc})") from None
+
+
+# ------------------------------------------------------------------ writing --
+def quote(text: str) -> str:
+    """A Beancount string literal: backslashes and quotes escaped."""
+    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def format_rule(date: str, kind: str, pattern: str, account: str) -> str:
+    return f'{date} custom "rule" {quote(kind)} {quote(pattern)} {account}'
+
+
+def exact_payee_pattern(key: str) -> str:
+    """A payee pattern that matches exactly this payee key: ``^BILLA DANKT$``."""
+    return "^" + _REGEX_SPECIALS.sub(r"\\\1", key) + "$"
+
+
+def status(ledger) -> dict:
+    ruleset = load(ledger.main)
+    rules_file = ledger.root / RULES_FILE
+    return {
+        "rules_file": {
+            "exists": rules_file.exists(),
+            "included": bool(_INCLUDE_RE.search(ledger.main.read_text())),
+        },
+        "rules": [r.public() for r in sorted(ruleset.rules, key=_precedence)],
+        "problems": ruleset.problems,
+    }
+
+
+def _in_rules_file(rule: Rule, ledger) -> bool:
+    try:
+        return Path(rule.file).resolve() == (ledger.root / RULES_FILE).resolve()
+    except OSError:
+        return False
+
+
+def add(ledger, specs, date: str = "", message: str = "") -> dict:
+    """Write rules ``[(kind, pattern, account), ...]`` to ``rules.beancount``.
+
+    A rule with the same kind and pattern in ``rules.beancount`` is replaced; an
+    identical rule already in force is left alone. Every rule is checked before
+    anything is written: one bad rule refuses the whole call.
+    """
+    date = date or datetime.date.today().isoformat()
+    try:
+        datetime.date.fromisoformat(date)
+    except ValueError:
+        raise LedgerError(f"{date!r} is not a date like 2026-12-01. Nothing was written.") from None
+
+    def plan():
+        entries = _load_entries(ledger.main)
+        opened = _opened(entries)
+        ruleset = from_entries(entries)
+        wanted: dict[tuple[str, str], str] = {}
+        for kind, pattern, account in specs:
+            try:
+                text, _regex = _validate(kind, pattern, account, opened)
+            except ValueError as exc:
+                raise LedgerError(f"Rule refused: {exc}. Nothing was written.") from None
+            wanted[(kind, text)] = account  # the last one for a pattern wins
+        lines, drop = [], set()
+        for (kind, text), account in wanted.items():
+            same = ruleset.same(kind, text)
+            if same and same[0].account == account:
+                continue
+            drop |= {r.line for r in same if _in_rules_file(r, ledger)}
+            lines.append(format_rule(date, kind, text, account))
+        return lines, drop
+
+    count = len(specs)
+    message = message or f"Add {count} categorisation rule{'s' if count != 1 else ''}"
+    outcome = ledger.edit_rules(plan, message)
+    return {**outcome, "date": date}
+
+
+def remove(ledger, kind: str, pattern: str) -> dict:
+    """Remove the rules with this kind and pattern from ``rules.beancount``."""
+    try:
+        text, _regex = _validate(kind, pattern, None, set())
+    except ValueError as exc:
+        raise LedgerError(f"Rule refused: {exc}. Nothing was written.") from None
+    elsewhere: list[str] = []
+
+    def plan():
+        same = load(ledger.main).same(kind, text)
+        if not same:
+            raise LedgerError(f"No rule {kind} {text!r} in the book. Nothing was written.")
+        inside = {r.line for r in same if _in_rules_file(r, ledger)}
+        elsewhere.extend(r.where for r in same if not _in_rules_file(r, ledger))
+        if not inside:
+            raise LedgerError(
+                f"The rule {kind} {text!r} is not in {RULES_FILE} but in "
+                f"{', '.join(elsewhere)}. Remove it there by hand. Nothing was written."
+            )
+        return [], inside
+
+    outcome = ledger.edit_rules(plan, f"Remove categorisation rule {kind} {text}")
+    return {**outcome, "not_removed": elsewhere}
