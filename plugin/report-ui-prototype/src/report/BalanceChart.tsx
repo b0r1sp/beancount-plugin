@@ -24,7 +24,7 @@ export function BalanceChart({ book, until, horizon, onHorizon }: { book: Book; 
     <>
       <EuiFlexGroup alignItems="center" justifyContent="spaceBetween" responsive={false}>
         <EuiFlexItem grow={false}>
-          <EuiTitle size="s"><h2>Kontostand Girokonto: Verlauf und Prognose</h2></EuiTitle>
+          <EuiTitle size="s"><h2>Kontostand {book.bank.split(':').pop()}: Verlauf und Prognose</h2></EuiTitle>
         </EuiFlexItem>
         <EuiFlexItem grow={false}>
           <EuiButtonGroup legend="Horizont der Prognose" options={HORIZONS} idSelected={horizon} onChange={onHorizon} buttonSize="compressed" />

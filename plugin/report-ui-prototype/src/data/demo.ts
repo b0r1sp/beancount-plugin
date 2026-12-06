@@ -176,7 +176,7 @@ export const demo: Book = {
   year: YEAR,
   today: TODAY,
   currency: 'EUR',
-  bank: 'Assets:Bank:Giro',
+  bank: 'Assets:Bank:Girokonto',
   openingBalance: 4600,
   overdraftLimit: -3000,
   categories,

@@ -23,9 +23,20 @@ key-figure tiles; expenses as positive amounts.
 ## Data
 
 `src/data/demo.ts` generates a made-up household (fixed seed, generic payees). The shape is
-`src/data/types.ts`. To look at real figures, write a `Book` as JSON to
-`src/data/local.json`: it is ignored by git and replaces the demo data when present.
-Never commit real figures.
+`src/data/types.ts`.
+
+To look at your own book, export it from the repository root:
+
+```bash
+uv run --project plugin python tools/export_report_ui.py ~/path/to/main.beancount --account Assets:Bank:Giro
+```
+
+This writes `src/data/local.json`. git ignores that file, and the prototype shows it instead
+of the demo data (restart `npm run dev` after the first export). Never commit it. The script
+reads plan, schedules and variance notes from `custom "plan"`, `custom "schedule"` and
+`custom "variance-note"` entries; without them it takes the plan from the previous year's
+monthly average and finds monthly payments in the last four months. See the docstring of
+`tools/export_report_ui.py` for the details.
 
 ## Layout and kitchen sink
 
