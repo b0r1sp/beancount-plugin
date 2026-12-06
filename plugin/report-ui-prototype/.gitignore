@@ -1,0 +1,4 @@
+node_modules/
+dist/
+# Real figures from a book. Never commit.
+src/data/local.json

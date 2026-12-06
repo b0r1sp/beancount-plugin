@@ -1,0 +1,31 @@
+{
+  "name": "report-ui-prototype",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Throwaway prototype: plan vs. actual and balance forecast with Elastic UI",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@elastic/charts": "^74.0.0",
+    "@elastic/datemath": "^5.0.3",
+    "@elastic/eui": "^124.0.0",
+    "@elastic/eui-theme-borealis": "^8.4.0",
+    "@emotion/css": "^11.13.5",
+    "@emotion/react": "^11.14.0",
+    "moment": "^2.31.0",
+    "moment-timezone": "^0.5.48",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.1"
+  }
+}
