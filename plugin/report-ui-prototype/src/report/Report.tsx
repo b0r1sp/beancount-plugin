@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { EuiPanel, EuiSpacer, EuiTab, EuiTabs } from '@elastic/eui';
 import type { Book, Kind } from '../data';
 import { endOfMonthAfter, rows as buildRows, todayParts } from '../model';
@@ -11,9 +11,10 @@ import { deviations, VarianceTable } from './VarianceTable';
 export type TabId = 'ausgaben' | 'einnahmen' | 'abweichungen' | 'prognose';
 const TAB_IDS: TabId[] = ['ausgaben', 'einnahmen', 'abweichungen', 'prognose'];
 
+// The tab lives in the hash (#prognose): artifact pages pass only a plain #name.
 const fromUrl = (): TabId => {
-  const t = new URLSearchParams(location.search).get('tab') as TabId | null;
-  return t && TAB_IDS.includes(t) ? t : 'ausgaben';
+  const t = location.hash.slice(1) as TabId;
+  return TAB_IDS.includes(t) ? t : 'ausgaben';
 };
 
 /**
@@ -26,6 +27,16 @@ export function Report({ book }: { book: Book }) {
   const [kind, setKind] = useState<Kind>(tab === 'einnahmen' ? 'income' : 'expense');
   const [horizon, setHorizon] = useState('12');
 
+  useEffect(() => {
+    const onHash = () => {
+      const t = fromUrl();
+      setTab(t);
+      if (t === 'ausgaben') setKind('expense');
+      if (t === 'einnahmen') setKind('income');
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
   const all = useMemo(() => buildRows(book), [book]);
   const { month, share } = todayParts(book);
   const until = endOfMonthAfter(book, Number(horizon));
@@ -35,7 +46,11 @@ export function Report({ book }: { book: Book }) {
     setTab(t);
     if (t === 'ausgaben') setKind('expense');
     if (t === 'einnahmen') setKind('income');
-    history.replaceState(null, '', `?tab=${t}`);
+    try {
+      history.replaceState(null, '', `#${t}`);
+    } catch {
+      // some viewers refuse; the tab still switches
+    }
   };
 
   const tabs: { id: TabId; name: string }[] = [

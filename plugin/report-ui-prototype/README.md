@@ -33,7 +33,7 @@ Needs Node 20 or later.
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173/?tab=prognose  (ausgaben, einnahmen, abweichungen, prognose)
+npm run dev        # http://localhost:5173/#prognose  (ausgaben, einnahmen, abweichungen, prognose)
 npm run build      # static files in dist/
 ```
 
