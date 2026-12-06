@@ -7,51 +7,32 @@ import { BalanceChart } from './BalanceChart';
 import { YearGrid } from './YearGrid';
 import { ForecastTab } from './ForecastTab';
 import { deviations, VarianceTable } from './VarianceTable';
+import { go } from '../router';
 
 export type TabId = 'ausgaben' | 'einnahmen' | 'abweichungen' | 'prognose';
 const TAB_IDS: TabId[] = ['ausgaben', 'einnahmen', 'abweichungen', 'prognose'];
 
-// The tab lives in the hash (#prognose): artifact pages pass only a plain #name.
-const fromUrl = (): TabId => {
-  const t = location.hash.slice(1) as TabId;
-  return TAB_IDS.includes(t) ? t : 'ausgaben';
-};
+export const tabOf = (hash: string): TabId => (TAB_IDS.includes(hash as TabId) ? (hash as TabId) : 'ausgaben');
 
 /**
  * One chart at full width, then one card with tabs. The chart follows the
  * tab: plan vs. actual for the year tabs, the balance curve for the forecast.
  */
-export function Report({ book }: { book: Book }) {
-  const [tab, setTab] = useState<TabId>(fromUrl);
+export function Report({ book, tab }: { book: Book; tab: TabId }) {
   // The variance tab keeps the chart of the last year tab.
   const [kind, setKind] = useState<Kind>(tab === 'einnahmen' ? 'income' : 'expense');
   const [horizon, setHorizon] = useState('12');
-
   useEffect(() => {
-    const onHash = () => {
-      const t = fromUrl();
-      setTab(t);
-      if (t === 'ausgaben') setKind('expense');
-      if (t === 'einnahmen') setKind('income');
-    };
-    window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
-  }, []);
+    if (tab === 'ausgaben') setKind('expense');
+    if (tab === 'einnahmen') setKind('income');
+  }, [tab]);
+
   const all = useMemo(() => buildRows(book), [book]);
   const { month, share } = todayParts(book);
   const until = endOfMonthAfter(book, Number(horizon));
   const variance = deviations(all, month);
 
-  const choose = (t: TabId) => {
-    setTab(t);
-    if (t === 'ausgaben') setKind('expense');
-    if (t === 'einnahmen') setKind('income');
-    try {
-      history.replaceState(null, '', `#${t}`);
-    } catch {
-      // some viewers refuse; the tab still switches
-    }
-  };
+  const choose = (t: TabId) => go(t);
 
   const tabs: { id: TabId; name: string }[] = [
     { id: 'ausgaben', name: 'Ausgaben' },

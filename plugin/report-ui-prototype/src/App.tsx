@@ -1,28 +1,37 @@
-import { EuiBadge, EuiFlexGroup, EuiFlexItem, EuiPageTemplate, EuiText, EuiTitle } from '@elastic/eui';
+import { useEffect } from 'react';
 import { book, isDemo } from './data';
-import { Report } from './report/Report';
+import { AppShell } from './layout/AppShell';
+import type { Crumb } from './layout/Header';
+import { Page } from './layout/Page';
+import { KitchenSink } from './pages/KitchenSink';
+import { ReportPage } from './pages/ReportPage';
+import { tabOf } from './report/Report';
+import { pageOf, useHash } from './router';
+
+const TAB_NAMES = { ausgaben: 'Ausgaben', einnahmen: 'Einnahmen', abweichungen: 'Abweichungen', prognose: 'Prognose' };
 
 export function App() {
-  const [y, m, d] = book.today.split('-').map(Number);
+  const hash = useHash();
+  const page = pageOf(hash);
+  // A new page starts at the top; switching tabs keeps the position.
+  useEffect(() => window.scrollTo(0, 0), [page]);
 
+  if (page === 'kitchen-sink') {
+    const crumbs: Crumb[] = [{ text: 'Beancount', hash: 'ausgaben' }, { text: 'Komponenten' }];
+    return (
+      <AppShell crumbs={crumbs}>
+        <Page title="Kitchen Sink" description="Alle Bausteine aus findesk an einem Ort, mit Inhalten aus dem Buch.">
+          <KitchenSink book={book} />
+        </Page>
+      </AppShell>
+    );
+  }
+
+  const tab = tabOf(hash);
+  const crumbs: Crumb[] = [{ text: 'Beancount', hash: 'ausgaben' }, { text: 'Bericht', hash: 'ausgaben' }, { text: TAB_NAMES[tab] }];
   return (
-    <EuiPageTemplate panelled={false} restrictWidth={1400} grow>
-      <EuiPageTemplate.Section paddingSize="l" color="transparent">
-        <EuiFlexGroup alignItems="center" gutterSize="s" responsive={false}>
-          <EuiFlexItem grow={false}>
-            <EuiTitle size="m"><h1>{book.title}</h1></EuiTitle>
-          </EuiFlexItem>
-          {isDemo && (
-            <EuiFlexItem grow={false}>
-              <EuiBadge color="accent">Prototyp</EuiBadge>
-            </EuiFlexItem>
-          )}
-        </EuiFlexGroup>
-        <EuiText size="s" color="subdued">Stand {d}.{m}.{y} · Baseline v1</EuiText>
-      </EuiPageTemplate.Section>
-      <EuiPageTemplate.Section paddingSize="l" color="transparent">
-        <Report book={book} />
-      </EuiPageTemplate.Section>
-    </EuiPageTemplate>
+    <AppShell crumbs={crumbs}>
+      <ReportPage book={book} isDemo={isDemo} tab={tab} />
+    </AppShell>
   );
 }
