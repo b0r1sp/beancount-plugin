@@ -141,7 +141,7 @@ for (const d of defs) {
       if (!(s.months ?? ALL).includes(m)) continue;
       // The December car insurance has not been debited yet: it shows as overdue.
       if (d.account === 'Expenses:KFZ:Versicherung' && m === 12) continue;
-      const day = Math.min(daysIn(m), s.day + Math.round(between(-1, 1)));
+      const day = Math.max(1, Math.min(daysIn(m), s.day + Math.round(between(-1, 1))));
       if (!isPast(m, day)) continue;
       const amount = s.jitter ? s.amount * between(1 - s.jitter, 1 + s.jitter) : s.amount;
       transactions.push({ date: iso(m, day), account: d.account, payee: s.payee, amount: round2(amount) });
@@ -177,7 +177,7 @@ export const demo: Book = {
   today: TODAY,
   currency: 'EUR',
   bank: 'Assets:Bank:Giro',
-  openingBalance: 3600,
+  openingBalance: 4600,
   overdraftLimit: -3000,
   categories,
   transactions,

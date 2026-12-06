@@ -203,3 +203,22 @@ export function balance(book: Book, until: string): BalancePoint[] {
 }
 
 export const timeOf = toTime;
+
+/** Last day of the month `months` months after the current one. */
+export function endOfMonthAfter(book: Book, months: number) {
+  const { month } = todayParts(book);
+  const total = month - 1 + months;
+  const y = book.year + Math.floor(total / 12);
+  const m = (total % 12) + 1;
+  return isoDate(y, m, daysIn(y, m));
+}
+
+/** Month name; the year only where a new one starts. */
+export function monthName(book: Book, y: number, m: number) {
+  return m === 1 && y !== book.year ? `${MONTHS_LONG[m - 1]} ${y}` : MONTHS_LONG[m - 1];
+}
+
+/** Bank balance at the end of today. */
+export function balanceToday(book: Book) {
+  return book.openingBalance + sum(book.transactions.map((t) => signOf(book, t.account) * t.amount));
+}
