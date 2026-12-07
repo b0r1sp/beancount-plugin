@@ -16,7 +16,7 @@ import {
 } from '@elastic/eui';
 import type { Book } from '../data';
 import { balanceToday, endOfMonthAfter, monthName, upcoming, variablePlan, type Status } from '../model';
-import { dayMonth, money2Flow, plain } from '../format';
+import { date, money2, money2Flow, moneyOrDash } from '../format';
 import { LevelBadge, type Level } from '../status';
 import { Concept, Definition } from '../help';
 
@@ -76,7 +76,7 @@ function Payments({ book, until }: { book: Book; until: string }) {
     <>
       <EuiTable compressed>
         <EuiTableHeader>
-          <EuiTableHeaderCell width="80px">Datum</EuiTableHeaderCell>
+          <EuiTableHeaderCell width="100px">Datum</EuiTableHeaderCell>
           <EuiTableHeaderCell>Zahlungspartner</EuiTableHeaderCell>
           <EuiTableHeaderCell>Kategorie</EuiTableHeaderCell>
           <EuiTableHeaderCell align="right" width="120px">Betrag</EuiTableHeaderCell>
@@ -104,7 +104,7 @@ function Payments({ book, until }: { book: Book; until: string }) {
                   .filter((u) => u.date.startsWith(ym))
                   .map((u, k) => (
                     <EuiTableRow key={`${ym}-${k}`}>
-                      <EuiTableRowCell>{u.variable ? '' : dayMonth(u.date)}</EuiTableRowCell>
+                      <EuiTableRowCell>{u.variable ? '' : date(u.date)}</EuiTableRowCell>
                       <EuiTableRowCell>
                         <span style={u.variable ? { color: euiTheme.colors.textSubdued, fontStyle: 'italic' } : undefined}>{u.payee}</span>
                       </EuiTableRowCell>
@@ -116,7 +116,7 @@ function Payments({ book, until }: { book: Book; until: string }) {
                         <LevelBadge level={STATUS[u.status].level}>{STATUS[u.status].label}</LevelBadge>
                       </EuiTableRowCell>
                       <EuiTableRowCell align="right">
-                        {u.after !== null && <span style={{ color: u.after < 0 ? euiTheme.colors.textDanger : undefined }}>{plain(u.after)}</span>}
+                        {u.after !== null && <span style={{ color: u.after < 0 ? euiTheme.colors.textDanger : undefined }}>{money2(u.after)}</span>}
                       </EuiTableRowCell>
                     </EuiTableRow>
                   ))}
@@ -139,8 +139,8 @@ function VariablePlan({ book, until }: { book: Book; until: string }) {
         items={rows}
         columns={[
           { name: 'Monat', render: (v: (typeof rows)[number]) => monthName(book, v.year, v.month) },
-          { field: 'plan', name: 'Plan', align: 'right', render: (x: number) => plain(x) },
-          { field: 'spent', name: 'Schon ausgegeben', align: 'right', render: (x: number) => plain(x) },
+          { field: 'plan', name: 'Plan', align: 'right', render: (x: number) => moneyOrDash(x) },
+          { field: 'spent', name: 'Schon ausgegeben', align: 'right', render: (x: number) => moneyOrDash(x) },
           {
             field: 'rest',
             name: (
@@ -149,7 +149,7 @@ function VariablePlan({ book, until }: { book: Book; until: string }) {
               </>
             ),
             align: 'right',
-            render: (x: number) => plain(x),
+            render: (x: number) => moneyOrDash(x),
           },
         ]}
       />

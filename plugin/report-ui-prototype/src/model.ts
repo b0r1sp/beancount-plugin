@@ -2,6 +2,7 @@
 // part of the report feature; here they run in the browser on the demo book.
 
 import type { Book, Category, Schedule, Txn } from './data';
+import { date } from './format';
 
 export const MONTHS = ['Jän', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 export const MONTHS_LONG = ['Jänner', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
@@ -101,7 +102,7 @@ const signOf = (book: Book, account: string) => (book.categories.find((c) => c.a
 
 /** Payments from the first of the current month up to `until`. */
 export function upcoming(book: Book, until: string): Upcoming[] {
-  const { month, day } = todayParts(book);
+  const { month } = todayParts(book);
   const monthStart = isoDate(book.year, month, 1);
   const soon = fromTime(toTime(book.today) + 7 * DAY);
   const out: Upcoming[] = [];
@@ -134,7 +135,7 @@ export function upcoming(book: Book, until: string): Upcoming[] {
       date: isoDate(y, m, daysIn(y, m)),
       payee: 'Variable Ausgaben laut Plan',
       account: '',
-      label: y === book.year && m === month ? `Rest ${MONTHS_LONG[m - 1]} (ab ${day}.)` : MONTHS_LONG[m - 1],
+      label: y === book.year && m === month ? `Rest ${MONTHS_LONG[m - 1]} ab ${date(book.today)}` : MONTHS_LONG[m - 1],
       amount: -rest,
       status: 'geplant',
       variable: true,

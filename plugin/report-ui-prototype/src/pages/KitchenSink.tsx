@@ -50,7 +50,7 @@ import {
   type SearchFilterConfig,
 } from '@elastic/eui';
 import type { Book } from '../data';
-import { money, money2Flow, dayMonth, percentValue } from '../format';
+import { date, dateLong, money, money2Flow, percentValue } from '../format';
 import { baseTheme } from '../chartTheme';
 import { LevelBadge, type Level } from '../status';
 import { Concept, Definition } from '../help';
@@ -337,7 +337,7 @@ function BookingTable({ items }: { items: Booking[] }) {
   };
 
   const columns: EuiBasicTableColumn<Booking>[] = [
-    { field: 'date', name: 'Datum', sortable: true, render: (d: string) => dayMonth(d), width: '80px' },
+    { field: 'date', name: 'Datum', sortable: true, render: (d: string) => date(d), width: '100px' },
     { field: 'payee', name: 'Zahlungspartner', sortable: true },
     { field: 'category', name: 'Kategorie', sortable: true },
     { field: 'rule', name: 'Regel', nameTooltip: { content: 'Die Regel, die die Kategorie gesetzt hat.' } },
@@ -600,7 +600,7 @@ function FlyoutDemo({ item }: { item: Booking }) {
     {
       username: 'Import',
       event: `hat die Buchung aus dem Kontoauszug übernommen`,
-      timestamp: `am ${dayMonth(item.date)}`,
+      timestamp: `am ${dateLong(item.date)}`,
       timelineAvatar: <EuiAvatar name="Import" iconType="upload" size="l" color="subdued" />,
     },
     {
@@ -634,7 +634,7 @@ function FlyoutDemo({ item }: { item: Booking }) {
           <EuiFlyoutHeader hasBorder>
             <EuiTitle size="s"><h2 id="ks-flyout-title">{item.payee}</h2></EuiTitle>
             <EuiSpacer size="xs" />
-            <EuiText size="s" color="subdued">{dayMonth(item.date)} · {money2Flow(item.amount)} · <LevelBadge level={STATUS[item.status].level}>{STATUS[item.status].label}</LevelBadge></EuiText>
+            <EuiText size="s" color="subdued">{date(item.date)} · {money2Flow(item.amount)} · <LevelBadge level={STATUS[item.status].level}>{STATUS[item.status].label}</LevelBadge></EuiText>
           </EuiFlyoutHeader>
           <EuiFlyoutBody>
             <EuiTitle size="xs"><h3>Verlauf</h3></EuiTitle>

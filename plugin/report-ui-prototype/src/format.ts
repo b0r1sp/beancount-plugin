@@ -16,7 +16,8 @@ export const money = (x: number) => minus(eur.format(Math.round(x) || 0));
 export const money2 = (x: number) => minus(eur2.format(x));
 /** Amount in a view with inflows and outflows (F-3): outflows with "−", inflows without a sign. */
 export const money2Flow = (x: number) => money2(x);
-export const plain = (x: number) => (Math.round(x) === 0 ? '–' : minus(num.format(Math.round(x))));
+/** Whole euros in a table cell; "–" for 0: "1.234 €". */
+export const moneyOrDash = (x: number) => (Math.round(x) === 0 ? '–' : money(x));
 export const axisNumber = (x: number) => minus(num.format(Math.round(x)));
 /** A number with up to one decimal place: "88,6". */
 export const decimal = (x: number) => minus(dec.format(x));
@@ -24,6 +25,12 @@ export const decimal = (x: number) => minus(dec.format(x));
 export const percent = (x: number) => minus(pct.format(x));
 /** A value that is already in percent (0 to 100): "88,6 %". */
 export const percentValue = (x: number) => `${decimal(x)} %`;
-/** Signed difference (F-4): "+120", "−80", "±0". */
-export const signed = (x: number) => (Math.round(x) === 0 ? '±0' : (x > 0 ? '+' : MINUS) + num.format(Math.abs(Math.round(x))));
-export const dayMonth = (iso: string) => `${Number(iso.slice(8, 10))}.${Number(iso.slice(5, 7))}.`;
+/** Signed difference in whole euros (F-4): "+120 €", "−80 €", "±0 €". */
+export const signed = (x: number) =>
+  Math.round(x) === 0 ? '±0\u00a0€' : (x > 0 ? '+' : '') + money(x);
+const monthLong = new Intl.DateTimeFormat('de-AT', { month: 'long', timeZone: 'UTC' });
+/** Date in a table or a list (F-8): "07.12.2026". */
+export const date = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
+/** Date in running text and titles (F-8, F-9): "7. Dezember 2026", "1. Jänner 2027". */
+export const dateLong = (iso: string) =>
+  `${Number(iso.slice(8, 10))}. ${monthLong.format(new Date(`${iso.slice(0, 10)}T00:00:00Z`))} ${iso.slice(0, 4)}`;

@@ -3,7 +3,7 @@ import { AnnotationDomainType, Axis, Chart, LineAnnotation, LineSeries, Position
 import { EuiButtonGroup, EuiCallOut, EuiFlexGroup, EuiFlexItem, EuiSpacer, EuiText, EuiTitle, useGeneratedHtmlId } from '@elastic/eui';
 import type { Book } from '../data';
 import { balance, MONTHS_LONG, parts, timeOf } from '../model';
-import { axisNumber, money } from '../format';
+import { axisNumber, date, dateLong, money } from '../format';
 import { baseTheme, COLORS, theme } from '../chartTheme';
 
 export const HORIZONS = [
@@ -19,9 +19,9 @@ export function BalanceChart({ book, until, horizon, onHorizon }: { book: Book; 
   const low = forecast.reduce((a, b) => (b.y < a.y ? b : a), forecast[0]);
   const lowDate = new Date(low.x).toISOString().slice(0, 10);
   const titleId = useGeneratedHtmlId({ prefix: 'balance' });
-  const [, lowMonth] = parts(lowDate);
+  const [lowYear, lowMonth] = parts(lowDate);
   const below = low.y < book.overdraftLimit;
-  const description = `Tiefster Stand der Prognose: ${money(low.y)} am ${parts(lowDate)[2]}. ${MONTHS_LONG[parts(lowDate)[1] - 1]}. Überziehungsrahmen: ${money(book.overdraftLimit)}.`;
+  const description = `Tiefster Stand der Prognose: ${money(low.y)} am ${dateLong(lowDate)}. Überziehungsrahmen: ${money(book.overdraftLimit)}.`;
 
   return (
     <>
@@ -41,10 +41,10 @@ export function BalanceChart({ book, until, horizon, onHorizon }: { book: Book; 
             size="s"
             color={low.y < book.overdraftLimit * 0.5 ? 'danger' : 'warning'}
             iconType="warning"
-            title={`Kontostand sinkt im ${MONTHS_LONG[lowMonth - 1]} auf ${money(low.y)}`}
+            title={`Kontostand sinkt im ${MONTHS_LONG[lowMonth - 1]} ${lowYear} auf ${money(low.y)}`}
           >
             <p>
-              Der tiefste Stand ist am {parts(lowDate)[2]}. {MONTHS_LONG[lowMonth - 1]}. Der Überziehungsrahmen ist {money(book.overdraftLimit)}.{' '}
+              Der tiefste Stand ist am {dateLong(lowDate)}. Der Überziehungsrahmen ist {money(book.overdraftLimit)}.{' '}
               {below
                 ? 'Der Stand liegt unter dem Rahmen. Verschiebe eine große Zahlung oder plane eine Einzahlung vor diesem Datum.'
                 : 'Prüfe, ob du eine große Zahlung verschieben kannst.'}
@@ -57,7 +57,7 @@ export function BalanceChart({ book, until, horizon, onHorizon }: { book: Book; 
         <Chart>
           <Settings
             baseTheme={baseTheme}
-            theme={[{ chartMargins: { top: 22, right: 120, bottom: 0, left: 0 } }, theme]}
+            theme={[{ chartMargins: { top: 22, right: 150, bottom: 0, left: 0 } }, theme]}
             showLegend
             legendPosition={Position.Bottom}
             locale="de-AT"
@@ -65,7 +65,7 @@ export function BalanceChart({ book, until, horizon, onHorizon }: { book: Book; 
             ariaDescription={description}
             ariaUseDefaultSummary={false}
           />
-          <Tooltip headerFormatter={({ value }) => new Date(value).toLocaleDateString('de-AT', { timeZone: 'UTC' })} />
+          <Tooltip headerFormatter={({ value }) => date(new Date(value).toISOString())} />
           {/* Two-level time axis: months at their grid lines, the year as the second level (standard D-10a, D-12a). */}
           <Axis id="x" position={Position.Bottom} timeAxisLayerCount={2} />
           <Axis id="y" position={Position.Left} tickFormat={axisNumber} ticks={6} domain={{ min: Math.min(book.overdraftLimit * 1.15, low.y - 300), max: NaN }} />

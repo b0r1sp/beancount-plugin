@@ -15,7 +15,7 @@ import {
   useEuiTheme,
 } from '@elastic/eui';
 import { MONTHS, sum, type Row } from '../model';
-import { plain, signed } from '../format';
+import { moneyOrDash, signed } from '../format';
 import { Concept, Definition } from '../help';
 
 type Mode = 'actual' | 'plan' | 'diff';
@@ -40,11 +40,11 @@ export function YearGrid({ rows, currentMonth, share }: { rows: Row[]; currentMo
     const a = r.actual[i];
     const future = i + 1 > currentMonth;
     const partial = i + 1 === currentMonth;
-    if (mode === 'plan') return { text: plain(p), color: undefined, over: false };
+    if (mode === 'plan') return { text: moneyOrDash(p), color: undefined, over: false };
     if (future) return { text: '', color: undefined, over: false };
     if (mode === 'actual') {
       const bad = !partial && sign * (a - p) > Math.max(20, 0.05 * p);
-      return { text: plain(a), color: bad ? over : undefined, over: bad };
+      return { text: moneyOrDash(a), color: bad ? over : undefined, over: bad };
     }
     // diff: for the running month compare with the plan so far
     const d = a - (partial ? p * share : p);
@@ -90,9 +90,9 @@ export function YearGrid({ rows, currentMonth, share }: { rows: Row[]; currentMo
             </EuiTableRowCell>
           );
         })}
-        <EuiTableRowCell align="right"><span style={style}>{plain(t.actual)}</span></EuiTableRowCell>
-        <EuiTableRowCell align="right"><span style={style}>{plain(t.planYear)}</span></EuiTableRowCell>
-        <EuiTableRowCell align="right"><span style={style}>{plain(t.forecast)}</span></EuiTableRowCell>
+        <EuiTableRowCell align="right"><span style={style}>{moneyOrDash(t.actual)}</span></EuiTableRowCell>
+        <EuiTableRowCell align="right"><span style={style}>{moneyOrDash(t.planYear)}</span></EuiTableRowCell>
+        <EuiTableRowCell align="right"><span style={style}>{moneyOrDash(t.forecast)}</span></EuiTableRowCell>
         <EuiTableRowCell align="right"><span style={{ ...style, color: diffColor }}>{signed(t.diff)}</span></EuiTableRowCell>
       </EuiTableRow>
     );
