@@ -50,7 +50,7 @@ import {
   type SearchFilterConfig,
 } from '@elastic/eui';
 import type { Book } from '../data';
-import { money2Signed, dayMonth } from '../format';
+import { money, money2Flow, dayMonth, percentValue } from '../format';
 import { baseTheme } from '../chartTheme';
 import { LevelBadge, type Level } from '../status';
 import { Concept, Definition } from '../help';
@@ -269,7 +269,7 @@ function Metrics({ items }: { items: Booking[] }) {
         title: 'Automatisch zugeordnet',
         subtitle: 'Anteil der Buchungen mit Regel',
         value: 88.6,
-        valueFormatter: (v: number) => `${v.toLocaleString('de-AT')} %`,
+        valueFormatter: percentValue,
         domainMax: 100,
         progressBarDirection: LayoutDirection.Horizontal,
         icon: iconOf('filter'),
@@ -279,7 +279,7 @@ function Metrics({ items }: { items: Booking[] }) {
         title: 'Kontostand',
         subtitle: 'Girokonto, letzte 30 Tage',
         value: 4669,
-        valueFormatter: (v: number) => `${v.toLocaleString('de-AT')} €`,
+        valueFormatter: money,
         trend: Array.from({ length: 30 }, (_, i) => ({ x: i, y: 5200 - i * 25 + ((i * 37) % 300) })),
         trendShape: 'area',
         icon: iconOf('money'),
@@ -352,7 +352,7 @@ function BookingTable({ items }: { items: Booking[] }) {
       name: 'Betrag',
       sortable: true,
       align: 'right',
-      render: (v: number) => <EuiText size="s" color={v > 0 ? 'success' : undefined}>{money2Signed(v)}</EuiText>,
+      render: (v: number) => <EuiText size="s" color={v > 0 ? 'success' : undefined}>{money2Flow(v)}</EuiText>,
     },
     {
       name: 'Aktionen',
@@ -634,7 +634,7 @@ function FlyoutDemo({ item }: { item: Booking }) {
           <EuiFlyoutHeader hasBorder>
             <EuiTitle size="s"><h2 id="ks-flyout-title">{item.payee}</h2></EuiTitle>
             <EuiSpacer size="xs" />
-            <EuiText size="s" color="subdued">{dayMonth(item.date)} · {money2Signed(item.amount)} · <LevelBadge level={STATUS[item.status].level}>{STATUS[item.status].label}</LevelBadge></EuiText>
+            <EuiText size="s" color="subdued">{dayMonth(item.date)} · {money2Flow(item.amount)} · <LevelBadge level={STATUS[item.status].level}>{STATUS[item.status].label}</LevelBadge></EuiText>
           </EuiFlyoutHeader>
           <EuiFlyoutBody>
             <EuiTitle size="xs"><h3>Verlauf</h3></EuiTitle>

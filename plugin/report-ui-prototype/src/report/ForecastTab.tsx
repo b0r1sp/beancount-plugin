@@ -16,7 +16,7 @@ import {
 } from '@elastic/eui';
 import type { Book } from '../data';
 import { balanceToday, endOfMonthAfter, monthName, upcoming, variablePlan, type Status } from '../model';
-import { dayMonth, money2Signed, plain } from '../format';
+import { dayMonth, money2Flow, plain } from '../format';
 import { LevelBadge, type Level } from '../status';
 import { Concept, Definition } from '../help';
 
@@ -110,7 +110,7 @@ function Payments({ book, until }: { book: Book; until: string }) {
                       </EuiTableRowCell>
                       <EuiTableRowCell>{u.label}</EuiTableRowCell>
                       <EuiTableRowCell align="right">
-                        <span style={{ color: u.amount > 0 ? euiTheme.colors.textSuccess : undefined }}>{money2Signed(u.amount)}</span>
+                        <span style={{ color: u.amount > 0 ? euiTheme.colors.textSuccess : undefined }}>{money2Flow(u.amount)}</span>
                       </EuiTableRowCell>
                       <EuiTableRowCell>
                         <LevelBadge level={STATUS[u.status].level}>{STATUS[u.status].label}</LevelBadge>
