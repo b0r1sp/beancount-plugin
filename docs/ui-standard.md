@@ -34,6 +34,10 @@ The reader is an agent (Claude, Codex or a similar tool) or a person. The text u
 | Tooltip | Text that shows when the pointer is on an element or the element has focus. It has no controls. |
 | Popover | A small box that opens when the user clicks a control. It closes when the user clicks outside it. |
 | Flyout | A panel that opens at the side of the page. It can hold long content. |
+| Primary button | The filled button for the main action of a view. |
+| Secondary button | A button with a light tint and no fill. |
+| Empty button | A button with text only: no fill, no tint and no border. |
+| Pattern | A fixed combination of components that solves one frequent design problem. A pattern sets the components, the layout, the flow and the text. |
 
 ## 1. Voice
 
@@ -251,7 +255,10 @@ Help content is text in the product that helps the user understand a concept or 
   need more words, use a popover (H-7).
 - **H-6** Start the tooltip with the full term. Use sentence case and full punctuation. Write for
   beginners. Do not put links or other controls in a tooltip. A tooltip has no title, no footer
-  and no action.
+  and no action. Do not format the tooltip text: no bold text, no lists, no code.
+- **H-6a** Do not put a definition into a title or a panel header. Incorrect: a title "Hosted
+  deployments – search, monitoring, security" with a paragraph of definition under it. Correct: the
+  title "Hosted deployments" and a question-mark icon with the definition in a tooltip.
 
 ### Concept for one setting or group: popover
 
@@ -263,6 +270,18 @@ Help content is text in the product that helps the user understand a concept or 
   use a flyout (H-10). You can format keywords, code, input examples and links. You can add images.
   Use sentence case and full punctuation. Write for beginners.
 - **H-10** The popover footer is optional. Use it for an action.
+- **H-10a** Keep the different types of help apart. A definition, a recommendation for use, a
+  consequence and a warning are different types. Do not put them together in one block of text.
+- **H-10b** Keep the most critical information visible. Example: a check box "Extended
+  maintenance" has the hint text "All nodes go into maintenance mode and the **service becomes
+  unavailable** while the changes are in progress." Show the critical part of the consequence in
+  bold text. Put the recommendation for use ("When should I use this?") in a popover behind an
+  information icon after the label.
+- **H-10c** Do not add a description to a label with a dash. Incorrect: "Extended maintenance —
+  All nodes go into maintenance mode." Correct: the label "Extended maintenance" and the
+  description as hint text under it.
+- **H-10d** A popover title can be the question that the user asks. Example: "When should I use
+  this?".
 
 ### Concept for a full page or app: flyout
 
@@ -276,6 +295,9 @@ Help content is text in the product that helps the user understand a concept or 
   Write for all levels of users.
 - **H-15** The flyout footer has a "Close" button. If necessary, add a second button that opens
   the full documentation.
+- **H-15a** Give help in the product. Do not only send the user to external documentation. A
+  flyout next to the work area keeps the help and the task on the same screen. The flyout body can
+  have subheadings, short paragraphs and code examples.
 
 ### Fields and settings
 
@@ -292,6 +314,12 @@ All mechanisms in this section are optional.
   not look like a placeholder.
 - **H-20** For more context about a field, put a tooltip (H-4) or a popover (H-7) next to the
   label. Example: "When do I use this?".
+- **H-20a** Do not give each field a placeholder and a hint text by default. Use them only where
+  they help.
+- **H-20b** A placeholder shows an example of a value, not an instruction. Correct:
+  "/var/log/application.*". Incorrect: "Enter text and then press Enter".
+- **H-20c** Hint text must add information. Do not repeat the label. Incorrect: label "Tag
+  (optional)", hint text "An optional tag for your processor".
 
 ### Syntax reference
 
@@ -300,7 +328,9 @@ All mechanisms in this section are optional.
 - **H-22** The title tells the scope of the reference. Structure the body for scanning, with
   sections or pages. Format code and input examples so that the user can find and copy them.
   Use sentence case and full punctuation.
-- **H-23** For many functions, add navigation and a search field or a filter.
+- **H-23** For many functions, add navigation and a search field or a filter. Layout for a large
+  reference: a search field and a list of sections on the left side, the content on the right
+  side. Open it from an icon button directly at the field.
 - **H-24** A popover closes when the user clicks outside it. A flyout has a "Close" button in the
   footer.
 
@@ -311,7 +341,10 @@ All mechanisms in this section are optional.
   Open a popover when the user clicks the link.
 - **H-26** The popover title uses the same words as the link text. The body is a definition list
   or a table with one term per row. Write each acronym as it shows in the chart, then its full
-  form.
+  form. Example: link "Definitions", popover title "Definitions", item "Largest contentful paint
+  (LCP)" in bold text and the definition under it.
+- **H-27** Put all related definitions of a chart or a table in one location. Do not distribute
+  them over many tooltips.
 
 ## 7. Error prevention
 
@@ -397,19 +430,47 @@ Tell what went wrong and what the user can do.
 ### Error patterns
 
 - **E-15** Error page. Use an empty-state layout with the problem as title. Send the user to this
-  page when the expected page cannot show. Use it only for E-1.
+  page when the expected page cannot show. Use it only for E-1. Layout, centered from top to
+  bottom: an optional illustration, the title (the problem), the body (cause and recommendation,
+  with a contact link if applicable), a primary button to the start page, and under it an empty
+  button with a back arrow: "Go back". Error pages stop the task. Use them only when no other
+  pattern is possible.
 - **E-16** Error banner. Use a callout in the danger color with a warning icon at the top of the
   page. The title is the problem (E-12). The body gives the cause (E-13) and the recommendation
-  (E-14). If there is a clear action, add a button, for example "Try again". Use it only for E-2.
+  (E-14). If there is a clear action, add a button in the danger color under the body, for example
+  "Try again". Use it only for E-2.
 - **E-17** Validation errors. Use it only for E-3. Do these four steps:
   1. Show a summary in a callout in the danger color with a warning icon. Tell the user that
-     there are errors to repair. List all errors.
-  2. Link each item in the summary to its field.
-  3. Mark each incorrect field in the error style.
-  4. Show the error text under each field. The text must be the same as in the summary.
+     there are errors to repair. List all errors. Title example: "You must fix the following".
+  2. Make each item in the summary a link to its field.
+  3. Mark each incorrect field in the error style: the label in the danger color, a warning icon
+     at the right end of the field, and a line in the danger color at the bottom of the field.
+  4. Show the error text in the danger color directly under each field. The text must be the same
+     as in the summary.
 - **E-18** Error warning. Use a toast in the danger color with a warning icon. The title tells what
-  went wrong. The body gives more context. Example: title "Chat integration error", body "You will
-  not get notifications until the integration works again." Use it only for E-4.
+  went wrong. The body gives more context and, if possible, a link to the location where the user
+  can repair it. Example: title "Chat integration error", body "You will not get notifications
+  until the integration works again. Check the integration settings." Use it only for E-4.
+- **E-19** After an automatic sign-out (401), do not show an error page. Send the user to the
+  sign-in page at once. Tell the reason in an error banner (E-16).
+
+### Examples by error code
+
+Use these texts as models. Translate them into the UI language.
+
+| Code | Meaning | Pattern | Title | Body |
+| --- | --- | --- | --- | --- |
+| 400 | The input is not complete or has the wrong format. | E-17 | You must fix the following | Your email must contain an @ character. The date you registered must be in the past. |
+| 403 | The user has no permission. | E-15 | You can't access this page | You don't have permission. If you think this is a mistake, contact your administrator: (contact link). |
+| 404 | The page is missing: incorrect URL or broken link. | E-15 | We can't find the page you're looking for | If you entered the URL, make sure that it is correct. If you selected a link, tell your administrator that the link is broken: (contact link). |
+| 408 | The server did not answer in time. | E-15 | The page took too long to load | This is probably temporary. Wait 1 minute and try again. If this occurs again, contact your administrator: (contact link). |
+| 410 | The page was deleted. | E-15 | This page was permanently deleted | You can go back, or go to the start page. |
+| 429 | Too many actions in a short time. | E-15 | We temporarily limited what you can do | The limit is 30 actions per minute for each user. Wait 1 minute and then try again. If this occurs again, contact your administrator: (contact link). |
+| 500 | The application stopped for an unknown reason. An apology is permitted. | E-15 | Sorry, there's a problem with the application | We don't know what went wrong. If this occurs again, contact your administrator: (contact link). Give the error code: (code). |
+| 502 | A different system answered, but the action did not complete. | E-16 | We could not save your data to (system) | We don't know what went wrong. You can try again. If this occurs again, contact your administrator: (contact link). |
+| 503 | The server is overloaded or in maintenance. An apology is permitted. | E-15 | Sorry, there's a problem with the application | It might be busy. Wait 1 minute and try again. If this occurs again, contact your administrator: (contact link). |
+| 504 | A different system did not answer in time. | E-16 | We could not save your data to (system) | (System) took too long to respond. It might be busy. Wait 1 minute and try again. If this occurs again, contact your administrator: (contact link). |
+| 507 | The storage is full. | E-16 | We could not save your dashboard | Your storage is full. You can delete some data and try again. Or contact your administrator to get more storage: (contact link). |
 
 ## 9. Charts: general rules
 
@@ -424,9 +485,14 @@ Tell what went wrong and what the user can do.
 
 ### Order of information
 
+- **D-1a** All charts on a page use the same palette, the same panel style (white panel, small
+  corner radius, light shadow), the same font sizes and the same grid style.
 - **D-4** Show the most important information first and with the strongest weight. Position and
   font weight must give the same message. Example: if a label comes before its value, the label
   is more important. Then do not show the value with more weight than the label.
+- **D-4a** Labels in treemaps and pie charts: put the category name on the first line in bold
+  text. Put the value on a second line under it in regular text. Incorrect: the name in regular
+  text and the value in bold text on the same line.
 
 ### Titles and labels
 
@@ -434,20 +500,33 @@ Tell what went wrong and what the user can do.
   see and must not be too strong for the balance of the page.
 - **D-6** Charts that have their own title (for example a metric) and charts that get a title from
   the panel (for example a line chart) must look the same when they are next to each other.
+- **D-6a** Panel header layout: the title in the upper-left corner in bold text. An optional
+  subtitle directly under the title in regular text, for example "Based on the selected time
+  range". An optional value or an icon in the upper-right corner. The chart starts under the
+  header.
 - **D-7** Write a title that tells all that is necessary: the measure, the unit, the period and
   the split. Then you can remove axis titles. If the number of series changes, change the title.
   Example: "Number of calls by type".
 - **D-8** Remove titles that repeat information that the chart already shows.
 - **D-9** Remove words that repeat in many titles or labels. Example: if all charts show usage,
   do not write "usage" in each title.
+- **D-9a** Do not put prefixes or data-source names in brackets into a title. Incorrect:
+  "[Flights] Delays" with the axis titles "Flights" and "Hours". Correct: "Delayed flights per
+  hour" without axis titles.
 
 ### Axes
 
 - **D-10** Put a label for a time (date, hour, minute) directly at its grid line. The label tells
   that the period starts at this line.
 - **D-11** Put a label for a category (a country, a series) in the center of its element.
+- **D-10a** Align a time label to the left, so that it starts at its grid line. Center a category
+  label under its bar.
 - **D-12** For time axes, use two levels. The first level shows the small time steps. The second
   level shows the context: the year, the month or a larger unit.
+- **D-12a** Draw the second level as a darker grid line that continues under the axis. Put its
+  label (for example "July 2023") under the first-level labels, at the right side of the line.
+  Draw the first level as light grid lines. If there is only one context, put it as a second line
+  under the first tick label. Example: "10:00:00" and under it "May 15, 2023".
 - **D-13** Show times in a usual format: hours and minutes, not milliseconds.
 - **D-14** If all ticks have a common part (for example the same day), show only the different
   part in the ticks. Show the common part in the axis title.
@@ -458,7 +537,8 @@ Tell what went wrong and what the user can do.
 
 - **D-17** Show a legend only for more than one series.
 - **D-18** If a different element on the page already tells which color is which series, remove
-  the legend. Example: metrics with the same colors next to a line chart.
+  the legend. Example: two metrics with the background colors of the two series ("Inbound" light
+  blue, "Outbound" dark blue) next to a bar chart with these two series.
 
 ### Color
 
@@ -471,7 +551,9 @@ Tell what went wrong and what the user can do.
 - **D-22** For a trend (better or worse), use two colors that go in opposite directions. The
   darkest colors are at the two ends. The center is neutral.
 - **D-23** To mark important data, show all other series in a neutral color and the important
-  series in one accent color.
+  series in one accent color. Examples: the average as a dark line, the single hosts as light
+  lines of the same hue. One metric with an accent background and white text, the other metrics
+  on white.
 - **D-24** If series belong to groups, give all series of a group the same color. Use different
   shapes or line styles in the group.
 - **D-25** If a brand needs different colors, use very few colors. Use the same colors in all
@@ -481,7 +563,8 @@ Tell what went wrong and what the user can do.
 ### Size
 
 - **D-27** Do not make a chart too narrow or too low. Time series need a horizontal format. A
-  scatter plot can be square.
+  scatter plot can be square. Incorrect: a time series in a narrow, high panel that compresses the
+  lines. Correct: the same time series in a wide panel.
 - **D-28** At full width, show all necessary details: axes, tick labels, axis titles and legend.
 - **D-29** When the container is smaller, make the chart simpler. Do these steps in sequence.
   The widths are approximate start values, as a percentage of the full width:
@@ -492,7 +575,8 @@ Tell what went wrong and what the user can do.
      intervals. Remove the dots from line charts.
   4. Below 33 %: remove the value axis labels. Show only the key values as annotations.
 - **D-30** In a small container, the chart can change to a simpler chart type that is easier to
-  read. Cut long titles at the end with an ellipsis.
+  read. Cut long titles at the end with an ellipsis. Example: a group of bullet charts becomes a
+  group of metrics when the container becomes too small.
 
 ### Accessibility of charts
 
@@ -519,6 +603,9 @@ Tell what went wrong and what the user can do.
 - **C-2** The same message can come from different chart types. Example: a heat map and a bar
   chart can both show the status of a system. Select the type that is easiest to read in the
   context.
+- **C-2a** Do not show two series as overlapping areas when the difference between them is small.
+  The small difference becomes invisible. Show them as stacked bars: the small part is a dark
+  segment on top of the light main part.
 
 ### Time series
 
@@ -557,6 +644,13 @@ Tell what went wrong and what the user can do.
 - **C-15** Do not pull out a slice and do not make one slice larger. This causes errors in
   reading.
 - **C-16** You can use the empty center of a donut chart for related information.
+- **C-16a** The better alternative to most pie, donut and sunburst charts is a bar chart. A stacked
+  bar for each category shows the parts and the real values.
+- **C-16b** Show percentages only in stacked bars. Percentages on bars that are not stacked have
+  no meaning.
+- **C-16c** Show stacked bars as percentages (each bar 100 %) only if each category has the same
+  total, or if the data are already percentages. If the totals are different, the percentage view
+  hides the real sizes and is misleading.
 
 ### Hierarchy: sunburst and treemap
 
@@ -574,12 +668,22 @@ Tell what went wrong and what the user can do.
 
 - **C-21** Use a metric to show one value: a count, a percentage, a sum, an average or a status.
   It answers questions such as "How many users are online now?".
+- **C-21a** Layout of a metric:
+  - Title: upper-left corner, regular text.
+  - Subtitle: under the title, smaller text in a subdued color.
+  - Icon: upper-right corner, optional.
+  - Value: lower-right corner, large bold text. The unit follows in smaller text: "188.5 KB/s".
+  - Extra: directly above the value, right-aligned, small text with a bold number: "Total
+    1878.9 MB".
+  - Background: plain, a status color, a progress bar or a trend.
 - **C-22** The title and the subtitle must tell exactly what the value is. Be specific, but short.
   Long text and long exact numbers make a metric useless.
 - **C-23** Show only the necessary digits. Show the size, not the exact value. Example: "3.4 M €"
   instead of "3,364,726 €". Show exact values in a table.
 - **C-24** A metric can have one decoration in the background: a progress bar or a trend line. Do
   not show both.
+- **C-24a** Put a vertical progress bar at the left edge of the metric. Put a horizontal progress bar
+  at the lower edge. Show a trend as a light gray area or light gray bars behind the text.
 - **C-25** A progress bar always starts at zero. If you need a different reference, show the
   difference from the reference. Example: the change from the last year. The user must see
   immediately what the bar means, because it has no scale.
@@ -599,6 +703,17 @@ Tell what went wrong and what the user can do.
   percentages). Use a table to sort values and show detail. Use a text panel for a long
   explanation.
 
+### Bullet chart (value against a target)
+
+- **C-33** Use a bullet chart to show one value against a range and a target. It gives more detail
+  than a metric.
+- **C-34** Layout: the title in bold text and the subtitle under it on the left side. The value in
+  large bold text on the right side. If there is a target, write it after the value: "483 / 150".
+  Under the header: a dark bar for the value on light bands for the ranges, with a vertical mark
+  for the target. Under the bar: the scale with ticks from zero.
+- **C-35** Put many bullet charts in one panel as rows. When the panel becomes too small, change
+  them to metrics (D-30).
+
 ## 11. Dashboards and report pages
 
 A dashboard shows the most important information for one or more goals on one screen. The user
@@ -616,6 +731,12 @@ must understand it with one look.
 
 ### Layout
 
+- **B-1a** Start from one of four layouts. Each layout has a top row with large panels and lower
+  rows with smaller, lower panels:
+  1. Large left side: a wide panel on the left, a narrow panel on the right, in each row.
+  2. Large right side: a narrow panel on the left, a wide panel on the right, in each row.
+  3. Balanced: two panels of equal width in each row.
+  4. Monitoring: four panels of equal width in each row.
 - **B-2** Put related charts near each other. Charts that show the same data or have a related
   meaning must be next to each other.
 - **B-3** Put the most important charts at the top. They give a short summary. Add more detail
@@ -623,7 +744,10 @@ must understand it with one look.
 - **B-4** You can put a large chart in the center of the page as the main point of attention.
 - **B-5** Divide the page into rows. Each row is a section of related charts. Go from summary at
   the top to detail at the bottom.
-- **B-6** Put space between panels. Space shows which elements belong together.
+- **B-5a** A typical order: a row of metrics at the top, a large chart with the detail of the same
+  data under it.
+- **B-6** Put space between panels. Space shows which elements belong together. Each panel has its
+  own border and a light shadow. Do not divide one large panel into parts with lines.
 
 ### Color on a page
 
@@ -636,7 +760,104 @@ must understand it with one look.
 - **B-9** Use the minimum number of decimal places (D-16). Use tables for exact numbers.
 - **B-10** Remove labels that repeat on many panels (D-9).
 
-## 12. Implementation in this repository
+## 12. Buttons and save actions
+
+- **S-1** Use a save button to create an object that the user can edit or delete later, and to
+  change settings.
+- **S-2** Use "Save" as the verb. Do not use "Update", "Create" or "Apply" for a save action.
+- **S-3** Use "Apply" only for a change that is temporary and does not save data. Example: a filter
+  in a popover. Put the "Apply" button in the lower-right corner of the popover.
+- **S-4** Put the noun in the label: "Save dashboard", not "Save" (V-10).
+- **S-5** The save button is the primary button: filled, in the primary color. It is the most
+  visible action of the view.
+- **S-6** Do not use the success color (green) for a save button. Do not use a secondary button
+  (tint without fill) for the main action.
+- **S-7** Use the same size as the other buttons of the group and as the form fields: medium for
+  usual forms, small for compressed forms. Do not make the save button larger or smaller than the
+  buttons next to it.
+- **S-8** Do not put an icon on a save button. Icons such as a disk or a check mark do not have a
+  clear meaning. Exception: an inline edit control that has no space for a label.
+- **S-9** Order of buttons in a group, from left to right: other actions as empty buttons,
+  secondary actions as secondary buttons, the primary button at the right end. Use one primary
+  button for each group. Example: "Cancel" (empty button), "Save rule" (primary button).
+- **S-10** A button that opens a form to create an object has the label "Create (object)" and can
+  have a plus icon. The form has the title "Create a (object)". The primary button "Save
+  (object)" is in the lower-right corner of the form.
+
+## 13. Tables
+
+### Count and selection
+
+- **TB-1** Put the first column with check boxes for selection at the left side. Put the row
+  actions (a "more actions" icon button) at the right end of each row.
+- **TB-2** If no row is selected, show only the count above the table on the left side. Format:
+  "Showing 1–10 of 45". Do not put other controls there. Put controls for columns and table style
+  in a different location.
+- **TB-3** Do not show the button for bulk actions if no row is selected. A bulk-action button
+  without a selection makes the toolbar full and less clear.
+- **TB-4** If some rows are selected, replace the count with a small secondary button in the
+  primary color with a down arrow: "2 selected". The button opens the bulk actions.
+- **TB-5** If the user selects all rows of the page with the check box in the header, show a link
+  next to the button to select the rows of all pages: "25 selected", "Select all 482".
+- **TB-6** If all rows of all pages are selected, show the text "All 482 selected" and a link
+  "Clear selection" next to the button.
+
+### Pagination of basic tables
+
+These rules apply to basic tables, for example tables of objects that the user manages. Large
+data grids can have different needs.
+
+- **TB-7** Show 25 rows by default.
+- **TB-8** Give these options: 10, 25, 50 and 100 rows. You can add "Show all rows" as the last
+  option if the number of rows is small enough.
+- **TB-9** Put the control "Rows per page: 25" under the table on the left side. Put the page
+  numbers with the previous and next arrows under the table on the right side.
+- **TB-10** Save the number of rows that the user selects. Use it again on the next pages and on
+  the next visit.
+- **TB-11** Let the user change the default number and the list of options in the settings.
+- **TB-12** Do not use infinite scrolling in basic tables. It causes problems of performance and
+  use.
+
+## 14. Health and severity
+
+Health tells the status of an object, good or bad. Severity tells an increasing level of risk.
+Use the same six levels and colors for both, everywhere in the product.
+
+| ID | Level | Name | Use | Color |
+| --- | --- | --- | --- | --- |
+| **HS-0** | 0 | Unknown | A value that you cannot assign to a level. It is not good and not bad. | Blue gray |
+| **HS-1** | 1 | Good | Healthy objects and good results. | Green |
+| **HS-2** | 2 | Neutral | Usual, acceptable states. The user must see them, but they must not attract attention. | Sky blue |
+| **HS-3** | 3 | Warning | The first level of concern. The object needs attention. | Yellow |
+| **HS-4** | 4 | Risk | The middle level of risk. The problem can become worse. | Orange |
+| **HS-5** | 5 | Danger | The highest level. The object needs attention immediately. | Red |
+
+- **HS-6** You can use different words for the levels in a context. Keep the colors of the levels.
+  Examples:
+
+  | Level | Alerts and priority | Health and status | Severity of logs |
+  | --- | --- | --- | --- |
+  | Unknown | – | Unknown, no data | Other |
+  | Good | – | Healthy | – |
+  | Neutral | Low | – | Low |
+  | Warning | Medium | Degrading | Warn |
+  | Risk | High | – | Minor, major |
+  | Danger | Critical | Violated | Critical |
+
+- **HS-7** Do not use these colors for other meanings near a status. Use the severity colors of the
+  theme, not your own values.
+
+## 15. Trees and nested drag and drop
+
+- **N-1** For simple lists, use the drag-and-drop components of the component library.
+- **N-2** To move items between levels of a tree, use a drag-and-drop library that supports nested
+  levels and good performance.
+- **N-3** Build the tree from nested accordions. Use one tab stop for the tree and move the focus
+  with the arrow keys (roving tab index), as in the usual tree view pattern.
+- **N-4** Do not copy mouse dragging to the keyboard. Give each item a "Move" action in a context
+  menu. The menu opens from a button at the end of the item.
+
+## 16. Implementation in this repository
 
 The prototypes use React with a component library and a chart library. Use these components for
 the patterns of this standard:
@@ -655,3 +876,7 @@ the patterns of this standard:
 | Hidden data table (D-34) | `Settings` with `ariaTableCaption` (partition charts only) |
 | Texture fill (D-35) | `texture` in the series style of area and bar series |
 | Color palettes (D-20 to D-23) | `euiPaletteColorBlind`, `euiPaletteForStatus`, `euiPaletteGreen`, `euiPaletteGray` and related functions |
+| Save button (S-5 to S-9) | `EuiButton` with `fill`, `color="primary"`, `size="m"` (or `"s"` in compressed forms), no `iconType`. Other actions: `EuiButtonEmpty`. |
+| Table count, selection, pagination (TB-1 to TB-12) | `EuiBasicTable` or `EuiInMemoryTable` with `selection`, `pagination={{ pageSizeOptions: [10, 25, 50, 100], initialPageSize: 25 }}` |
+| Severity colors (HS-0 to HS-5) | `euiTheme.colors.severity.unknown`, `.success`, `.neutral`, `.warning`, `.risk`, `.danger` |
+| Tree with "Move" action (N-3, N-4) | `EuiAccordion`, `EuiPopover` with `EuiContextMenu` in `extraAction` |
