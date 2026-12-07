@@ -35,15 +35,23 @@ const DESTINATIONS: (EuiSelectableTemplateSitewideOption & { hash: string })[] =
 ];
 
 function Search() {
+  // The component keeps its popover open after a choice; a new key closes it.
+  const [round, setRound] = useState(0);
   return (
     <EuiSelectableTemplateSitewide
+      key={round}
       options={DESTINATIONS.map(({ hash: _h, ...o }) => ({ ...o, key: o.label }))}
       onChange={(options) => {
         const picked = options.find((o) => o.checked === 'on');
         const dest = DESTINATIONS.find((d) => d.label === picked?.label);
-        if (dest) go(dest.hash);
+        if (dest) {
+          go(dest.hash);
+          setRound((r) => r + 1);
+        }
       }}
       searchProps={{ placeholder: 'Seite oder Ansicht suchen', compressed: true }}
+      // Type right away: focus the field, not the popover panel.
+      popoverProps={{ initialFocus: '.euiSelectableTemplateSitewide__search' }}
       popoverButton={
         <EuiHeaderSectionItemButton aria-label="Suche">
           <EuiIcon type="search" size="m" />
