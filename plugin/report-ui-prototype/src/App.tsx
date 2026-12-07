@@ -14,7 +14,11 @@ export function App() {
   const hash = useHash();
   const page = pageOf(hash);
   // A new page starts at the top; switching tabs keeps the position.
-  useEffect(() => window.scrollTo(0, 0), [page]);
+  // Block body: Chrome's scrollTo returns a Promise, and an effect must not
+  // return anything but a clean-up function.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [page]);
 
   if (page === 'kitchen-sink') {
     const crumbs: Crumb[] = [{ text: 'Beancount', hash: 'ausgaben' }, { text: 'Komponenten' }];
