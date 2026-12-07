@@ -33,9 +33,9 @@ export function VarianceTable({ items }: { items: Deviation[] }) {
         { field: 'plan', name: 'Plan', align: 'right', render: (x: number) => plain(x), width: '90px' },
         { field: 'actual', name: 'Ist', align: 'right', render: (x: number) => plain(x), width: '90px' },
         {
-          name: 'Abw.',
+          name: 'Abweichung',
           align: 'right',
-          width: '90px',
+          width: '110px',
           render: (d: Deviation) => {
             const bad = (d.row.category.kind === 'income' ? -1 : 1) * d.diff > 0;
             return <EuiText size="s" color={bad ? 'danger' : 'success'}>{signed(d.diff)}</EuiText>;

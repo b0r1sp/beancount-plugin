@@ -5,6 +5,8 @@ const pct = new Intl.NumberFormat('de-AT', { style: 'percent', maximumFractionDi
 
 export const money = (x: number) => eur.format(Math.round(x) || 0);
 export const money2 = (x: number) => eur2.format(x);
+/** Amount with an explicit plus sign for inflows, so that color is not the only signal. */
+export const money2Signed = (x: number) => (x > 0 ? '+' : '') + eur2.format(x);
 export const plain = (x: number) => (Math.round(x) === 0 ? '–' : num.format(Math.round(x)));
 export const axisNumber = (x: number) => num.format(Math.round(x));
 export const percent = (x: number) => pct.format(x);

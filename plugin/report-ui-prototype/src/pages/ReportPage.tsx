@@ -8,7 +8,7 @@ export function ReportPage({ book, isDemo, tab }: { book: Book; isDemo: boolean;
   return (
     <Page
       title={book.title}
-      description={`Stand ${d}.${m}.${y} · Baseline v1`}
+      description={`Stand ${d}.${m}.${y}`}
       actions={isDemo ? [<EuiBadge color="accent" key="demo">Prototyp</EuiBadge>] : undefined}
     >
       <Report book={book} tab={tab} />

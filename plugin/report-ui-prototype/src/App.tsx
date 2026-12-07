@@ -24,7 +24,7 @@ export function App() {
     const crumbs: Crumb[] = [{ text: 'Beancount', hash: 'ausgaben' }, { text: 'Komponenten' }];
     return (
       <AppShell crumbs={crumbs}>
-        <Page title="Kitchen Sink" description="Alle Bausteine aus findesk an einem Ort, mit Inhalten aus dem Buch.">
+        <Page title="Kitchen Sink" description="Alle Bausteine an einem Ort, mit Inhalten aus dem Buch.">
           <KitchenSink book={book} />
         </Page>
       </AppShell>

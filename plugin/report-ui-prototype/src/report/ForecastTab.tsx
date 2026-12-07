@@ -1,6 +1,5 @@
 import { Fragment, useState } from 'react';
 import {
-  EuiBadge,
   EuiBasicTable,
   EuiButtonGroup,
   EuiFlexGroup,
@@ -17,7 +16,9 @@ import {
 } from '@elastic/eui';
 import type { Book } from '../data';
 import { balanceToday, endOfMonthAfter, monthName, upcoming, variablePlan, type Status } from '../model';
-import { dayMonth, money2, plain } from '../format';
+import { dayMonth, money2Signed, plain } from '../format';
+import { LevelBadge, type Level } from '../status';
+import { Concept, Definition } from '../help';
 
 const VIEWS = [
   { id: 'payments', label: 'Kommende Zahlungen' },
@@ -30,7 +31,13 @@ const WINDOWS = [
   { id: '11', label: 'Nächste 12 Monate' },
 ];
 
-const STATUS: Record<Status, string> = { bezahlt: 'hollow', überfällig: 'danger', fällig: 'warning', geplant: 'default' };
+// Severity levels (standard HS-1 to HS-5) and labels in sentence case.
+const STATUS: Record<Status, { level: Level; label: string }> = {
+  bezahlt: { level: 'success', label: 'Bezahlt' },
+  überfällig: { level: 'danger', label: 'Überfällig' },
+  fällig: { level: 'warning', label: 'Fällig' },
+  geplant: { level: 'neutral', label: 'Geplant' },
+};
 
 /** Tables of the forecast tab; the balance chart above follows this tab. */
 export function ForecastTab({ book, until }: { book: Book; until: string }) {
@@ -70,10 +77,17 @@ function Payments({ book, until }: { book: Book; until: string }) {
       <EuiTable compressed>
         <EuiTableHeader>
           <EuiTableHeaderCell width="80px">Datum</EuiTableHeaderCell>
-          <EuiTableHeaderCell>Empfänger</EuiTableHeaderCell>
+          <EuiTableHeaderCell>Zahlungspartner</EuiTableHeaderCell>
           <EuiTableHeaderCell>Kategorie</EuiTableHeaderCell>
           <EuiTableHeaderCell align="right" width="120px">Betrag</EuiTableHeaderCell>
-          <EuiTableHeaderCell width="110px">Status</EuiTableHeaderCell>
+          <EuiTableHeaderCell width="130px">
+            <span>Status</span>&nbsp;
+            <Concept title="So ordnet die Prognose Zahlungen zu">
+              <p>Eine Zahlung ist <strong>bezahlt</strong>, wenn eine Buchung passt: gleiche Kategorie, höchstens 2 Tage und 7,5 % Unterschied.</p>
+              <p>Eine Zahlung ist <strong>überfällig</strong>, wenn das Datum vorbei ist und keine Buchung passt. Die Prognose rechnet sie für morgen ein.</p>
+              <p>Variable Ausgaben stehen als eine Zeile je Monat.</p>
+            </Concept>
+          </EuiTableHeaderCell>
           <EuiTableHeaderCell align="right" width="140px">Kontostand danach</EuiTableHeaderCell>
         </EuiTableHeader>
         <EuiTableBody>
@@ -96,10 +110,10 @@ function Payments({ book, until }: { book: Book; until: string }) {
                       </EuiTableRowCell>
                       <EuiTableRowCell>{u.label}</EuiTableRowCell>
                       <EuiTableRowCell align="right">
-                        <span style={{ color: u.amount > 0 ? euiTheme.colors.textSuccess : undefined }}>{money2(u.amount)}</span>
+                        <span style={{ color: u.amount > 0 ? euiTheme.colors.textSuccess : undefined }}>{money2Signed(u.amount)}</span>
                       </EuiTableRowCell>
                       <EuiTableRowCell>
-                        <EuiBadge color={STATUS[u.status]}>{u.status}</EuiBadge>
+                        <LevelBadge level={STATUS[u.status].level}>{STATUS[u.status].label}</LevelBadge>
                       </EuiTableRowCell>
                       <EuiTableRowCell align="right">
                         {u.after !== null && <span style={{ color: u.after < 0 ? euiTheme.colors.textDanger : undefined }}>{plain(u.after)}</span>}
@@ -111,11 +125,6 @@ function Payments({ book, until }: { book: Book; until: string }) {
           })}
         </EuiTableBody>
       </EuiTable>
-      <EuiSpacer size="s" />
-      <EuiText size="xs" color="subdued">
-        Bezahlt: eine Buchung passt (gleiche Kategorie, ±2 Tage, ±7,5 %). Überfällig: das Datum ist vorbei, aber keine Buchung passt – die Prognose rechnet
-        sie morgen ein. Variable Ausgaben erscheinen als eine Zeile pro Monat.
-      </EuiText>
     </>
   );
 }
@@ -132,13 +141,21 @@ function VariablePlan({ book, until }: { book: Book; until: string }) {
           { name: 'Monat', render: (v: (typeof rows)[number]) => monthName(book, v.year, v.month) },
           { field: 'plan', name: 'Plan', align: 'right', render: (x: number) => plain(x) },
           { field: 'spent', name: 'Schon ausgegeben', align: 'right', render: (x: number) => plain(x) },
-          { field: 'rest', name: 'In der Prognose', align: 'right', render: (x: number) => plain(x) },
+          {
+            field: 'rest',
+            name: (
+              <>
+                In der Prognose <Definition label="In der Prognose" text="In der Prognose ist der Plan minus die Ausgaben, die im Monat schon gebucht sind. Die Prognose verteilt diesen Betrag gleichmäßig auf die restlichen Tage des Monats." />
+              </>
+            ),
+            align: 'right',
+            render: (x: number) => plain(x),
+          },
         ]}
       />
       <EuiSpacer size="s" />
       <EuiText size="xs" color="subdued">
-        Zeitraum wie im Diagramm. Für {book.year + 1} gilt die aktuelle Baseline weiter. Die Prognose verteilt den Rest gleichmäßig auf die verbleibenden
-        Tage des Monats.
+        Der Zeitraum ist derselbe wie im Diagramm. Für {book.year + 1} gilt der aktuelle Plan weiter.
       </EuiText>
     </>
   );

@@ -50,7 +50,7 @@ export function Report({ book, tab }: { book: Book; tab: TabId }) {
           <PlanActualChart
             rows={all.filter((r) => r.category.kind === kind)}
             month={month}
-            title={`${kind === 'expense' ? 'Ausgaben' : 'Einnahmen'} ${book.year}: Plan und Ist je Monat`}
+            title={`${kind === 'expense' ? 'Ausgaben' : 'Einnahmen'} ${book.year} je Monat in €: Plan und Ist`}
           />
         )}
       </EuiPanel>

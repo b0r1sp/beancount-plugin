@@ -1,6 +1,9 @@
 import { Fragment, useState } from 'react';
 import {
   EuiButtonGroup,
+  EuiFlexGroup,
+  EuiFlexItem,
+  EuiIcon,
   EuiSpacer,
   EuiTable,
   EuiTableBody,
@@ -8,12 +11,12 @@ import {
   EuiTableHeaderCell,
   EuiTableRow,
   EuiTableRowCell,
-  EuiText,
   EuiToolTip,
   useEuiTheme,
 } from '@elastic/eui';
 import { MONTHS, sum, type Row } from '../model';
 import { plain, signed } from '../format';
+import { Concept, Definition } from '../help';
 
 type Mode = 'actual' | 'plan' | 'diff';
 
@@ -37,16 +40,16 @@ export function YearGrid({ rows, currentMonth, share }: { rows: Row[]; currentMo
     const a = r.actual[i];
     const future = i + 1 > currentMonth;
     const partial = i + 1 === currentMonth;
-    if (mode === 'plan') return { text: plain(p), color: undefined };
-    if (future) return { text: '', color: undefined };
+    if (mode === 'plan') return { text: plain(p), color: undefined, over: false };
+    if (future) return { text: '', color: undefined, over: false };
     if (mode === 'actual') {
       const bad = !partial && sign * (a - p) > Math.max(20, 0.05 * p);
-      return { text: plain(a), color: bad ? over : undefined };
+      return { text: plain(a), color: bad ? over : undefined, over: bad };
     }
     // diff: for the running month compare with the plan so far
     const d = a - (partial ? p * share : p);
     const color = Math.abs(d) < Math.max(20, 0.05 * p) ? undefined : sign * d > 0 ? over : under;
-    return { text: signed(d), color };
+    return { text: signed(d), color, over: false };
   };
 
   const totals = (r: { plan: number[]; actual: number[] }) => {
@@ -65,10 +68,25 @@ export function YearGrid({ rows, currentMonth, share }: { rows: Row[]; currentMo
         {MONTHS.map((_, i) => {
           const c = cell(r, i);
           const note = opts.note?.[i + 1];
-          const content = <span style={{ color: c.color, ...style, textDecoration: note ? `underline dotted` : undefined }}>{c.text}</span>;
+          // Color is not the only signal: an arrow marks a month over plan, an icon marks a note.
+          const content = (
+            <span style={{ color: c.color, whiteSpace: 'nowrap', ...style }}>
+              {c.over && <EuiIcon type="sortUp" size="s" aria-label="über Plan" style={{ marginRight: 2 }} />}
+              {c.text}
+            </span>
+          );
           return (
             <EuiTableRowCell key={i} align="right" style={i + 1 === currentMonth ? { background: euiTheme.colors.backgroundBaseSubdued } : undefined}>
-              {note ? <EuiToolTip content={note}>{content}</EuiToolTip> : content}
+              {note ? (
+                <EuiToolTip content={note}>
+                  <span tabIndex={0} style={{ whiteSpace: 'nowrap' }}>
+                    <EuiIcon type="comment" size="s" color="subdued" aria-label="Notiz" style={{ marginRight: 4 }} />
+                    {content}
+                  </span>
+                </EuiToolTip>
+              ) : (
+                content
+              )}
             </EuiTableRowCell>
           );
         })}
@@ -87,7 +105,18 @@ export function YearGrid({ rows, currentMonth, share }: { rows: Row[]; currentMo
 
   return (
     <>
-      <EuiButtonGroup legend="Anzeige" options={modes} idSelected={mode} onChange={(id) => setMode(id as Mode)} buttonSize="compressed" />
+      <EuiFlexGroup gutterSize="s" alignItems="center" responsive={false}>
+        <EuiFlexItem grow={false}>
+          <EuiButtonGroup legend="Anzeige" options={modes} idSelected={mode} onChange={(id) => setMode(id as Mode)} buttonSize="compressed" />
+        </EuiFlexItem>
+        <EuiFlexItem grow={false}>
+          <Concept title="So rechnet die Tabelle">
+            <p>Der laufende Monat hat einen grauen Hintergrund. Die Ansicht <strong>Abweichung</strong> vergleicht ihn mit dem Plan bis heute.</p>
+            <p>Die <strong>Hochrechnung</strong> nimmt für den laufenden Monat den größeren Wert aus Plan und Ist. Für die restlichen Monate nimmt sie den Plan.</p>
+            <p>Ein Pfeil zeigt einen Monat über Plan. Ein Sprechblasen-Icon zeigt eine Notiz zur Abweichung.</p>
+          </Concept>
+        </EuiFlexItem>
+      </EuiFlexGroup>
       <EuiSpacer size="m" />
       <div style={{ overflowX: 'auto' }}>
         <EuiTable compressed tableLayout="auto">
@@ -100,8 +129,12 @@ export function YearGrid({ rows, currentMonth, share }: { rows: Row[]; currentMo
             ))}
             <EuiTableHeaderCell align="right">Ist</EuiTableHeaderCell>
             <EuiTableHeaderCell align="right">Plan</EuiTableHeaderCell>
-            <EuiTableHeaderCell align="right">Hochrechnung</EuiTableHeaderCell>
-            <EuiTableHeaderCell align="right">Abw.</EuiTableHeaderCell>
+            <EuiTableHeaderCell align="right">
+              <span style={{ whiteSpace: 'nowrap' }}>
+                Hochrechnung <Definition label="Hochrechnung" text="Die Hochrechnung ist der erwartete Betrag für das ganze Jahr: Ist der vergangenen Monate plus Plan der restlichen Monate." />
+              </span>
+            </EuiTableHeaderCell>
+            <EuiTableHeaderCell align="right">Abweichung</EuiTableHeaderCell>
           </EuiTableHeader>
           <EuiTableBody>
             {groups.map((g) => {
@@ -117,11 +150,6 @@ export function YearGrid({ rows, currentMonth, share }: { rows: Row[]; currentMo
           </EuiTableBody>
         </EuiTable>
       </div>
-      <EuiSpacer size="s" />
-      <EuiText size="xs" color="subdued">
-        Der laufende Monat ist hinterlegt; Abweichung vergleicht ihn mit dem anteiligen Plan. Hochrechnung = Ist bis Vormonat + max(Plan, Ist) im laufenden
-        Monat + Plan der restlichen Monate. Punktiert unterstrichen: Notiz zur Abweichung.
-      </EuiText>
     </>
   );
 }

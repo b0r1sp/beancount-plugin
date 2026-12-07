@@ -1,8 +1,9 @@
-// Every pattern from the findesk test pages, once, with Beancount content.
+// Every pattern of docs/ui-standard.md, once, with Beancount content.
 // A catalogue to pick from: not every pattern belongs in the report (the
 // report has no key-figure tiles, for example).
 
 import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { Chart, LayoutDirection, Metric, Settings, type MetricDatum } from '@elastic/charts';
 import {
   EuiAvatar,
   EuiBadge,
@@ -17,10 +18,14 @@ import {
   EuiFlexItem,
   EuiFlyout,
   EuiFlyoutBody,
+  EuiFlyoutFooter,
   EuiFlyoutHeader,
+  EuiFieldText,
+  EuiForm,
+  EuiFormRow,
+  EuiGlobalToastList,
   EuiHealth,
   EuiIcon,
-  EuiIconTip,
   EuiInMemoryTable,
   EuiKeyPadMenu,
   EuiKeyPadMenuItem,
@@ -34,18 +39,21 @@ import {
   EuiSearchBar,
   EuiSelect,
   EuiSpacer,
-  EuiSplitPanel,
-  EuiStat,
   EuiText,
   EuiTextArea,
   EuiTitle,
+  useEuiTheme,
+  type Criteria,
   type EuiBasicTableColumn,
   type EuiCommentProps,
   type EuiTableSelectionType,
   type SearchFilterConfig,
 } from '@elastic/eui';
 import type { Book } from '../data';
-import { money2, dayMonth } from '../format';
+import { money2Signed, dayMonth } from '../format';
+import { baseTheme } from '../chartTheme';
+import { LevelBadge, type Level } from '../status';
+import { Concept, Definition } from '../help';
 
 // ---------------------------------------------------------------------------
 // Data for the examples, taken from the demo book
@@ -84,18 +92,26 @@ function bookings(book: Book): Booking[] {
     });
 }
 
-const STATUS_COLOR: Record<Status, string> = { gebucht: 'default', 'zu prüfen': 'warning', neu: 'primary' };
+// Severity levels (standard HS-1 to HS-3) and labels in sentence case.
+const STATUS: Record<Status, { level: Level; label: string }> = {
+  gebucht: { level: 'success', label: 'Gebucht' },
+  'zu prüfen': { level: 'warning', label: 'Zu prüfen' },
+  neu: { level: 'neutral', label: 'Neu' },
+};
 
 // ---------------------------------------------------------------------------
 // Section frame
 
 const SECTIONS = [
   ['header', 'Seitenkopf'],
-  ['stats', 'Kennzahlenleiste'],
+  ['stats', 'Kennzahlen'],
   ['table', 'Suche und Tabelle'],
   ['status', 'Status'],
   ['callouts', 'Hinweise'],
   ['empty', 'Leerer Zustand'],
+  ['help', 'Hilfe'],
+  ['form', 'Formular mit Prüfung'],
+  ['errors', 'Fehlermeldungen'],
   ['flyout', 'Seitenpanel mit Verlauf'],
   ['assistant', 'Assistent'],
   ['nav', 'Aufklappbare Navigation'],
@@ -147,42 +163,30 @@ export function KitchenSink({ book }: { book: Book }) {
 
       <Section
         id="stats"
-        title="Kennzahlenleiste"
-        use="Wenige Zahlen in einer Leiste mit Trennlinien, mit Hilfetext. Im Bericht nicht verwenden (dort gilt: keine Kennzahl-Kacheln); passend etwa für den Import."
+        title="Kennzahlen"
+        use="Ein Wert je Kachel: Titel und Untertitel oben links, Icon oben rechts, Wert unten rechts. Höchstens eine Zusatzgrafik: Fortschrittsbalken oder Verlauf. Im Bericht nicht verwenden, dort gilt: keine Kennzahl-Kacheln."
       >
-        <StatBar items={items} />
+        <Metrics items={items} />
       </Section>
 
-      <Section id="table" title="Suche und Tabelle" use="Suchfeld mit Filtern, Auswahl mit Sammelaktion, Sortierung und Seiten. Für Buchungen, Regeln und Konten.">
+      <Section id="table" title="Suche und Tabelle" use="Suchfeld mit Filtern, Anzahl über der Tabelle, Sammelaktion erst nach einer Auswahl, 25 Zeilen je Seite. Für Buchungen, Regeln und Konten.">
         <BookingTable items={items} />
       </Section>
 
-      <Section id="status" title="Status" use="Badges für Zustände, Health-Punkte für Ampeln, hohle Badges für Tags.">
-        <EuiFlexGroup gutterSize="s" wrap responsive={false} alignItems="center">
-          <EuiFlexItem grow={false}><EuiBadge color="primary">neu</EuiBadge></EuiFlexItem>
-          <EuiFlexItem grow={false}><EuiBadge color="warning">zu prüfen</EuiBadge></EuiFlexItem>
-          <EuiFlexItem grow={false}><EuiBadge color="danger">überfällig</EuiBadge></EuiFlexItem>
-          <EuiFlexItem grow={false}><EuiBadge color="success">abgeglichen</EuiBadge></EuiFlexItem>
-          <EuiFlexItem grow={false}><EuiBadge color="default">gebucht</EuiBadge></EuiFlexItem>
-          <EuiFlexItem grow={false}><EuiBadge color="hollow">bezahlt</EuiBadge></EuiFlexItem>
-          <EuiFlexItem grow={false}><EuiBadge color="hollow" iconType="tag">urlaub-2026</EuiBadge></EuiFlexItem>
-          <EuiFlexItem grow={false}><EuiBadge color="accent">Prototyp</EuiBadge></EuiFlexItem>
-        </EuiFlexGroup>
-        <EuiSpacer size="m" />
-        <EuiFlexGroup gutterSize="l" wrap responsive={false}>
-          <EuiFlexItem grow={false}><EuiHealth color="success">im Plan</EuiHealth></EuiFlexItem>
-          <EuiFlexItem grow={false}><EuiHealth color="warning">knapp</EuiHealth></EuiFlexItem>
-          <EuiFlexItem grow={false}><EuiHealth color="danger">über Plan</EuiHealth></EuiFlexItem>
-          <EuiFlexItem grow={false}><EuiHealth color="subdued">kein Plan</EuiHealth></EuiFlexItem>
-        </EuiFlexGroup>
+      <Section id="status" title="Status" use="Sechs Stufen mit festen Farben: unbekannt, gut, neutral, Warnung, Risiko, Gefahr. Die Wörter passen sich dem Kontext an, die Farben nicht.">
+        <StatusLevels />
       </Section>
 
-      <Section id="callouts" title="Hinweise" use="Für Zustände, die man nicht übersehen soll: Warnung der Prognose, Prüfergebnis von bean-check, Erfolg nach dem Import.">
-        <EuiCallOut size="s" color="success" iconType="check" title="Import fertig: 42 Buchungen, alle zugeordnet." />
+      <Section id="callouts" title="Hinweise" use="Für Zustände, die man nicht übersehen soll. Der Titel nennt das Problem oder das Ergebnis, ohne Punkt. Der Text nennt Ursache und nächsten Schritt.">
+        <EuiCallOut size="s" color="success" iconType="check" title="42 Buchungen importiert und zugeordnet" />
         <EuiSpacer size="s" />
-        <EuiCallOut size="s" color="warning" iconType="warning" title="Tiefster Stand −1.421 € am 26.4. – Rahmen −3.000 €" />
+        <EuiCallOut size="s" color="warning" iconType="warning" title="Kontostand sinkt im April auf −1.421 €">
+          <p>Der tiefste Stand ist am 26. April. Der Überziehungsrahmen ist −3.000 €. Prüfe, ob du eine große Zahlung verschieben kannst.</p>
+        </EuiCallOut>
         <EuiSpacer size="s" />
-        <EuiCallOut size="s" color="danger" iconType="error" title="bean-check: Saldo von Assets:Bank:Giro passt am 31.10. nicht (Differenz 12,40 €)" />
+        <EuiCallOut size="s" color="danger" iconType="warning" title="Saldo des Girokontos stimmt am 31. Oktober nicht">
+          <p>Die Buchungen ergeben 12,40 € mehr als der Kontoauszug. Prüfe die Buchungen vom Oktober und ergänze die fehlende Buchung.</p>
+        </EuiCallOut>
       </Section>
 
       <Section id="empty" title="Leerer Zustand" use="Wenn eine Liste noch nichts enthält: sagen, was fehlt, und den nächsten Schritt anbieten.">
@@ -200,6 +204,18 @@ export function KitchenSink({ book }: { book: Book }) {
             }
           />
         </EuiPanel>
+      </Section>
+
+      <Section id="help" title="Hilfe" use="Kurze Definition im Tooltip hinter einem Fragezeichen. Erklärung mit Titel im Popover hinter einem Info-Icon. Lange Hilfe im Seitenpanel neben der Arbeit.">
+        <HelpDemo />
+      </Section>
+
+      <Section id="form" title="Formular mit Prüfung" use="Alle Felder sind Pflicht, außer „(optional)“. Fehler stehen oben als Liste mit Links und direkt unter jedem Feld. Speichern ist der gefüllte Button rechts außen.">
+        <RuleForm />
+      </Section>
+
+      <Section id="errors" title="Fehlermeldungen" use="Fehlerbanner, wenn die Seite noch erscheint. Toast für einen Fehler an anderer Stelle. Fehlerseite, wenn die Seite nicht erscheinen kann.">
+        <ErrorDemos />
       </Section>
 
       <Section id="flyout" title="Seitenpanel mit Verlauf" use="Details zu einer Zeile, ohne die Seite zu verlassen: Herkunft, Regel, Notizen.">
@@ -223,26 +239,96 @@ export function KitchenSink({ book }: { book: Book }) {
 
 // ---------------------------------------------------------------------------
 
-function StatBar({ items }: { items: Booking[] }) {
-  const count = (s: Status) => items.filter((b) => b.status === s).length;
+const iconOf = (type: string) =>
+  function MetricIcon({ width, height, color }: { width: number; height: number; color: string }) {
+    return <EuiIcon type={type} color={color} style={{ width, height }} />;
+  };
+
+function Metrics({ items }: { items: Booking[] }) {
+  const { euiTheme } = useEuiTheme();
+  const count = (st: Status) => items.filter((b) => b.status === st).length;
+  // White tiles. The progress bar takes the primary color. A trend tile is light blue, its area
+  // darker blue: the chart library colors the whole trend tile.
+  const plain = { color: euiTheme.colors.emptyShade };
+  const progress = { color: euiTheme.colors.primary, background: euiTheme.colors.emptyShade };
+  const trend = { color: euiTheme.colors.backgroundLightPrimary };
+  const data: (MetricDatum | undefined)[][] = [
+    [
+      { ...plain, title: 'Neue Buchungen', subtitle: 'Letzter Import', value: count('neu'), valueFormatter: String, icon: iconOf('upload') },
+      {
+        ...plain,
+        title: 'Zu prüfen',
+        subtitle: 'Ohne passende Regel',
+        value: count('zu prüfen'),
+        valueFormatter: String,
+        icon: iconOf('warning'),
+        extra: <span>von <b>{items.length}</b> Buchungen</span>,
+      },
+      {
+        ...progress,
+        title: 'Automatisch zugeordnet',
+        subtitle: 'Anteil der Buchungen mit Regel',
+        value: 88.6,
+        valueFormatter: (v: number) => `${v.toLocaleString('de-AT')} %`,
+        domainMax: 100,
+        progressBarDirection: LayoutDirection.Horizontal,
+        icon: iconOf('filter'),
+      },
+      {
+        ...trend,
+        title: 'Kontostand',
+        subtitle: 'Girokonto, letzte 30 Tage',
+        value: 4669,
+        valueFormatter: (v: number) => `${v.toLocaleString('de-AT')} €`,
+        trend: Array.from({ length: 30 }, (_, i) => ({ x: i, y: 5200 - i * 25 + ((i * 37) % 300) })),
+        trendShape: 'area',
+        icon: iconOf('money'),
+      },
+    ],
+  ];
   return (
-    <EuiSplitPanel.Outer direction="row" hasShadow={false} hasBorder>
-      <EuiSplitPanel.Inner><EuiStat title={count('neu')} description="Neue Buchungen" titleSize="m" textAlign="left" /></EuiSplitPanel.Inner>
-      <EuiSplitPanel.Inner><EuiStat title={count('zu prüfen')} description="Zu prüfen" titleSize="m" textAlign="left" titleColor="warning" /></EuiSplitPanel.Inner>
-      <EuiSplitPanel.Inner><EuiStat title={count('gebucht')} description="Gebucht" titleSize="m" textAlign="left" /></EuiSplitPanel.Inner>
-      <EuiSplitPanel.Inner>
-        <EuiFlexGroup gutterSize="s" responsive={false}>
-          <EuiFlexItem grow={false}><EuiStat title="88,6 %" description="Automatisch zugeordnet" titleSize="m" textAlign="left" /></EuiFlexItem>
-          <EuiFlexItem grow={false}><EuiIconTip content="Anteil der Buchungen, die eine Regel der richtigen Kategorie zugeordnet hat." position="right" /></EuiFlexItem>
-        </EuiFlexGroup>
-      </EuiSplitPanel.Inner>
-    </EuiSplitPanel.Outer>
+    <EuiPanel hasBorder paddingSize="s">
+      <Chart size={{ height: 150 }}>
+        <Settings baseTheme={baseTheme} locale="de-AT" ariaLabel="Kennzahlen zum Import" />
+        <Metric id="ks-metrics" data={data} />
+      </Chart>
+    </EuiPanel>
+  );
+}
+
+function StatusLevels() {
+  const levels: [Level, string, string][] = [
+    ['unknown', 'Unbekannt', 'Kein Wert, keine Bewertung'],
+    ['success', 'Gut', 'Gebucht, bezahlt, im Plan'],
+    ['neutral', 'Neutral', 'Neu, geplant'],
+    ['warning', 'Warnung', 'Zu prüfen, fällig, knapp'],
+    ['risk', 'Risiko', 'Über Plan'],
+    ['danger', 'Gefahr', 'Überfällig, unter dem Überziehungsrahmen'],
+  ];
+  const { euiTheme } = useEuiTheme();
+  return (
+    <>
+      <EuiFlexGroup gutterSize="s" wrap responsive={false} alignItems="center">
+        {levels.map(([level, name]) => (
+          <EuiFlexItem grow={false} key={level}><LevelBadge level={level}>{name}</LevelBadge></EuiFlexItem>
+        ))}
+        <EuiFlexItem grow={false}><EuiBadge color="hollow" iconType="tag">urlaub-2026</EuiBadge></EuiFlexItem>
+      </EuiFlexGroup>
+      <EuiSpacer size="m" />
+      <EuiFlexGroup gutterSize="l" wrap responsive={false}>
+        {levels.map(([level, , use]) => (
+          <EuiFlexItem grow={false} key={level}><EuiHealth color={euiTheme.colors.severity[level]}>{use}</EuiHealth></EuiFlexItem>
+        ))}
+      </EuiFlexGroup>
+    </>
   );
 }
 
 function BookingTable({ items }: { items: Booking[] }) {
   const [selected, setSelected] = useState<Booking[]>([]);
   const [shown, setShown] = useState(items.length);
+  const [pageIndex, setPageIndex] = useState(0);
+  const [pageSize, setPageSize] = useState(25);
 
   const selection: EuiTableSelectionType<Booking> = {
     selectable: (b) => b.status !== 'gebucht',
@@ -252,21 +338,21 @@ function BookingTable({ items }: { items: Booking[] }) {
 
   const columns: EuiBasicTableColumn<Booking>[] = [
     { field: 'date', name: 'Datum', sortable: true, render: (d: string) => dayMonth(d), width: '80px' },
-    { field: 'payee', name: 'Empfänger', sortable: true },
+    { field: 'payee', name: 'Zahlungspartner', sortable: true },
     { field: 'category', name: 'Kategorie', sortable: true },
     { field: 'rule', name: 'Regel', nameTooltip: { content: 'Die Regel, die die Kategorie gesetzt hat.' } },
     {
       field: 'status',
       name: 'Status',
       sortable: true,
-      render: (s: Status) => <EuiBadge color={STATUS_COLOR[s]}>{s}</EuiBadge>,
+      render: (s: Status) => <LevelBadge level={STATUS[s].level}>{STATUS[s].label}</LevelBadge>,
     },
     {
       field: 'amount',
       name: 'Betrag',
       sortable: true,
       align: 'right',
-      render: (v: number) => <EuiText size="s" color={v > 0 ? 'success' : undefined}>{money2(v)}</EuiText>,
+      render: (v: number) => <EuiText size="s" color={v > 0 ? 'success' : undefined}>{money2Signed(v)}</EuiText>,
     },
     {
       name: 'Aktionen',
@@ -284,7 +370,7 @@ function BookingTable({ items }: { items: Booking[] }) {
       field: 'status',
       name: 'Status',
       multiSelect: 'or',
-      options: (['neu', 'zu prüfen', 'gebucht'] as Status[]).map((s) => ({ value: s, name: s })),
+      options: (['neu', 'zu prüfen', 'gebucht'] as Status[]).map((s) => ({ value: s, name: STATUS[s].label })),
     },
     {
       type: 'field_value_selection',
@@ -297,18 +383,17 @@ function BookingTable({ items }: { items: Booking[] }) {
 
   return (
     <EuiPanel hasBorder>
-      <EuiFlexGroup justifyContent="spaceBetween" alignItems="center" responsive={false}>
-        <EuiFlexItem grow={false}>
-          <EuiText size="s" color="subdued">{shown} von {items.length} Buchungen</EuiText>
-        </EuiFlexItem>
-        <EuiFlexItem grow={false}>
-          <EuiButton size="s" color="primary" isDisabled={!selected.length} iconType="check">
-            {selected.length ? `${selected.length} als geprüft markieren` : 'Auswahl als geprüft markieren'}
-          </EuiButton>
-        </EuiFlexItem>
-      </EuiFlexGroup>
-      <EuiSpacer size="m" />
       <EuiInMemoryTable<Booking>
+        childrenBetween={
+          // Count when nothing is selected; the selection button only after a selection (standard TB-2 to TB-4).
+          selected.length ? (
+            <BulkActions count={selected.length} />
+          ) : (
+            <EuiText size="xs">
+              {shown ? `${pageIndex * pageSize + 1}–${Math.min((pageIndex + 1) * pageSize, shown)}` : '0'} von {shown}
+            </EuiText>
+          )
+        }
         tableCaption="Buchungen"
         items={items}
         itemId="id"
@@ -319,14 +404,193 @@ function BookingTable({ items }: { items: Booking[] }) {
           filters,
           onChange: ({ query }) => {
             setShown(query ? EuiSearchBar.Query.execute(query, items).length : items.length);
+            setPageIndex(0);
             return true;
           },
         }}
         sorting={{ sort: { field: 'date', direction: 'desc' } }}
-        pagination={{ initialPageSize: 10, pageSizeOptions: [10, 25, 50] }}
+        pagination={{ pageIndex, pageSize, pageSizeOptions: [10, 25, 50, 100] }}
+        onTableChange={({ page }: Criteria<Booking>) => {
+          if (page) {
+            setPageIndex(page.index);
+            setPageSize(page.size);
+          }
+        }}
         compressed
       />
     </EuiPanel>
+  );
+}
+
+function BulkActions({ count }: { count: number }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <EuiPopover
+      button={
+        <EuiButton size="s" color="primary" iconType="chevronSingleDown" iconSide="right" onClick={() => setOpen(!open)}>
+          {count} ausgewählt
+        </EuiButton>
+      }
+      isOpen={open}
+      closePopover={() => setOpen(false)}
+      panelPaddingSize="none"
+    >
+      <EuiListGroup
+        listItems={[
+          { label: 'Als geprüft markieren', iconType: 'check', onClick: () => setOpen(false) },
+          { label: 'Regel vorschlagen', iconType: 'filter', onClick: () => setOpen(false) },
+        ]}
+      />
+    </EuiPopover>
+  );
+}
+
+function HelpDemo() {
+  const [open, setOpen] = useState(false);
+  return (
+    <EuiPanel hasBorder>
+      <EuiFlexGroup gutterSize="xs" alignItems="center" responsive={false}>
+        <EuiFlexItem grow={false}><EuiTitle size="xs"><h3>Hochrechnung</h3></EuiTitle></EuiFlexItem>
+        <EuiFlexItem grow={false}>
+          <Definition label="Hochrechnung" text="Die Hochrechnung ist der erwartete Betrag für das ganze Jahr: Ist der vergangenen Monate plus Plan der restlichen Monate." />
+        </EuiFlexItem>
+      </EuiFlexGroup>
+      <EuiSpacer size="m" />
+      <EuiFlexGroup gutterSize="xs" alignItems="center" responsive={false}>
+        <EuiFlexItem grow={false}><EuiText size="s"><b>Plan aus dem Vorjahr übernehmen</b></EuiText></EuiFlexItem>
+        <EuiFlexItem grow={false}>
+          <Concept title="Wann verwende ich das?">
+            <p>Verwende es, wenn du noch keinen Plan für das Jahr hast. Der Plan jeder Kategorie wird dann der Monatsdurchschnitt des Vorjahres.</p>
+            <p>Einmalige Zahlungen des Vorjahres erhöhen diesen Durchschnitt. Prüfe den Plan danach.</p>
+          </Concept>
+        </EuiFlexItem>
+      </EuiFlexGroup>
+      <EuiText size="xs" color="subdued">
+        <p>Der Plan ersetzt <b>alle bestehenden Planwerte</b> des Jahres.</p>
+      </EuiText>
+      <EuiSpacer size="m" />
+      <EuiButtonEmpty iconType="documentation" size="s" onClick={() => setOpen(true)}>So funktionieren Regeln</EuiButtonEmpty>
+      {open && (
+        <EuiFlyout type="push" size="s" onClose={() => setOpen(false)} aria-labelledby="ks-help-title">
+          <EuiFlyoutHeader hasBorder>
+            <EuiTitle size="s"><h2 id="ks-help-title">Buchungen mit Regeln zuordnen</h2></EuiTitle>
+          </EuiFlyoutHeader>
+          <EuiFlyoutBody>
+            <EuiText size="s">
+              <p>Eine Regel ordnet eine Buchung beim Import einer Kategorie zu. Sie prüft den Zahlungspartner und den Verwendungszweck.</p>
+              <h3>Reihenfolge</h3>
+              <p>Die erste passende Regel gilt. Ordne genaue Regeln vor allgemeine Regeln.</p>
+              <h3>Beispiel</h3>
+              <pre><code>Zahlungspartner enthält „Supermarkt“ → Lebensmittel</code></pre>
+            </EuiText>
+          </EuiFlyoutBody>
+          <EuiFlyoutFooter>
+            <EuiButtonEmpty onClick={() => setOpen(false)}>Schließen</EuiButtonEmpty>
+          </EuiFlyoutFooter>
+        </EuiFlyout>
+      )}
+    </EuiPanel>
+  );
+}
+
+function RuleForm() {
+  const [payee, setPayee] = useState('');
+  const [category, setCategory] = useState('');
+  const [note, setNote] = useState('');
+  const [checked, setChecked] = useState(false);
+  // Validate after cleaning the input (standard P-6, P-7).
+  const errors: { id: string; text: string }[] = [];
+  if (!payee.trim()) errors.push({ id: 'ks-rule-payee', text: 'Der Zahlungspartner darf nicht leer sein' });
+  if (!category.trim()) errors.push({ id: 'ks-rule-category', text: 'Die Kategorie darf nicht leer sein' });
+  else if (!/^(Expenses|Income|Assets|Liabilities):/.test(category.trim())) {
+    errors.push({ id: 'ks-rule-category', text: 'Die Kategorie muss mit Expenses:, Income:, Assets: oder Liabilities: beginnen' });
+  }
+  const show = checked && errors.length > 0;
+  const errorOf = (id: string) => (checked ? errors.find((e) => e.id === id)?.text : undefined);
+
+  return (
+    <EuiPanel hasBorder style={{ maxWidth: 560 }}>
+      {show && (
+        <>
+          <EuiCallOut color="danger" iconType="warning" title="Korrigiere diese Angaben" size="s">
+            <ul>
+              {errors.map((e) => (
+                <li key={e.id}>
+                  <EuiLink onClick={() => document.getElementById(e.id)?.focus()}>{e.text}</EuiLink>
+                </li>
+              ))}
+            </ul>
+          </EuiCallOut>
+          <EuiSpacer size="m" />
+        </>
+      )}
+      <EuiForm component="form" onSubmit={(e) => { e.preventDefault(); setChecked(true); }}>
+        <EuiFormRow label="Zahlungspartner" helpText="Ein Teil des Namens genügt. Beispiel: Supermarkt" isInvalid={!!errorOf('ks-rule-payee')} error={errorOf('ks-rule-payee')}>
+          <EuiFieldText id="ks-rule-payee" value={payee} onChange={(e) => setPayee(e.target.value)} isInvalid={!!errorOf('ks-rule-payee')} />
+        </EuiFormRow>
+        <EuiFormRow label="Kategorie" isInvalid={!!errorOf('ks-rule-category')} error={errorOf('ks-rule-category')}>
+          <EuiFieldText id="ks-rule-category" placeholder="Expenses:Lebensmittel" value={category} onChange={(e) => setCategory(e.target.value)} isInvalid={!!errorOf('ks-rule-category')} />
+        </EuiFormRow>
+        <EuiFormRow label="Notiz (optional)">
+          <EuiFieldText value={note} onChange={(e) => setNote(e.target.value)} />
+        </EuiFormRow>
+        <EuiSpacer size="m" />
+        <EuiFlexGroup justifyContent="flexEnd" gutterSize="s" responsive={false}>
+          <EuiFlexItem grow={false}>
+            <EuiButtonEmpty onClick={() => { setPayee(''); setCategory(''); setNote(''); setChecked(false); }}>Abbrechen</EuiButtonEmpty>
+          </EuiFlexItem>
+          <EuiFlexItem grow={false}>
+            <EuiButton type="submit" fill>Regel speichern</EuiButton>
+          </EuiFlexItem>
+        </EuiFlexGroup>
+      </EuiForm>
+    </EuiPanel>
+  );
+}
+
+function ErrorDemos() {
+  const [toasts, setToasts] = useState<{ id: string; title: string; color: 'danger'; iconType: string; text: ReactNode }[]>([]);
+  return (
+    <>
+      <EuiCallOut color="danger" iconType="warning" title="Wir konnten den Kontoauszug nicht laden">
+        <p>Die Bank hat nicht rechtzeitig geantwortet. Das ist wahrscheinlich nur vorübergehend. Warte 1 Minute und versuche es noch einmal.</p>
+        <EuiButton color="danger" size="s">Noch einmal versuchen</EuiButton>
+      </EuiCallOut>
+      <EuiSpacer size="m" />
+      <EuiButton
+        size="s"
+        onClick={() =>
+          setToasts([
+            {
+              id: String(Date.now()),
+              title: 'Fehler beim Abgleich mit der Bank',
+              color: 'danger',
+              iconType: 'warning',
+              text: (
+                <p>
+                  Neue Buchungen kommen erst wieder, wenn der Zugang funktioniert. <EuiLink href="#kitchen-sink">Zugang zur Bank prüfen</EuiLink>
+                </p>
+              ),
+            },
+          ])
+        }
+      >
+        Fehler-Toast zeigen
+      </EuiButton>
+      <EuiGlobalToastList toasts={toasts} dismissToast={() => setToasts([])} toastLifeTimeMs={8000} />
+      <EuiSpacer size="m" />
+      <EuiPanel hasBorder>
+        <EuiEmptyPrompt
+          iconType="search"
+          title={<h3>Wir finden die Seite nicht</h3>}
+          body={<p>Wenn du die Adresse eingegeben hast, prüfe sie. Wenn du einem Link gefolgt bist, ist der Link falsch.</p>}
+          actions={[
+            <EuiButton fill href="#ausgaben" key="home">Zum Bericht</EuiButton>,
+            <EuiButtonEmpty iconType="chevronSingleLeft" onClick={() => window.history.back()} key="back">Zurück</EuiButtonEmpty>,
+          ]}
+        />
+      </EuiPanel>
+    </>
   );
 }
 
@@ -370,7 +634,7 @@ function FlyoutDemo({ item }: { item: Booking }) {
           <EuiFlyoutHeader hasBorder>
             <EuiTitle size="s"><h2 id="ks-flyout-title">{item.payee}</h2></EuiTitle>
             <EuiSpacer size="xs" />
-            <EuiText size="s" color="subdued">{dayMonth(item.date)} · {money2(item.amount)} · <EuiBadge color={STATUS_COLOR[item.status]}>{item.status}</EuiBadge></EuiText>
+            <EuiText size="s" color="subdued">{dayMonth(item.date)} · {money2Signed(item.amount)} · <LevelBadge level={STATUS[item.status].level}>{STATUS[item.status].label}</LevelBadge></EuiText>
           </EuiFlyoutHeader>
           <EuiFlyoutBody>
             <EuiTitle size="xs"><h3>Verlauf</h3></EuiTitle>
@@ -418,7 +682,7 @@ function Assistant() {
         inputRef={area}
         fullWidth
         rows={4}
-        placeholder="Frage zum Buch stellen …"
+        placeholder="Beispiel: Reicht der Kontostand bis zum nächsten Gehalt?"
         value={text}
         onChange={(e) => setText(e.target.value)}
         aria-label="Frage"
@@ -442,10 +706,10 @@ function Assistant() {
         <EuiFlexItem grow={false}>
           <EuiFlexGroup gutterSize="s" responsive={false}>
             <EuiFlexItem grow={false}>
-              <EuiButtonEmpty size="s" onClick={() => setText('')} isDisabled={!text}>Leeren</EuiButtonEmpty>
+              <EuiButtonEmpty size="s" onClick={() => setText('')} isDisabled={!text}>Eingabe leeren</EuiButtonEmpty>
             </EuiFlexItem>
             <EuiFlexItem grow={false}>
-              <EuiButton size="s" fill iconType="send" iconSide="right" isDisabled={!text.trim()}>Senden</EuiButton>
+              <EuiButton size="s" fill iconType="send" iconSide="right" isDisabled={!text.trim()}>Frage senden</EuiButton>
             </EuiFlexItem>
           </EuiFlexGroup>
         </EuiFlexItem>

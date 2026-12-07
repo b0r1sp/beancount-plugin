@@ -1,5 +1,5 @@
 import { Axis, BarSeries, Chart, LineSeries, Position, ScaleType, Settings, Tooltip } from '@elastic/charts';
-import { EuiSpacer, EuiTitle } from '@elastic/eui';
+import { EuiSpacer, EuiTitle, useGeneratedHtmlId } from '@elastic/eui';
 import { MONTHS, MONTHS_LONG, sum, type Row } from '../model';
 import { axisNumber, money } from '../format';
 import { baseTheme, COLORS, theme } from '../chartTheme';
@@ -17,13 +17,31 @@ export function PlanActualChart({ rows, title, month }: { rows: Row[]; title: st
     ];
   });
 
+  const titleId = useGeneratedHtmlId({ prefix: 'planActual' });
+  const done = rows.length ? Math.max(month - 1, 0) : 0;
+  const actualDone = sum(MONTHS.slice(0, done).map((_, i) => sum(rows.map((r) => r.actual[i]))));
+  const planDone = sum(MONTHS.slice(0, done).map((_, i) => sum(rows.map((r) => r.plan[i]))));
+  // Accessible description: the main message, not only the chart type (standard D-33).
+  const description = done
+    ? `Bis ${MONTHS_LONG[done - 1]}: Ist ${money(actualDone)}, Plan ${money(planDone)}, Abweichung ${money(actualDone - planDone)}.`
+    : 'Noch kein abgeschlossener Monat.';
+
   return (
     <>
-      <EuiTitle size="s"><h2>{title}</h2></EuiTitle>
+      <EuiTitle size="s"><h2 id={titleId}>{title}</h2></EuiTitle>
       <EuiSpacer size="m" />
       <div style={{ height: 340 }}>
         <Chart>
-          <Settings baseTheme={baseTheme} theme={theme} showLegend legendPosition={Position.Bottom} locale="de-AT" />
+          <Settings
+            baseTheme={baseTheme}
+            theme={theme}
+            showLegend
+            legendPosition={Position.Bottom}
+            locale="de-AT"
+            ariaLabelledBy={titleId}
+            ariaDescription={description}
+            ariaUseDefaultSummary={false}
+          />
           <Tooltip headerFormatter={({ value }) => MONTHS_LONG[MONTHS.indexOf(value)]} />
           <Axis id="x" position={Position.Bottom} />
           <Axis id="y" position={Position.Left} tickFormat={axisNumber} ticks={5} />
