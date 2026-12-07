@@ -2,3 +2,5 @@ node_modules/
 dist/
 # Real figures from a book. Never commit.
 src/data/local.json
+# plugin/.gitignore ignores *.html (generated reports); this one is source.
+!index.html
