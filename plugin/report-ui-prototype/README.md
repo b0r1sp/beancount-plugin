@@ -32,7 +32,7 @@ uv run --project plugin python tools/export_report_ui.py ~/path/to/main.beancoun
 ```
 
 This writes `src/data/local.json`. git ignores that file, and the prototype shows it instead
-of the demo data (restart `npm run dev` after the first export). Never commit it. The script
+of the demo data (reload the browser page after an export). Never commit it. The script
 reads plan, schedules and variance notes from `custom "plan"`, `custom "schedule"` and
 `custom "variance-note"` entries; without them it takes the plan from the previous year's
 monthly average and finds monthly payments in the last four months. See the docstring of
