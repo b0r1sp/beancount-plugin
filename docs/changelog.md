@@ -1,0 +1,71 @@
+# Changelog
+
+The changes of the plugin that you can see, for each release. The newest release is first.
+
+## Unreleased
+
+### Added
+
+- [Learn](learn.md): the concepts of the plugin in learning order, from double-entry bookkeeping
+  to the git history of the book.
+- The [Guides](README.md#guides): one page for each task, for example
+  [Import a bank statement](guides/import-a-bank-statement.md) and
+  [Undo a change](guides/undo-a-change.md).
+- The [Reference](README.md#reference): one page for each command, one entry for each
+  MCP tool and each environment variable.
+
+### Changed
+
+- The documentation for end users moved to `docs/`. The [index](README.md) links to each page.
+  The README of the repository is now a short landing page.
+- Each mode has its own quick start: the
+  [Claude desktop app](quick-start/claude-desktop.md) and
+  [Claude Code](quick-start/claude-code.md).
+
+## 0.3.0 - 2026-12-06
+
+### Added
+
+- Categorisation rules. A rule puts the rows of a counterparty on one account. The rules are in
+  the file `rules.beancount`. See [Categorisation rules](reference/mcp-tools.md#add_rule).
+- The MCP tools `add_rule`, `list_rules` and `remove_rule`. `commit_proposal` with
+  `remember=true` keeps the accounts that you selected as rules.
+- Account proposals from the history of the book. See
+  [Proposed accounts](reference/mcp-tools.md#propose_transactions).
+- The summary of an import shows the source of each account. See
+  [Proposed accounts](reference/mcp-tools.md#propose_transactions).
+- Starter charts of accounts in German (Austria) and English. `/beancount:init` offers them. See
+  the MCP tool `starter_chart` in the [MCP tools](reference/mcp-tools.md#starter_chart).
+- The skill `beancount-accounting` has conventions for a household book, for example loans,
+  children and sinking funds.
+
+### Changed
+
+- `propose_transactions` reads a statement from its `file_path` in place. It does not copy the
+  file into the book. See [Statement import](reference/mcp-tools.md#propose_transactions).
+- Bank Austria: the payee of a payment through SumUp, PayPal or Klarna keeps the name of the
+  merchant. Example: "SUMUP VETTORE" instead of "SUMUP".
+
+### Fixed
+
+- Bank Austria: the import finds the IBAN of the counterparty also in the "Belegdaten" and in the
+  booking text, if the account columns are empty.
+- An import into a book with its own included files no longer opens its accounts a second time.
+
+## 0.2.0 - 2026-12-02
+
+### Added
+
+- Import of the Bank Austria "Umsatzliste" (`.xls`). See
+  [Bank Austria export](reference/mcp-tools.md#propose_transactions).
+- `propose_transactions` reads a statement from a local file. Give the full path in `file_path`.
+  The size of the file is not a problem for the model.
+- The command `/beancount:location` and the MCP tool `set_book_location`. They set the directory
+  of the book. See [Use a different directory for the book](guides/use-a-different-directory.md).
+
+### Changed
+
+- The import identifies a payee by the IBAN of the counterparty, not by the name. See
+  [Statement import](reference/mcp-tools.md#propose_transactions).
+- The import recognises column headers with umlauts in other spellings, for example `Waehrung`
+  and `Empfaenger`.
