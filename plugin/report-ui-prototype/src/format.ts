@@ -1,4 +1,4 @@
-// Shared format functions (dev/ui-standard/numbers.md, F-1 to F-14).
+// Shared format functions (dev/language-standard/numbers.md, F-1 to F-14).
 // Amounts: "1.234,56 €" with a no-break space and the minus sign "−" (U+2212).
 // The de-AT number format gives "€ 1.234,56" and "1 234", so use de-DE (F-14).
 const MINUS = '−';

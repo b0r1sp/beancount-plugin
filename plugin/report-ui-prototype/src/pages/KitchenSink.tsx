@@ -1,4 +1,4 @@
-// Every pattern of dev/ui-standard.md, once, with Beancount content.
+// Every pattern of dev/design-standard.md and dev/language-standard.md, once, with Beancount content.
 // A catalogue to pick from: not every pattern belongs in the report (the
 // report has no key-figure tiles, for example).
 
