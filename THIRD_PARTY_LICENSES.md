@@ -4,8 +4,7 @@ This file lists the work of other projects that the plugin uses or adapts. The p
 the MIT licence in [`LICENSE`](LICENSE). Each row gives the licence and the file or link that
 holds the licence notice. This file states facts only. It is not legal advice.
 
-`tests/test_docs.py` checks this file: each runtime package and each font has a row, and each
-licence agrees with the installed metadata.
+`tests/test_docs.py` checks this file ([rules of the check](dev/README.md#tests)).
 
 ## Runtime packages
 
@@ -15,8 +14,8 @@ into `plugin/.venv`. The table lists each entry of `dependencies` in
 packages. Each installed package keeps its licence in its metadata in `plugin/.venv`.
 
 The licence and the project link come from the installed metadata. The licence column is the
-field `License-Expression`, else the field `License` if it has one line, else the licence
-classifier.
+field `License-Expression`, else the field `License` if it has one line of at most 80 characters,
+else the licence classifier. The project link is the source repository, else `Home-page`.
 
 | Package | Licence | Project |
 | --- | --- | --- |
@@ -25,7 +24,7 @@ classifier.
 | `beanquery` | GNU General Public License v2 (GPLv2) | <https://github.com/beancount/beanquery> |
 | `openpyxl` | MIT | <https://foss.heptapod.net/openpyxl/openpyxl> |
 | `beangulp` | GNU General Public License v2 (GPLv2) | <https://github.com/beancount/beangulp> |
-| `xlrd` | BSD | <https://www.python-excel.org/> |
+| `xlrd` | BSD | <http://www.python-excel.org/> |
 
 ## Fonts
 
