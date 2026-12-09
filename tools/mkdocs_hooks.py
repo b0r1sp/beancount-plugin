@@ -13,6 +13,7 @@ import re
 from pymdownx.slugs import slugify
 
 SLUG = slugify(case="lower")
+LINK = re.compile(r"!?\[([^\]]*)\]\([^)]*\)")
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 HEADING = re.compile(r"^( {0,3}#{1,6}[ \t]+)(.+?)([ \t#]*)$")
 
@@ -32,7 +33,7 @@ def github_ids(markdown: str) -> str:
         else:
             match = HEADING.match(line)
             if match and not match.group(2).rstrip().endswith("}"):
-                base = SLUG(match.group(2), "-")
+                base = SLUG(LINK.sub(r"\1", match.group(2)), "-")  # link text only, as GitHub
                 count = seen.get(base, 0)
                 seen[base] = count + 1
                 if count:

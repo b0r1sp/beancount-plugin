@@ -73,8 +73,8 @@ Coverage, both ways:
 Links:
 
 - Each relative link and each anchor in `README.md`, `docs/**/*.md` and `dev/README.md` resolves.
-- No relative link in `docs/` leaves `docs/`. The docs site publishes only `docs/`. For a file
-  outside `docs/`, use its GitHub URL, for example `https://github.com/b0r1sp/beancount-plugin#readme`.
+- No relative link in `docs/` leaves `docs/`. The docs site publishes only `docs/`. The rule is in
+  [`end-user.md`](../.claude/skills/write-docs/end-user.md#rules-for-end-user-text).
 - The check ignores links in code blocks and code spans. These links are examples.
 
 `tests/test_design_docs.py` checks the relative links of the workflow files, without anchors.
@@ -96,8 +96,8 @@ uv run --project plugin --group docs mkdocs serve
 
 Then open <http://127.0.0.1:8000/beancount-plugin/>. The preview updates when you save a page.
 
-When you add a page to `docs/`, add it to `nav` in `mkdocs.yml`. The strict build fails for a page
-that is not in `nav`.
+The strict build fails for a page that is not in `nav` of `mkdocs.yml`
+([rules for end-user text](../.claude/skills/write-docs/end-user.md#rules-for-end-user-text)).
 
 The anchors of the site are the anchors of GitHub. A link with an anchor works on GitHub and on
 the site:

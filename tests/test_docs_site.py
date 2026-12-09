@@ -1,7 +1,7 @@
 """Check the docs site: mkdocs.yml and tools/mkdocs_hooks.py (spec #19, Q1; ticket #20).
 
-These tests need the dependency group "docs". Step 1 of tools/check.sh runs only the group "test"
-and skips this file. The step "Docs site" of tools/check.sh runs it with the group "docs".
+These tests need the dependency group "docs". Step 1 of tools/check.sh skips this file if mkdocs is
+not installed. The step "Docs site" of tools/check.sh runs it with the group "docs".
 
 The adversarial tests build a small site with the configuration of mkdocs.yml. The strict build
 must fail for a broken anchor and for a link that leaves docs/, and must pass without one.
@@ -40,10 +40,11 @@ def test_each_page_of_docs_is_in_the_navigation() -> None:
 
 
 def test_repeated_headings_get_the_github_ids() -> None:
-    text = "# Log\n\n## Added\n\n## Added\n\n```\n## Added\n```\n\n## Added\n\n## Own {#own}\n"
+    text = ("# Log\n\n## Added\n\n## Added\n\n```\n## Added\n```\n\n## Added\n\n## Own {#own}\n\n"
+            "## Use [Fava](https://x.org/)\n\n## Use [Fava](https://x.org/)\n")
     assert github_ids(text) == (
         "# Log\n\n## Added\n\n## Added {#added-1}\n\n```\n## Added\n```\n\n## Added {#added-2}\n\n"
-        "## Own {#own}\n")
+        "## Own {#own}\n\n## Use [Fava](https://x.org/)\n\n## Use [Fava](https://x.org/) {#use-fava-1}\n")
 
 
 def test_the_site_ids_are_the_github_anchors(tmp_path: Path) -> None:
