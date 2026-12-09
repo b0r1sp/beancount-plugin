@@ -227,7 +227,7 @@ plugin works in these places:
 
 - Cowork in the Claude desktop app, on your computer.
 - The **Code** tab of the Claude desktop app.
-- The Claude app on your phone, through Dispatch. The desktop app on your computer does the
+- The Claude app on your phone, through Dispatch (not tested). The desktop app on your computer does the
   work. See [Use the plugin from your phone](guides/use-the-plugin-from-your-phone.md).
 
 The plugin is tested only in the Claude desktop app. The steps to install it are in the

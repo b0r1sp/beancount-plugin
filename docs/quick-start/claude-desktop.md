@@ -47,7 +47,8 @@ command for your operating system. The book does not change.
 
 ## Where to work
 
-The plugin works in these places of the desktop app:
+The plugin works in these places of the desktop app. The concept is in
+[Where the plugin works](../learn.md#where-the-plugin-works).
 
 | Place | How to start |
 |---|---|
@@ -55,7 +56,7 @@ The plugin works in these places of the desktop app:
 | A conversation in the new Claude experience (not tested) | Start a new conversation. |
 | The **Code** tab | Open a local session in the **Code** tab. |
 
-The new Claude experience has no separate Chat and Cowork. It comes to the accounts in stages.
+The new Claude experience comes to the accounts in stages.
 
 ## Steps
 
@@ -83,8 +84,7 @@ The new Claude experience has no separate Chat and Cowork. It comes to the accou
    a different local directory. See [Location of your data](../learn.md#location-of-your-data).
 9. Select the language of the starter chart of accounts (`de-AT` or `en`), or decline it.
 
-The plugin is saved to your account. It also syncs into Claude Code, and the **Code** tab is
-Claude Code.
+The plugin is saved to your account. Thus, it is also available in the **Code** tab.
 
 ## Result
 
