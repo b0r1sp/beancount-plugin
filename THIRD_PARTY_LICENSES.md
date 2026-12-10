@@ -26,6 +26,21 @@ else the licence classifier. The project link is the source repository, else `Ho
 | `beangulp` | GNU General Public License v2 (GPLv2) | <https://github.com/beancount/beangulp> |
 | `xlrd` | BSD | <http://www.python-excel.org/> |
 
+## Packages of plugin/ui
+
+The repository does not contain these packages. `npm ci` installs them from the npm registry into
+`plugin/ui/node_modules`. The table lists each entry of `dependencies` in
+[`plugin/ui/package.json`](plugin/ui/package.json). The plugin does not ship `plugin/ui` yet. Each
+installed package keeps its licence notice in its folder in `plugin/ui/node_modules`.
+
+| Package | Licence |
+| --- | --- |
+| `react`, `react-dom` | MIT |
+| `@elastic/eui`, `@elastic/eui-theme-borealis`, `@elastic/charts` | Elastic License 2.0 or Server Side Public License v1 (dual licence; some files Apache License 2.0, as their header states), `LICENSE.txt` of the package |
+| `@elastic/datemath` | Apache License 2.0 |
+| `@emotion/react`, `@emotion/css` | MIT |
+| `moment`, `moment-timezone` | MIT |
+
 ## Fonts
 
 The report embeds these fonts. The fonts and their licence files are in
