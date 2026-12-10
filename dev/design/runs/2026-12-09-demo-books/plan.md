@@ -78,17 +78,16 @@ Chat answers are written by Claude from `init.md`. The texts below are the model
 
 | Rule or gap | Conflict | Decision of the developer |
 | --- | --- | --- |
-| gap | The standards have no rule for a choice in the chat (number of options, wording of a question). | open |
-| gap | The language standard does not set „du" or „Sie" for UI text. | open |
-| gap | The glossary (#31) is not on `main` yet. The names of the target groups in the questions depend on it. | open |
-| gap | `starter_chart` has no chart for small business and project manager. | open |
+| gap | The standards have no rule for a choice in the chat (number of options, wording of a question). | Q33: at most 3 options, a numbered list, the recommended option first with „(empfohlen)". New rule in `dev/language-standard.md`. |
+| gap | The language standard does not set „du" or „Sie" for UI text. | Q32: „du". New rule in `dev/language-standard.md`. |
+| gap | The glossary (#31) is not on `main` yet. The names of the target groups in the questions depend on it. | PR #34 brings it; the tickets of this spec wait for its merge. |
+| gap | `starter_chart` has no chart for small business and project manager. | Q34: a parameter `target_group` and two new charts, in this spec. |
 
 ## 8. Prototype
 
-- Needed: open (grilling). Proposal: no code; a transcript of the three chat paths as a text mock.
-- Branch: `proto/2026-12-09-demo-books`
-- Variants: A: target group first, then test data or own book. B: test data or own book first,
-  then the target group.
+- Needed: no (Q35). The flow is a chat; the switch between books in the UI is spec #37.
+- Branch: `proto/2026-12-09-demo-books` (run folder only)
+- Variants: A selected (Q28): target group first, then test data or own book.
 
 ## 9. Decisions
 
@@ -109,3 +108,12 @@ Filled in step 5 (grilling) and step 6 (selected variant). Decisions of phase A 
 | Q24 | VAT of the small business | Kleinunternehmerregelung (no VAT). | — |
 | Q25 | Period | Jänner 2025 to November 2026. | F-9 |
 | Q26 | Account names | `de-AT`. | CR-1 |
+| Q27 | Primary goal | The end user sees with the test data of the own target group what the plugin does, before entering own data. Secondary: the same three books for tests and docs. | B-1 |
+| Q28 | Order of the questions | Variant A: target group first, then own book or test data. | P-2 |
+| Q29 | Existing book | `/beancount:init` offers the test data also when a book exists. | CR-11 |
+| Q30 | MCP tool | New tool `create_demo_book(target_group, path)`: copies the demo book, one git commit, saves the location. `create_book` stays unchanged. | — |
+| Q31 | Dates | `create_demo_book` shifts all dates by whole months, so that the book ends with the last full month. Tests pass a fixed "today". | — |
+| Q32 | Form of address | UI text says „du". New rule in `dev/language-standard.md`. | V-1 |
+| Q33 | Choice in the chat | At most 3 options, a numbered list, the recommended option first with „(empfohlen)". New rule. | P-2, V-14 |
+| Q34 | Charts | `starter_chart` gets `target_group`; new charts for small business (Einnahmen-Ausgaben-Rechnung, Kleinunternehmerregelung) and project manager (structure of the Excel file). | — |
+| Q35 | Prototype | None. The switch between books in the UI and the user state are spec #37. | — |
