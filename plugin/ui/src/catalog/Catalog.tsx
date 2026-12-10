@@ -1,12 +1,18 @@
 // Catalog page of plugin/ui: each component with demo data, inside AppFrame (PT-11).
 // EUI pages (CR-15, IM-1): components/templates/page-template/.
 // The page follows location.hash, so a reload shows the same page.
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentType } from 'react';
 import { AppFrame } from '../frame/AppFrame';
 import { menuLinks } from '../frame/menu';
 import { CATALOG_HOME, catalogMenu } from '../demo/menu';
 import { FramePage } from './FramePage';
 import { NotAvailablePage } from './NotAvailablePage';
+
+// The page of each built component, by hash. Add the page of a new component here and its link
+// to src/demo/menu.ts. A link of the menu without a page shows "Komponente noch nicht verfügbar".
+const catalogPages: Record<string, ComponentType> = {
+  '#rahmen': FramePage,
+};
 
 function currentHash(): string {
   return window.location.hash || CATALOG_HOME;
@@ -22,7 +28,8 @@ export function Catalog() {
   }, []);
 
   const link = menuLinks(catalogMenu).find((item) => item.hash === hash);
-  const title = link?.label ?? 'Unbekannte Seite';
+  const title = link?.label ?? 'Seite nicht gefunden';
+  const Page = catalogPages[hash];
 
   return (
     <AppFrame
@@ -35,7 +42,7 @@ export function Catalog() {
         href: 'https://eui.elastic.co/docs/components/templates/page-template/',
       }}
     >
-      {hash === '#rahmen' ? <FramePage /> : <NotAvailablePage homeHash={CATALOG_HOME} />}
+      {Page ? <Page /> : <NotAvailablePage homeHash={CATALOG_HOME} reason={link ? 'planned' : 'unknown'} />}
     </AppFrame>
   );
 }

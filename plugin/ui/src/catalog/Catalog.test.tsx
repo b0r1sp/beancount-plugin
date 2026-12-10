@@ -27,6 +27,12 @@ describe('Catalog', () => {
     expect(screen.getByRole('link', { name: 'Listen' })).toHaveAttribute('aria-current', 'page');
   });
 
+  it('shows "Seite nicht gefunden" for a hash that the menu does not have', () => {
+    renderCatalog('#xyz');
+    expect(screen.getByRole('heading', { name: 'Seite nicht gefunden', level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Rahmen öffnen' })).toHaveAttribute('href', '#rahmen');
+  });
+
   it('follows a change of the hash', () => {
     renderCatalog('#rahmen');
     act(() => {

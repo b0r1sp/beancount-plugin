@@ -45,6 +45,12 @@ describe('formatChange (F-4, F-7)', () => {
     expect(formatChange(0.4)).toBe(`±0${NBSP}%`);
     expect(formatChange(-11.6)).toBe(`${MINUS}12${NBSP}%`);
   });
+  it('rounds half away from zero in both directions', () => {
+    expect(formatChange(2.5)).toBe(`+3${NBSP}%`);
+    expect(formatChange(-2.5)).toBe(`${MINUS}3${NBSP}%`);
+    expect(formatChange(-0.4)).toBe(`±0${NBSP}%`);
+    expect(formatChange(-0.5)).toBe(`${MINUS}1${NBSP}%`);
+  });
   it('groups large changes', () => {
     expect(formatChange(1250)).toBe(`+1.250${NBSP}%`);
   });
@@ -66,6 +72,10 @@ describe('formatMonth (F-9, F-10)', () => {
   it('uses the Austrian month name "Jänner"', () => {
     expect(formatMonth('2026-01')).toBe('Jänner 2026');
     expect(formatMonth('2026-01-15')).toBe('Jänner 2026');
+  });
+  it('rejects a month outside 1 to 12', () => {
+    expect(() => formatMonth('2026-13')).toThrow();
+    expect(() => formatMonth('2026-00')).toThrow();
   });
   it('writes the other months in full', () => {
     expect(formatMonth('2026-12-07')).toBe('Dezember 2026');

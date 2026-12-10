@@ -48,7 +48,8 @@ export function formatCount(value: number): string {
 
 /** Change in percent, always with a sign: "+105 %", "−12 %", "±0 %" (F-4, F-7). */
 export function formatChange(percent: number): string {
-  const rounded = Math.round(percent);
+  // Round half away from zero, the same as Intl, so the sign does not depend on the direction.
+  const rounded = Math.sign(percent) * Math.round(Math.abs(percent));
   if (rounded === 0) return `±0${NBSP}%`;
   const sign = rounded > 0 ? '+' : MINUS;
   return `${sign}${countFormat.format(Math.abs(rounded))}${NBSP}%`;
@@ -61,7 +62,10 @@ function dateParts(value: string | Date): { year: number; month: number; day: nu
   }
   const match = /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(value);
   if (!match) throw new Error(`Not an ISO date: ${value}`);
-  return { year: Number(match[1]), month: Number(match[2]), day: Number(match[3] ?? '1') };
+  const month = Number(match[2]);
+  const day = Number(match[3] ?? '1');
+  if (month < 1 || month > 12 || day < 1 || day > 31) throw new Error(`Not an ISO date: ${value}`);
+  return { year: Number(match[1]), month, day };
 }
 
 const pad = (n: number): string => String(n).padStart(2, '0');

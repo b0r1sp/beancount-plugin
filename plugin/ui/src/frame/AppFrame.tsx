@@ -17,6 +17,8 @@ import {
   EuiHeaderLink,
   EuiHeaderLinks,
   EuiHeaderSection,
+  EuiHeaderSectionItemButton,
+  EuiIcon,
   EuiHeaderSectionItem,
   EuiPageTemplate,
   EuiSelectableTemplateSitewide,
@@ -126,6 +128,13 @@ export function AppFrame({
                 'aria-label': 'Seiten durchsuchen',
                 compressed: true,
               }}
+              // Small screens: a search button opens the search in a popover (sitewide-search page).
+              popoverButton={
+                <EuiHeaderSectionItemButton aria-label="Seiten durchsuchen">
+                  <EuiIcon type="search" size="m" />
+                </EuiHeaderSectionItemButton>
+              }
+              popoverButtonBreakpoints={['xs', 's']}
               noMatchesMessage="Keine Seite gefunden"
               emptyMessage="Keine Seiten"
               onChange={(options) => {

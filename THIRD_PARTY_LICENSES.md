@@ -31,15 +31,19 @@ else the licence classifier. The project link is the source repository, else `Ho
 The repository does not contain these packages. `npm ci` installs them from the npm registry into
 `plugin/ui/node_modules`. The table lists each entry of `dependencies` in
 [`plugin/ui/package.json`](plugin/ui/package.json). The plugin does not ship `plugin/ui` yet. Each
-installed package keeps its licence notice in its folder in `plugin/ui/node_modules`.
+installed package keeps its licence notice in its folder in `plugin/ui/node_modules`. The notice
+of the `@elastic` packages is `LICENSE.txt`: Elastic License 2.0 or Server Side Public License v1,
+and Apache License 2.0 for the files whose header states it.
 
-| Package | Licence |
-| --- | --- |
-| `react`, `react-dom` | MIT |
-| `@elastic/eui`, `@elastic/eui-theme-borealis`, `@elastic/charts` | Elastic License 2.0 or Server Side Public License v1 (dual licence; some files Apache License 2.0, as their header states), `LICENSE.txt` of the package |
-| `@elastic/datemath` | Apache License 2.0 |
-| `@emotion/react`, `@emotion/css` | MIT |
-| `moment`, `moment-timezone` | MIT |
+| Package | Licence | Project |
+| --- | --- | --- |
+| `react`, `react-dom` | MIT | <https://github.com/facebook/react> |
+| `@elastic/eui`, `@elastic/eui-theme-borealis` | Elastic License 2.0 or SSPL v1 | <https://github.com/elastic/eui> |
+| `@elastic/charts` | Elastic License 2.0 or SSPL v1 | <https://github.com/elastic/elastic-charts> |
+| `@elastic/datemath` | Apache-2.0 | <https://www.npmjs.com/package/@elastic/datemath> |
+| `@emotion/react`, `@emotion/css` | MIT | <https://github.com/emotion-js/emotion> |
+| `moment` | MIT | <https://github.com/moment/moment> |
+| `moment-timezone` | MIT | <https://github.com/moment/moment-timezone> |
 
 ## Fonts
 

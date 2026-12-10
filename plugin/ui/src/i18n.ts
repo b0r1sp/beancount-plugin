@@ -12,7 +12,7 @@ export const euiI18nMapping: Mapping = {
   // Breadcrumbs (AppFrame)
   'euiBreadcrumbs.nav.ariaLabel': 'Seitenpfad',
   'euiBreadcrumb.collapsedBadge.ariaLabel': 'Ausgeblendete Einträge des Seitenpfads anzeigen',
-  'euiBreadcrumb.popoverAriaLabel': 'Diese Schaltfläche öffnet und schließt ein Popover.',
+  'euiBreadcrumb.popoverAriaLabel': 'Diese Schaltfläche öffnet und schließt die ausgeblendeten Einträge.',
   // Header links (AppFrame)
   'euiHeaderLinks.appNavigation': 'Seitenlinks',
   'euiHeaderLinks.openNavigationMenu': 'Menü öffnen',

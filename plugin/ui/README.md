@@ -29,11 +29,12 @@ Run these commands in `plugin/ui/`:
 | Path | Content |
 | --- | --- |
 | `src/frame/AppFrame.tsx` | `AppFrame` (PT-11): two header rows, breadcrumbs, side menu. |
-| `src/frame/menu.ts` | Types of the menu configuration (`MenuConfig`, `MenuGroup`, `MenuLink`, `Crumb`). |
+| `src/frame/menu.ts` | Types of the menu configuration (`MenuConfig`, `MenuGroup`, `MenuLink`, `Crumb`, `PageLink`) and `menuLinks()`. |
 | `src/format.ts` | Shared format functions for amounts, counts, changes, dates and months (F-13). |
 | `src/i18n.ts` | German texts for the English defaults of EUI (CR-1). |
-| `src/catalog/` | The catalog page. It follows `location.hash`. |
+| `src/catalog/` | The catalog page. It follows `location.hash`. `catalogPages` in `Catalog.tsx` maps each hash to its page. |
 | `src/demo/` | Demo data and the demo menu of the catalog page. |
+| `src/test/setup.ts` | Setup of the unit tests: DOM matchers, cleanup, `matchMedia` for jsdom. |
 
 ## Use AppFrame
 
@@ -55,5 +56,6 @@ Run these commands in `plugin/ui/`:
 6. Add the EUI tokens that the component renders to `src/i18n.ts`. The tokens are in
    `node_modules/@elastic/eui/i18ntokens.json`.
 7. Add a test next to the file: `<Name>.test.tsx`.
-8. Add a page to `src/catalog/` and a link to `src/demo/menu.ts`.
+8. Add a page to `src/catalog/`, its hash to `catalogPages` in `src/catalog/Catalog.tsx` and its
+   link to `src/demo/menu.ts`.
 9. Run `python3 tools/check_ui_standard.py <files>` and `tools/check.sh`.
