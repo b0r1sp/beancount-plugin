@@ -60,8 +60,8 @@ Filled in step 5 (grilling) and step 6 (selected variant).
 
 ## 10. EUI pages
 
-The EUI page of each component of the design (CR-15, IM-1). Paths are under
-`https://eui.elastic.co/docs/`.
+The EUI page of each component of the design (CR-15, IM-1), or "none" for a design without an
+EUI component. Paths are under `https://eui.elastic.co/docs/`.
 
 | Component | EUI page | Props used | "Do" and "Don't" items |
 | --- | --- | --- | --- |

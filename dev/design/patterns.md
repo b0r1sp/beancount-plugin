@@ -25,8 +25,8 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 | PT-11 | App frame | The frame of each page: header rows, side menu, breadcrumbs | `AppFrame` in `plugin/ui/` (planned, spec #41) | REF-E5, REF-E8 |
 
 `src/…` paths are in `plugin/report-ui-prototype/` on branch `claude/wonderful-feynman-036dsc`.
-PT-7 to PT-11 are reusable components in the package `plugin/ui/`
-([ADR 0005](../adr/0005-eui-component-library.md)). The lists of PT-2, PT-4, PT-5 and PT-6 use
+PT-7 to PT-11 are planned as reusable components in the package `plugin/ui/` (spec #41,
+[ADR 0005](../adr/0005-eui-component-library.md)). The lists of PT-2, PT-4, PT-5 and PT-6 use
 PT-10.
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
@@ -130,7 +130,7 @@ pattern. They are examples, not a model to copy.
   A reason sentence with value tokens. A field table. Collapsible related sections. One primary
   action in the footer (S-9).
 - **Base:** `DetailFlyout` in `plugin/ui/` (planned, spec #41). Model: REF-E4.
-- **Rules:** `pages` (PG-3, S-9), `status` (PG-11 for a status badge), `flows` (FL-1, ST-6),
+- **Rules:** `pages` (PG-3, PG-11, S-9), `status` (HS-0 to HS-5), `flows` (FL-1, ST-6),
   `help` (H-11).
 - **Typical decisions:** Which key facts? Which tabs? Does the primary action change the book
   (then FL-1)? The reason sentence and the status badge with a menu have no rule yet; describe them
@@ -171,7 +171,7 @@ filters, statuses and actions.
 - **Base:** `ListTable`, `ListPage` in `plugin/ui/` (planned, spec #41). Model: the structure of
   REF-E6 and REF-E7, not their code.
 - **Rules:** `pages` (TB-1 to TB-12, PG-4 to PG-11, S-9), `flows` (FL-1 to FL-3, FL-9, ST-1 to
-  ST-6), `status` (PG-11), `numbers` (F-13).
+  ST-6), `status` (HS-0 to HS-5), `numbers` (F-13).
 - **Typical decisions:** Which columns and which filters? Which bulk actions? Does the data type
   show the metric row? Show it only if it answers the primary goal of the page (B-1). Each metric
   has its own panel (B-6), 4 at maximum (BU-5). This is an accepted conflict with AP-1

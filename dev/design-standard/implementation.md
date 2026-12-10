@@ -6,7 +6,7 @@ same way. The section numbers and rule identifiers are the same as in the origin
 
 ## 16. Implementation in this repository
 
-The prototypes and `plugin/ui/` use React with the component library EUI and the chart library
+The prototypes and `plugin/ui/` (planned, spec #41) use React with the component library EUI and the chart library
 Elastic Charts.
 
 - **IM-1** Read the EUI page of each component before you design, plan, build or review with it.
@@ -52,7 +52,7 @@ Use these components for the patterns of this standard:
 | Flow with steps (FL-5) | `EuiStepsHorizontal` with a `status` for each step | `components/navigation/steps/` |
 | Period (FL-8) | `EuiSuperDatePicker` with `commonlyUsedRanges` in German, or `EuiSelect` for fixed ranges | `components/forms/date-and-time/super-date-picker/`, `components/forms/selection/basic-select/` |
 | Page (PG-1, PG-2) | `Page` in `src/layout/Page.tsx` of the prototype (`EuiPageHeader` with `rightSideItems`); `EuiBreadcrumbs` in the header | `components/layout/page-header/`, `components/navigation/breadcrumbs/` |
-| App frame with side menu (PG-2, PT-11) | `EuiPageTemplate` with `.Sidebar`, `.Header` and `.Section`, not plain `EuiPage`; `EuiSideNav` with `items`, `heading` and `mobileTitle`; `EuiHeader` | `components/templates/page-template/`, `components/templates/page-template/guidelines/`, `components/navigation/side-nav/`, `components/layout/header/` |
+| App frame with side menu (PG-2, PT-11) | `EuiPageTemplate` with `.Sidebar`, `.Header` and `.Section`, not plain `EuiPage`; `EuiSideNav` with `items`, `heading`, `mobileTitle`, `toggleOpenOnMobile` and `isOpenOnMobile`; `EuiHeader` | `components/templates/page-template/`, `components/templates/page-template/guidelines/`, `components/navigation/side-nav/`, `components/layout/header/` |
 | Tabs (PG-3) | `EuiTabs` with `size="m"`; the selected tab in `location.hash` | `components/containers/tabs/` |
 | Table layout (PG-4 to PG-8) | Column `align: 'right'` for amounts, `footer` for "Summe", `truncateText: false`, `width`/`minWidth` in `em`; `scrollableInline` and `tableLayout="auto"`; CSS `font-variant-numeric: tabular-nums` for tabular numerals | `components/tables/layout-guidelines/` |
 | Status (PG-11) | `EuiHealth` or `EuiBadge` with a color from HS-0 to HS-5 and a text | `components/display/health/`, `components/display/badge/` |

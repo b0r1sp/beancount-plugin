@@ -44,7 +44,9 @@ each question:
 - What exists, with the exact file, branch, tool or URL.
 - The decision: **reuse**, **adapt** or **build new**, and the reason.
 
-For K2 and K3, list the EUI pages that you read: component, path, the props and the "Do" and
-"Don't" items that the design uses (CR-15).
+For K2 and K3, list each EUI page that you read (CR-15). Give for each page:
+
+- the component and the path,
+- the props and the "Do" and "Don't" items that the design uses.
 
 Add each new external finding to `dev/design/references.md` with its source URL and the date.
