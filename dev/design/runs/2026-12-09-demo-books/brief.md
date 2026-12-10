@@ -14,7 +14,7 @@ Request of the developer (verbatim): "we will need test data next" … "Die Test
 ## Context (step 2)
 
 - Cores read: `dev/design-standard.md` yes, `dev/language-standard.md` yes
-- Modules loaded: design `flows`, `prevention`; language `text`, `numbers`, `messages`, `help`
+- Modules loaded: design `flows`, `prevention`; language `text`, `numbers`, `messages`, `help`, `glossary` (after PR #34)
   (new term: target group). Not loaded: `pages`, `charts`, `status` (no page, no chart, no status);
   `implementation` (no view code; the chat answer comes from `plugin/commands/init.md`).
 - Candidate patterns: PT-0 (function without a view: command, MCP tool, chat answer). No other

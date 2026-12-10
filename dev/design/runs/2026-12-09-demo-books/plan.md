@@ -28,44 +28,61 @@
 
 ## 3. Layout
 
-Chat flow of `/beancount:init` (new steps marked +):
+Chat flow of `/beancount:init` (new steps marked +). Q29: the questions come also when a book
+exists.
 
-1. Find the location (`book_location`). Book exists: report it, go to step 6.
-2. + Ask the target group: Kleinunternehmen, Private, Projektmanager.
-3. + Ask: an own book, or test data of this target group.
-4. Test data: create the demo book in its own directory (Q18), save it as the location, show
-   `book_status`, name 3 next commands and the way back to the own book. End.
-5. Own book: choose the location, `create_book` (today's steps 2 and 3).
-6. Offer the chart of the target group (today's step 4), `open_accounts`.
+1. Find the location (`book_location`). Remember the path of the own book, if one exists.
+2. + Ask the target group (numbered list, no recommendation): Kleinunternehmen, Private,
+   Projektmanager.
+3. + Ask: the Testbuch of this target group (recommended) or an own book. Before the answer, tell
+   the consequence of the Testbuch: its directory, and that the plugin then works with it.
+4. + Testbuch:
+   - The directory exists with a Testbuch: offer "Testbuch öffnen" (recommended) and stop.
+   - Else `create_demo_book`, which saves the location. Show `book_status`, one next step
+     (`/beancount:report`) and the way back: the real path of the own book, or `/beancount:init`
+     when there is no own book. End.
+5. Own book, no book exists: choose the location, `create_book` with the glossary term of the
+   target group as default name and EUR as default currency (today's steps 2 and 3).
+   Own book, a book exists: report it, go to step 6.
+6. Offer the chart of the target group (today's step 4), grouped with German headings,
+   `open_accounts`.
 7. Confirm with `book_status` (today's step 5).
 
 ## 4. UI text
 
-Chat answers are written by Claude from `init.md`. The texts below are the model.
+Chat answers are written by Claude from `init.md`. The texts below are the model. `<Begriff>` is
+the glossary term of the target group for a book (Haushaltsbuch, Projektbuch, Buchhaltung).
+"Testbuch" is the one term for the copied test data (to add to the glossary, Q36).
 
 | Element | Text (German) | Rule |
 | --- | --- | --- |
-| Question target group | „Wofür ist das Buch? Kleinunternehmen, Privat oder Projekt?" (final words with the glossary of #30) | V-6, P-2, P-5 |
-| Question test data | „Mit eigenen Daten beginnen oder zuerst Testdaten ansehen?" | V-14, H-1 |
-| Result test data | „Testbuch „Private" mit 1.234 Buchungen in ~/.beancount/demo-private angelegt." | ST-6, CR-6, F-1 |
-| Way back | „Zu deinem Buch wechselst du mit /beancount:location <Pfad>." | H-1, V-1 |
-| Error: demo directory exists | Problem „Im Ordner … gibt es schon ein Testbuch.", recommendation „Testbuch öffnen oder Ordner löschen." | E-12 to E-14 |
+| Question target group | „Für wen ist das Buch?" 1. Kleinunternehmen 2. Private 3. Projektmanager | V-6, V-11, P-2, Q33 |
+| Question Testbuch | „Womit beginnst du?" 1. Testbuch „Private" ansehen (empfohlen) 2. Eigenes Haushaltsbuch anlegen | V-14, P-2, Q33 |
+| Consequence | „Das Testbuch kommt in den Ordner ~/.beancount/demo-private. Danach arbeitet das Plugin mit dem Testbuch." | V-14, FL-6, H-1 |
+| Result | „Testbuch „Private" mit 1.234 Buchungen angelegt." | ST-6, F-1, W-33 |
+| Next step | „Sieh dir den Bericht an: /beancount:report" | H-1, V-9 |
+| Way back, own book exists | „Zurück zu deinem Haushaltsbuch: /beancount:location /Users/<du>/Documents/books" (real path) | H-1, V-15 |
+| Way back, no own book | „Dein eigenes Haushaltsbuch legst du mit /beancount:init an." | H-1 |
+| Testbuch exists | „Im Ordner ~/.beancount/demo-private gibt es schon ein Testbuch." 1. Testbuch öffnen (empfohlen): `/beancount:location ~/.beancount/demo-private` 2. Abbrechen | E-12, E-14, H-3 |
+| Error: `git` missing (E-2) | „Das Testbuch kann ich nicht anlegen. Git fehlt auf diesem Computer." + install command | CR-5, E-12 to E-14 |
+| Error: path inside the own book (E-3) | „Dieser Ordner liegt in deinem Haushaltsbuch. Wähle einen Ordner außerhalb." | CR-5, E-12 to E-14 |
+| Error: no write permission (E-2) | „In den Ordner <Pfad> kann ich nicht schreiben. Wähle einen anderen Ordner." | CR-5, E-12 to E-14 |
 
 ## 5. Rules that apply
 
 | Rule | How the design applies it |
 | --- | --- |
-| CR-1, L-1 | German (Austria) in the chat answers. |
-| CR-6, F-1, F-8 | Amounts and dates in the result line and in `book_status`. |
-| CR-11, FL-1 | The demo book goes into its own directory; it never writes into the own book. Deleting the demo directory needs a confirmation. |
-| FL-6 | The own book keeps its preview flow; the demo copy writes no row into a book of the end user. |
-| P-2 | Each question offers only the choices of this step: 3 target groups, then 2 ways. |
-| V-14 | Recommend test data for a first look, let the end user decide. |
+| CR-1, L-1 | German (Austria) in all chat answers of `/beancount:init`, also the reused steps: German group headings of the chart, German default name. |
+| CR-5, E-2, E-3, E-12 to E-14 | Each refusal of `create_demo_book` has problem, cause and what to do. |
+| CR-11, FL-6 | The Testbuch goes into its own directory and never writes into the own book. The flow tells this consequence before the copy. |
+| FL-1 | Not applicable: the flow deletes nothing. Deleting a Testbuch is spec #37 (Q37). |
+| P-2, P-5 | Each question offers only the choices of this step, as a numbered list (Q33). |
+| V-14 | The Testbuch is the recommended option; the end user decides. |
 | ST-6, W-33 | Result with object and number, no „erfolgreich". |
-| F-12 | Short account names in the summary. |
-| E-12 to E-14 | Error messages of the new tool: problem, cause, recommendation. |
-| H-1 | After the demo: only the next step and the way back. |
-| V-11 | The term of the target group from the glossary (#30), the same in every message. |
+| F-1, F-12 | Counts with a period; short account names in the summary. |
+| H-1, H-3 | After the Testbuch: one next step and the real way back. An existing Testbuch is offered, not refused. |
+| V-11 | One term for each thing: the glossary term for a book, „Testbuch" for the test data. |
+| V-15 | Real paths, no placeholder for the end user. |
 
 ## 6. Budget
 
