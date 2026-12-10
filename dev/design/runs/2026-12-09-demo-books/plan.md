@@ -52,11 +52,11 @@ exists.
 
 Chat answers are written by Claude from `init.md`. The texts below are the model. `<Begriff>` is
 the glossary term of the target group for a book (Haushaltsbuch, Projektbuch, Buchhaltung).
-"Testbuch" is the one term for the copied test data (to add to the glossary, Q36).
+"Testbuch" is the one term for the copied test data, the same for all target groups (glossary row, Q36).
 
 | Element | Text (German) | Rule |
 | --- | --- | --- |
-| Question target group | „Für wen ist das Buch?" 1. Kleinunternehmen 2. Private 3. Projektmanager | V-6, V-11, P-2, Q33 |
+| Question target group | „Für wen ist das Buch?" 1. Kleinunternehmen 2. Private 3. Projektmanager (alphabetical, no „(empfohlen)") | V-6, V-11, P-2, Q33, Q39 |
 | Question Testbuch | „Womit beginnst du?" 1. Testbuch „Private" ansehen (empfohlen) 2. Eigenes Haushaltsbuch anlegen | V-14, P-2, Q33 |
 | Consequence | „Das Testbuch kommt in den Ordner ~/.beancount/demo-private. Danach arbeitet das Plugin mit dem Testbuch." | V-14, FL-6, H-1 |
 | Result | „Testbuch „Private" mit 1.234 Buchungen angelegt." | ST-6, F-1, W-33 |
@@ -95,7 +95,7 @@ the glossary term of the target group for a book (Haushaltsbuch, Projektbuch, Bu
 
 | Rule or gap | Conflict | Decision of the developer |
 | --- | --- | --- |
-| gap | The standards have no rule for a choice in the chat (number of options, wording of a question). | Q33: at most 3 options, a numbered list, the recommended option first with „(empfohlen)". New rule in `dev/language-standard.md`. |
+| gap | The standards have no rule for a choice in the chat (number of options, wording of a question). | Q33, Q39: at most 3 options, a numbered list, the recommended option first with „(empfohlen)"; without a recommendation no „(empfohlen)" and alphabetical order. New rule in `dev/language-standard/text.md`. |
 | gap | The language standard does not set „du" or „Sie" for UI text. | Q32: „du". New rule in `dev/language-standard.md`. |
 | gap | The glossary (#31) is not on `main` yet. The names of the target groups in the questions depend on it. | PR #34 brings it; the tickets of this spec wait for its merge. |
 | gap | `starter_chart` has no chart for small business and project manager. | Q34: a parameter `target_group` and two new charts, in this spec. |
@@ -134,3 +134,7 @@ Filled in step 5 (grilling) and step 6 (selected variant). Decisions of phase A 
 | Q33 | Choice in the chat | At most 3 options, a numbered list, the recommended option first with „(empfohlen)". New rule. | P-2, V-14 |
 | Q34 | Charts | `starter_chart` gets `target_group`; new charts for small business (Einnahmen-Ausgaben-Rechnung, Kleinunternehmerregelung) and project manager (structure of the Excel file). | — |
 | Q35 | Prototype | None. The switch between books in the UI and the user state are spec #37. | — |
+| Q36 | Term for the test data | „Testbuch", one term for all target groups. New row in `dev/language-standard/glossary.md`. | V-11 |
+| Q37 | Delete a Testbuch | Not in this spec. Spec #37 manages the books and deletes a Testbuch. | FL-1 |
+| Q38 | Defaults of `/beancount:init` | Name: the glossary term of the target group for a book. Currency: EUR. Chart: German headings. Another currency is an argument. | CR-1, L-1 |
+| Q39 | Choice without a recommendation | No option gets „(empfohlen)". The order is alphabetical. | V-14 |
