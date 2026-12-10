@@ -10,7 +10,7 @@ This file tells you how to report a security weakness of the plugin without maki
 3. Write no names, IBANs, amounts or files from a real book. Use made-up values.
 
 Do not report a weakness in a public issue, in a pull request or in a discussion. Only the
-maintainers of the repository and you can read the private report.
+maintainer of the repository and you can read the private report.
 
 ## Supported versions
 

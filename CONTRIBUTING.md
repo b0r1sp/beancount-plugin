@@ -7,20 +7,18 @@ end users are on the [docs site](https://b0r1sp.github.io/beancount-plugin/).
 
 1. Open an issue first. Use the form [Bug report](https://github.com/b0r1sp/beancount-plugin/issues/new?template=bug.yml)
    or [Feature request](https://github.com/b0r1sp/beancount-plugin/issues/new?template=feature.yml).
-2. Wait for the triage. The developer reads the issue and decides if the change comes into the
+2. Wait for the triage. The maintainer reads the issue and decides if the change comes into the
    plugin.
-3. Open a pull request only for an issue that the developer accepted. Name the issue in the pull
+3. Open a pull request only for an issue that the maintainer accepted. Name the issue in the pull
    request.
 
-Do not open a pull request without an issue. The developer closes it.
+Do not open a pull request without an issue. The maintainer closes it.
 
 A security weakness does not go into an issue. Read [`SECURITY.md`](SECURITY.md).
 
 ## What happens after the triage
 
-The developer starts the workflow `develop` for the issue. The workflow makes a spec and tickets
-from the issue. An agent or a person builds each ticket and opens a draft pull request. The
-developer reviews the diff and merges.
+The maintainer starts the workflow `develop` for the issue.
 
 - The steps of the workflow: [Development workflow](dev/README.md#development-workflow).
 - The sections of a pull request: [`.claude/skills/develop/templates/pr.md`](.claude/skills/develop/templates/pr.md).
