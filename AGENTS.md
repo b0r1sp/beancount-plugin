@@ -45,7 +45,7 @@ its `SKILL.md` and follow the steps.
 
 - For each change (function, view, report, import, check, message, fix, refactoring, docs),
   start the skill `develop` (`.claude/skills/develop/SKILL.md`) before you write code. It
-  calls `feature-design` (`.claude/skills/feature-design/SKILL.md`) for the UI classes K1 to K3.
+  calls `feature-design` for the UI classes K1 to K3.
 - `develop` replaces "plan first, build after approval": the developer releases the tickets in
   step 5. Build only released tickets (label `ready-for-agent`).
 - In an AFK session (phase B of `develop`), do not ask and wait. Write each assumption into the PR.

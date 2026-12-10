@@ -37,8 +37,8 @@ To call a skill, type its slash command in the chat: `/develop`, `/feature-desig
 | Work in the review comments (phase C) | `/develop Arbeite die Review-Kommentare von PR #<n> ein` |
 | Write, change or review docs | `/write-docs <request>`, for example `/write-docs prüfe docs/learn.md` |
 
-An agent with skill support also starts each skill without the slash command when the request matches the
-`description` of the skill. Usually, `feature-design` starts from step 2 of `develop`.
+An agent with skill support also starts each skill without the slash command when the request
+matches the `description` of the skill. Usually, `feature-design` starts from step 2 of `develop`.
 
 ## Install for development
 
