@@ -6,12 +6,15 @@ import { AppFrame } from '../frame/AppFrame';
 import { menuLinks } from '../frame/menu';
 import { CATALOG_HOME, catalogMenu } from '../demo/menu';
 import { FramePage } from './FramePage';
+import { BuchungenPage, RegelnPage } from './ListDemoPage';
 import { NotAvailablePage } from './NotAvailablePage';
 
 // The page of each built component, by hash. Add the page of a new component here and its link
 // to src/demo/menu.ts. A link of the menu without a page shows "Komponente noch nicht verfügbar".
 const catalogPages: Record<string, ComponentType> = {
   '#rahmen': FramePage,
+  '#buchungen': BuchungenPage,
+  '#regeln': RegelnPage,
 };
 
 function currentHash(): string {
