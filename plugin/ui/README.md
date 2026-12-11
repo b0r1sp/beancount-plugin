@@ -29,12 +29,14 @@ Run these commands in `plugin/ui/`:
 | Path | Content |
 | --- | --- |
 | `src/frame/AppFrame.tsx` | `AppFrame` (PT-11): two header rows, breadcrumbs, side menu. |
+| `src/event/EventDetailPage.tsx` | `EventDetailPage` (PT-9): title sentence, status badge, one primary action, tabs, facts, chart panel, history panel. |
+| `src/event/ThresholdChart.tsx` | `ThresholdChart` (PT-9): actual and plan over time, a band above the threshold and a marker. |
 | `src/frame/menu.ts` | Types of the menu configuration (`MenuConfig`, `MenuGroup`, `MenuLink`, `Crumb`, `PageLink`) and `menuLinks()`. |
-| `src/format.ts` | Shared format functions for amounts, counts, changes, dates and months (F-13). |
+| `src/format.ts` | Shared format functions for amounts, whole amounts, counts, changes, dates and months (F-13), and `dayTimestamp()` for the x values of a time chart. |
 | `src/i18n.ts` | German texts for the English defaults of EUI (CR-1). |
-| `src/catalog/` | The catalog page. It follows `location.hash`. `catalogPages` in `Catalog.tsx` maps each hash to its page. |
+| `src/catalog/` | The catalog page. It follows `location.hash`. `catalogPages` in `Catalog.tsx` maps each hash to its page. The part of the hash after `/` goes to the page as `subPath`, for example the tab in `#ereignis/plan`. |
 | `src/demo/` | Demo data and the demo menu of the catalog page. |
-| `src/test/setup.ts` | Setup of the unit tests: DOM matchers, cleanup, `matchMedia` for jsdom. |
+| `src/test/setup.ts` | Setup of the unit tests: DOM matchers, cleanup, `matchMedia` and `ResizeObserver` for jsdom. |
 
 ## Use AppFrame
 
@@ -44,6 +46,18 @@ Run these commands in `plugin/ui/`:
 3. Give `AppFrame` the menu, the hash of the current page, the home hash and the breadcrumbs. The
    last breadcrumb is the current page. `AppFrame` removes its link (PG-2).
 4. Put `EuiPageTemplate.Header` and `EuiPageTemplate.Section` elements into `AppFrame` as children.
+
+## Use EventDetailPage and ThresholdChart
+
+1. Import `@elastic/charts/dist/theme_only_light.css` once in the app (see `src/main.tsx`).
+   Without it, the chart stays empty.
+2. Format each value with `src/format.ts` before you give it to the page (F-13). Use
+   `formatWholeAmount()` in the title, the facts and the chart (F-5).
+3. Give `EventDetailPage` 3 facts at maximum. The page adds the status as the fourth fact (BU-5).
+4. Give `tabHref` a function that puts the tab into the hash, so a reload shows the same tab
+   (PG-3).
+5. Give `ThresholdChart` a title with the measure, the unit and the period (D-7), and a
+   description with the main message (D-33).
 
 ## Add a component
 
