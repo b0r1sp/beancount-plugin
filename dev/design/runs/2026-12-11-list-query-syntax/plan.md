@@ -109,6 +109,8 @@ Filled in step 5 (grilling) and step 6 (selected variant).
 | Q5 | Errors | `showErrorTooltip={false}`. A German message under the bar in the danger color, with `aria-describedby`. The table keeps the last valid result. | CR-1, CR-5, E-17, AP-8 |
 | Q6 | Help | Link "Suchsyntax" with a documentation icon opens the `hint` popover: fields with type, operators, 3 examples. No autocomplete. | H-16, H-21, H-22, BU-11 |
 | Q7 | Search in the URL; out of scope | The query is in the hash (`#buchungen?q=betrag>100`). Out of scope: saved filters, `ORDER BY`, autocomplete, BQL. | PG-3 |
+| Q8 | Connection of the UI to the book | A separate spec, #71. The UI runs in the browser. Not in this spec. | — |
+| Q9 | Next step | Prototype of variant A in `#buchungen` (step 6). | — |
 
 ## 10. EUI pages
 
@@ -124,4 +126,5 @@ Filled in step 5 (grilling) and step 6 (selected variant).
 
 The developer asked on 2026-12-11 how `plugin/ui/` reaches the book. This spec does not need it:
 the search runs in memory on the items that the page has (Q0). Today the items are demo data.
-The answer and the options are in `connection.md` of this run folder.
+The options are in `connection.md` of this run folder. The developer decided: the UI runs in the
+browser; the connection is spec #71 (Q8). This session builds the query syntax only (Q9).

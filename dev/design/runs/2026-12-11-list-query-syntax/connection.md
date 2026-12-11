@@ -62,3 +62,9 @@ Consequences:
 - The server instructions say: show a change and wait for a "yes" before a write. In the view, the
   click of the end user on the action is the "yes". A write tool for the view has
   `visibility: ["app"]`, so Claude cannot call it without the chat rule.
+
+## Decision of the developer
+
+2026-12-11: the UI runs in the browser, not as an MCP App. The connection is a separate spec:
+issue #71 "Spec: Open the views of plugin/ui in the browser with the data of the book". The
+options A to C above are its research. Option A is not selected.
