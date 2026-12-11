@@ -4,6 +4,7 @@
 // Rules: CR-8, S-9 and BU-4 (one primary header action), PG-4 to PG-7 (column types), PG-10 and
 // BU-7 (row actions), FL-1 to FL-3 (toast or confirmation), ST-1 and ST-2 (empty states), B-1,
 // B-6 and BU-5 (optional metric row).
+import type { ReactNode } from 'react';
 // EUI 124 exports the type of the icon names only from this module.
 import type { EuiIconType } from '@elastic/eui/src/components/icon/icon';
 
@@ -19,8 +20,12 @@ export type Severity = 'unknown' | 'good' | 'neutral' | 'warning' | 'risk' | 'da
  * - `date`: left, `formatDate`, tabular numerals.
  * - `status`: `EuiHealth` or `EuiBadge` with the text and the severity color (PG-11, HS-7).
  * - `tags`: one hollow `EuiBadge` for each tag.
+ * - `sparkline`: a line of 12 values or fewer, without axes, labels and tooltips (C-18 to C-20).
+ *   The field holds the values (`number[]`). Give `ariaLabel` (D-31). Not sortable.
+ * - `change`: right, a change in percent with an arrow icon and a text, `formatChangeOrNew`
+ *   (F-4, CR-4). The field holds the percent, or `null` for "Neu". Not sortable.
  */
-export type ColumnType = 'text' | 'amount' | 'number' | 'date' | 'status' | 'tags';
+export type ColumnType = 'text' | 'amount' | 'number' | 'date' | 'status' | 'tags' | 'sparkline' | 'change';
 
 /** One column of the table. */
 export interface ListColumn<T> {
@@ -35,6 +40,11 @@ export interface ListColumn<T> {
   sortable?: boolean;
   /** The column shows when the list opens. The default is true. "Spalten auswählen" changes it. */
   visible?: boolean;
+  /**
+   * Only for `sparkline`: the accessible name of the chart in each row (D-31), for example
+   * "Verlauf von Supermarkt Nord, Jänner 2026 bis Dezember 2026".
+   */
+  ariaLabel?: (item: T) => string;
 }
 
 /** The text and the severity of one value of the status field. */
@@ -164,6 +174,11 @@ export interface ListConfig<T> {
   /** Without bulk actions, the table has no check boxes. */
   bulkActions?: Array<BulkAction<T>>;
   headerActions?: HeaderActions;
+  /**
+   * The content of an expanded row. With it, each row has an expand button as the last column
+   * (`itemIdToExpandedRowMap`, components/tables/basic/).
+   */
+  expandedRow?: (item: T) => ReactNode;
   /**
    * The optional metric row, 4 metrics at maximum (BU-5). Give it only if it answers the primary
    * goal of the page (B-1, spec #41 Q7).

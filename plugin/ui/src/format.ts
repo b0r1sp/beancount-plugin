@@ -72,6 +72,14 @@ export function formatChange(percent: number): string {
   return `${sign}${countFormat.format(Math.abs(rounded))}${NBSP}%`;
 }
 
+/**
+ * Change of a group against the last period, or "Neu" for a group without a value in the last
+ * period: "+105 %", "−12 %", "±0 %", "Neu" (F-4, F-7, L-3). `null` means new.
+ */
+export function formatChangeOrNew(percent: number | null): string {
+  return percent === null ? 'Neu' : formatChange(percent);
+}
+
 /** Split an ISO date "2026-12-07" into numbers. A Date object uses its local date. */
 function dateParts(value: string | Date): { year: number; month: number; day: number } {
   if (value instanceof Date) {
