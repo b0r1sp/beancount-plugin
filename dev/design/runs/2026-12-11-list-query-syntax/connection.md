@@ -39,3 +39,26 @@ that a page has. A separate spec decides the connection.
 3. If the spike fails, select C for the read-only views and B for the views with actions.
 4. Write the connection as its own spec, or as a part of spec #37 (switch between books in the UI):
    both need the same state of the UI.
+
+## Server of option A
+
+Question of the developer, 2026-12-11: "Are we using the existing MCP of the plugin?"
+
+Answer: yes. Option A uses the existing server `beancount` (`plugin/.mcp.json`, `uv run beancount-mcp`,
+`FastMCP("beancount")` in `plugin/mcp/beancount_mcp/server.py`). It has 25 tools, 1 prompt and
+1 resource today. Option A adds to it:
+
+1. One resource `ui://beancount/app` with the MIME type `text/html;profile=mcp-app`. It returns
+   the single-file build of `plugin/ui/`.
+2. One tool that opens the view, with `meta={"ui": {"resourceUri": "ui://beancount/app"}}`.
+3. Read tools that return JSON for the view, with `visibility: ["app"]` if Claude does not need
+   them. The existing tools (`run_query`, `list_rules`, …) stay as they are.
+
+Consequences:
+
+- The end user has no Node.js. The plugin must ship the built HTML file as package data of
+  `beancount_mcp` (`[tool.setuptools.package-data]` in `plugin/pyproject.toml`). Open: commit the
+  build, or build it in a release step.
+- The server instructions say: show a change and wait for a "yes" before a write. In the view, the
+  click of the end user on the action is the "yes". A write tool for the view has
+  `visibility: ["app"]`, so Claude cannot call it without the chat rule.
