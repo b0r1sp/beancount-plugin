@@ -1,6 +1,6 @@
 # Plan: Query syntax feld:wert in the search field of lists
 
-Status: draft for step 5 (grilling), round 2. The first draft (BQL query page, K3) is in the git
+Status: step 5 (grilling) done, 2026-12-11. The developer accepted Q1 to Q7 ("All yes"). The first draft (BQL query page, K3) is in the git
 history of this file. The developer reduced the scope on 2026-12-11.
 
 ## 1. Goal
@@ -22,7 +22,7 @@ history of this file. The developer reduced the scope on 2026-12-11.
 
 ## 3. Layout
 
-Toolbar of `ListTable`, one row, from left to right (variant A, Q2):
+Toolbar of `ListTable`, one row, from left to right (Q2):
 
 1. `EuiSearchBar`, full width. The placeholder shows one example (H-20b). The free text searches
    `searchFields` as today.
@@ -83,17 +83,17 @@ The texts do not address the end user. The language standard has no rule for "Si
 
 | Rule or gap | Conflict | Decision of the developer |
 | --- | --- | --- |
-| Gap | No rule for a query syntax in a search field: field keys, operators, error at the field. | open: add the rules to PT-10 and `help.md` in the ticket |
+| Gap | No rule for a query syntax in a search field: field keys, operators, error at the field. | Q3 to Q6: the ticket adds the rules to PT-10 and `help.md` |
 | REF-E9 | The EUI page sends a generic search to `EuiFieldSearch`. This design uses `EuiSearchBar` for a generic list, because it has a syntax. IM table: "`EuiSearchBar` only for a query syntax". | no conflict: the list has a syntax now |
-| F-12, AP-6 | The value of `konto:` is the short name or the path? | open (Q3) |
+| F-12, AP-6 | The value of `konto:` is the short name or the path? | Q3: both |
 | Gap | No rule for the form of address ("Sie" or "du") in `text.md`. | the texts avoid it |
 
 ## 8. Prototype
 
 - Needed: yes, UI, sub-shape A (in the existing page `#buchungen` of the catalog).
 - Branch: `proto/2026-12-11-list-query-syntax`
-- Variants: A: one bar without a mode. B: a switch "Einfach" / "Erweitert" as in Jira; "Einfach"
-  is the toolbar of today.
+- Variants: A only (Q2). Variant B (a switch "Einfach" / "Erweitert" as in Jira) is not
+  selected.
 
 ## 9. Decisions
 
@@ -102,13 +102,13 @@ Filled in step 5 (grilling) and step 6 (selected variant).
 | # | Question | Answer | Rules |
 | --- | --- | --- | --- |
 | Q0 | Scope | `EuiSearchBar` with `feld:wert` in `ListTable`, like the advanced search of Jira. No BQL, no new page, no MCP tool. | — |
-| Q1 | End user and goal | open | B-1 |
-| Q2 | One bar or a mode switch | open | P-2, FL-9 |
-| Q3 | Field keys | open | CR-1, P-6 |
-| Q4 | German values | open | P-6, F-1, F-8 |
-| Q5 | Errors | open | CR-5, E-17 |
-| Q6 | Help | open | H-16, H-21 |
-| Q7 | Search in the URL; out of scope | open | PG-3 |
+| Q1 | End user and goal | An advanced end user who searches a long list often. Conditions in one line; the simple search stays. | B-1, P-2 |
+| Q2 | One bar or a mode switch | Variant A: one `EuiSearchBar` without a mode. The filter buttons are `field_value_selection` filters of the bar: buttons and text are one state. | P-2, FL-9 |
+| Q3 | Field keys | A key for each column in `ListConfig`, ASCII, small letters (`datum`, `empfaenger`, `konto`, `betrag`, `status`, `tag`). Umlauts in a field name are normalized before the parse. Case does not matter. `konto:` matches the short name and the path (partial match). | CR-1, P-6, F-12 |
+| Q4 | German values | Normalized before the parse: `1.234,56` → `1234.56`; `01.01.2026` → date; `03.2026`, `2026` → month, year. ISO and a decimal point also work. | P-6, P-8, F-1, F-8 |
+| Q5 | Errors | `showErrorTooltip={false}`. A German message under the bar in the danger color, with `aria-describedby`. The table keeps the last valid result. | CR-1, CR-5, E-17, AP-8 |
+| Q6 | Help | Link "Suchsyntax" with a documentation icon opens the `hint` popover: fields with type, operators, 3 examples. No autocomplete. | H-16, H-21, H-22, BU-11 |
+| Q7 | Search in the URL; out of scope | The query is in the hash (`#buchungen?q=betrag>100`). Out of scope: saved filters, `ORDER BY`, autocomplete, BQL. | PG-3 |
 
 ## 10. EUI pages
 
@@ -119,3 +119,9 @@ Filled in step 5 (grilling) and step 6 (selected variant).
 | `EuiButtonEmpty` | `components/navigation/buttons/button/` | "Filter zurücksetzen", "Suchsyntax" | read (spec #41) |
 | `EuiBasicTable` via `ListTable` | `components/tables/basic/` | unchanged | read (spec #41) |
 | `EuiFormRow` | `components/forms/layouts/row/`, `components/forms/layouts/validation/` | `isInvalid`, `error` for the error line | to read in step 6 |
+
+## 11. Open question outside this spec: connection of the UI to the book
+
+The developer asked on 2026-12-11 how `plugin/ui/` reaches the book. This spec does not need it:
+the search runs in memory on the items that the page has (Q0). Today the items are demo data.
+The answer and the options are in `connection.md` of this run folder.
