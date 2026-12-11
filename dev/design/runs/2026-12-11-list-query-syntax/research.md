@@ -1,7 +1,33 @@
-# Research: Query mode with BQL for advanced users
+# Research: Query syntax feld:wert in the search field of lists
 
-Read 2026-12-11. The probes of beanquery ran with `beanquery` 0.2.0 and `beancount` 3.2.x, the
+## Scope change
+
+The developer reduced the scope on 2026-12-11: the search works like the advanced search of Jira
+(JQL), with `EuiSearchBar` and its own syntax `feld:wert` in `ListTable`. BQL is out of scope. The
+first table below has the research for the earlier scope (BQL). Its facts stay valid for a later
+spec. The second table has the research for the current scope.
+
+## Current scope: EuiSearchBar in ListTable
+
+Probes with `@elastic/eui` 124.0.0 from `plugin/ui/node_modules`, `Query.parse` and
+`Query.execute` of `lib/components/search_bar/query`, read 2026-12-11.
+
+| Question | What exists (file, branch, tool or URL) | Decision | Reason |
+| --- | --- | --- | --- |
+| How does `ListTable` search today? | `plugin/ui/src/list/ListTable.tsx`: `EuiFieldSearch`; `search` and `activeFilters` in the state; a filter in memory over `config.searchFields`; filter buttons from `config.filters` (`EuiFilterGroup`, `EuiFilterButton`, `EuiSelectable`); "Filter zurücksetzen" (FL-9). | adapt | The filter runs in memory already. `EuiSearchBar` replaces the search field. The state becomes one `Query` object. |
+| Which props does `EuiSearchBar` have? | `eui.d.ts` line 35608: `onChange` (`query`, `queryText`, `error`), `defaultQuery`, `query`, `box` (`EuiFieldSearchProps` and `schema`), `filters`, `toolsLeft`, `toolsRight`, `dateFormat`, `hint` (`content`, `popoverProps`), `compressed`, `showErrorTooltip`. `SchemaType`: `strict`, `fields`, `flags`, `recognizedFields`. | reuse | `box.schema` comes from the columns of `ListConfig`. `hint` holds the syntax help (H-16, H-21). `showErrorTooltip={false}` with a German error (CR-1). |
+| Can the filter buttons and the text be one state? | `filters` with `type: 'field_value_selection'` (`field`, `name`, `options`, `multiSelect`, `operator`, `autoSortOptions`, `noOptionsMessage`). A filter button writes its clause into the query text. | reuse | The filter buttons and the typed text change the same query. This is the switch from "basic" to "advanced" without a mode. |
+| Does the syntax work in memory? | Probe, schema `konto` (string), `betrag` (number), `datum` (date), `status` (string): `billa` finds the free text; `konto:Lebensmittel betrag>100` gives 1 row; `-status:offen` excludes; `(konto:Miete OR konto:Lebensmittel)` gives 2 rows; `empfaenger:bil` finds "Billa" (`:` is a partial match); `empfaenger=Billa` is an exact match; `betrag>1234.56` and `datum>='2026-01-01'` work. | reuse | `Query.execute(query, items)` filters the items. `ListTable` keeps its sort and its pagination. |
+| Do field names with umlauts work? | Probe: `empfänger:Billa` gives 0 rows and no error. The parser does not read the umlaut as part of a field name. | adapt | Field keys in ASCII (`empfaenger`). Normalize `ä`, `ö`, `ü`, `ß` in a field name before the parse (P-6). Without it, a typed umlaut gives an empty list without a message. |
+| Do German values work? | Probe: `betrag>1.234,56` and `betrag>12,5` give the parse error 'Expected end of input or whitespace but ">" found.' `betrag>'1234,56'` gives "Expected a number value". `datum>=01.01.2026` gives "Expected a date value". A custom `dateFormat` with `parse` for `DD.MM.YYYY` did not work in the first probe. | build new | Normalize the German values before the parse: `1.234,56` → `1234.56`; `01.01.2026` → `'2026-01-01'`; `03.2026` and `2026` → a range. The end user types the formats of F-1 and F-8 (P-6). |
+| Are the errors German? | Probe: `foo:bar` gives "Unknown field `foo`". The other errors are English texts of the parser. | build new | `showErrorTooltip={false}`. Map the error to a German message under the field (CR-1, CR-5, E-17). |
+| How does Jira do it? | `support.atlassian.com/jira-software-cloud/docs/use-advanced-search-with-jira-query-language-jql/` and `support.atlassian.com/jira-service-management-cloud/docs/what-is-advanced-search-in-jira-cloud/`: HTTP 200, but the pages render the text in the browser; the fetch got no article text. | not verified | No Jira facts in this run. The developer knows the model. A later run can read the pages in a browser. |
+
+
+The probes of beanquery ran with `beanquery` 0.2.0 and `beancount` 3.2.x, the
 versions of `plugin/pyproject.toml`, in a scratch virtual environment.
+
+## Earlier scope: BQL
 
 | Question | What exists (file, branch, tool or URL) | Decision | Reason |
 | --- | --- | --- | --- |
