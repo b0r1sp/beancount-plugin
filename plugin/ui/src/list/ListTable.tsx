@@ -233,7 +233,8 @@ export function ListTable<T extends object>({
     const dataColumns = config.columns
       .filter((column) => !hiddenColumns.has(column.field))
       .map((column) => toEuiColumn(column, config.status, euiTheme.colors.severity));
-    // The expand button is the last data column, as in the example of components/tables/basic/.
+    // The expand button is the last column, after the actions, as in the example of
+    // components/tables/basic/ ("Expanding rows").
     const expanderColumns: Array<EuiBasicTableColumn<T>> = config.expandedRow
       ? [
           {
@@ -267,7 +268,6 @@ export function ListTable<T extends object>({
     if (actions.length === 0) return [...dataColumns, ...expanderColumns];
     return [
       ...dataColumns,
-      ...expanderColumns,
       {
         name: 'Aktionen',
         sticky: true,
@@ -287,6 +287,7 @@ export function ListTable<T extends object>({
           onClick: (item: T) => runAction(action.confirm, () => action.onClick(item)),
         })),
       },
+      ...expanderColumns,
     ];
   }, [config, hiddenColumns, euiTheme, hasSelection, expandedIds]);
 

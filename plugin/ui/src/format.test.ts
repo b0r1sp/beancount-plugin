@@ -5,6 +5,7 @@ import {
   formatAmount,
   formatChange,
   formatChangeOrNew,
+  formatMonthRange,
   formatCount,
   formatCountRange,
   formatDate,
@@ -127,5 +128,12 @@ describe('formatChangeOrNew (F-4, F-7, L-3)', () => {
     expect(formatChangeOrNew(-12)).toBe(`${MINUS}12${NBSP}%`);
     expect(formatChangeOrNew(0)).toBe(`±0${NBSP}%`);
     expect(formatChangeOrNew(null)).toBe('Neu');
+  });
+});
+
+describe('formatMonthRange (F-9, F-10)', () => {
+  it('writes a range of months with an en dash without spaces', () => {
+    expect(formatMonthRange('2026-01', '2026-12')).toBe('Jänner–Dezember 2026');
+    expect(formatMonthRange('2025-11', '2026-02')).toBe('November 2025–Februar 2026');
   });
 });

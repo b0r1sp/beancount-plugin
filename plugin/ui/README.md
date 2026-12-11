@@ -41,7 +41,7 @@ Run these commands in `plugin/ui/`:
 | `src/trend/ChangeIndicator.tsx` | `ChangeIndicator` (PT-7): the change with an arrow icon and the text of `formatChangeOrNew()`. |
 | `src/event/EventDetailPage.tsx` | `EventDetailPage` (PT-9): title sentence, status badge, one primary action, tabs, facts, chart panel, history panel. |
 | `src/event/ThresholdChart.tsx` | `ThresholdChart` (PT-9): actual and plan over time, a band above the threshold and a marker. |
-| `src/format.ts` | Shared format functions for amounts, whole amounts, counts, count ranges, changes, changes or "Neu", dates, long dates and months (F-13), and `dayTimestamp()` for the x values of a time chart. |
+| `src/format.ts` | Shared format functions for amounts, whole amounts, counts, count ranges, changes, changes or "Neu", dates, long dates, months and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
 | `src/i18n.ts` | German texts for the English defaults of EUI (CR-1). |
 | `src/catalog/` | The catalog page. It follows `location.hash`. `catalogPages` in `Catalog.tsx` maps each hash to its page. The part of the hash after `/` goes to the page as `subPath`, for example the tab in `#ereignis/plan`. |
 | `src/demo/` | Demo data, the demo menu, the list configurations "Buchungen" and "Regeln" and the grouped table "Ausgaben nach Empfänger" of the catalog page. |
@@ -70,7 +70,7 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
       the two empty states (ST-1, ST-2). The plural also names the skeleton:
       "Buchungen werden geladen" (ST-4).
    3. `columns`: one entry for each field with a column type. Give `widthEm` to `text` and
-      `tags` columns. Give `ariaLabel` to a `sparkline` column (D-31). Set `visible: false` for a
+      `tags` columns. Give `ariaLabel` and `ariaDescription` to a `sparkline` column (D-31, D-33). Set `visible: false` for a
       column that "Spalten auswählen" shows on request.
    4. `searchFields`, `filters` and `status` (each status value with a text and a severity, HS-0 to
       HS-5).
@@ -103,13 +103,15 @@ Example: `src/demo/empfaenger.ts` and `src/catalog/TrendPage.tsx`.
    (12 values or fewer, the oldest first), `change` in percent and `entries`. Give `change: null`
    for a group without a value in the last period: the table shows "Neu".
 3. Write a `GroupedTrendConfig`: the column titles, the column titles of the expanded row, the
-   texts of `ListTable` and `trendLabel`. `trendLabel` gives the accessible name of each
-   sparkline with the group and the period (D-31).
+   texts of `ListTable`, `trendLabel` and `trendDescription`. `trendLabel` gives the accessible
+   name of each sparkline with the group and the period (D-31). `trendDescription` gives its main
+   values in one sentence (D-33).
 4. Tell the period of the values in the page description (D-7).
 5. Do not sort the groups. The table sorts by value, the largest first (PG-9, C-7). It drops each
    group without entries and shows the empty state when no group is left (ST-1).
 
-`Sparkline` throws an error for more than 12 values (C-19, BU-3).
+`Sparkline` throws an error for more than 12 values (C-19, BU-3). A `sparkline` column throws an
+error without `ariaLabel` or `ariaDescription`.
 
 ## Use EventDetailPage and ThresholdChart
 

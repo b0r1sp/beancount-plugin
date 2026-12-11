@@ -13,6 +13,7 @@ const config: GroupedTrendConfig = {
   columnNames: { group: 'Empfänger', value: 'Betrag', trend: 'Verlauf', change: 'Änderung' },
   entryColumnNames: { date: 'Datum', payee: 'Empfänger', amount: 'Betrag' },
   trendLabel: (group) => `Verlauf der Ausgaben bei ${group.name}`,
+  trendDescription: (group) => `Höchster Monat ${Math.max(...group.trend)} €.`,
   texts: {
     singular: 'Empfänger',
     plural: 'Empfänger',
@@ -94,6 +95,7 @@ describe('GroupedTrendTable (PT-7)', () => {
     expect(figures).toHaveLength(groups.length);
     expect(figures.map((figure) => figure.getAttribute('aria-labelledby')).every(Boolean)).toBe(true);
     expect(figures[0]).toHaveAccessibleName('Verlauf der Ausgaben bei Hausverwaltung');
+    expect(figures[0]).toHaveAccessibleDescription('Höchster Monat 4 €.');
   });
 
   it('expands a row with the newest 5 entries and collapses it again', () => {

@@ -111,14 +111,20 @@ export function toEuiColumn<T extends object>(
           </EuiFlexGroup>
         ),
       };
-    case 'sparkline':
+    case 'sparkline': {
+      const { ariaLabel, ariaDescription } = column;
+      // D-31, D-33: each sparkline has its own name and description.
+      if (!ariaLabel || !ariaDescription) {
+        throw new Error(`The sparkline column "${column.name}" needs ariaLabel and ariaDescription (D-31, D-33).`);
+      }
       return {
         ...base,
         sortable: false,
         render: (value: number[], item: T) => (
-          <Sparkline values={value ?? []} ariaLabel={column.ariaLabel?.(item) ?? column.name} />
+          <Sparkline values={value ?? []} ariaLabel={ariaLabel(item)} ariaDescription={ariaDescription(item)} />
         ),
       };
+    }
     case 'change':
       return { ...base, sortable: false, render: (value: number | null) => <ChangeIndicator percent={value} /> };
     case 'text':

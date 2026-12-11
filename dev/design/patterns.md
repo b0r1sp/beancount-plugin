@@ -27,8 +27,7 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 `src/…` paths are in `plugin/report-ui-prototype/` on branch `claude/wonderful-feynman-036dsc`.
 PT-7 to PT-11 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
 (spec #41, [ADR 0005](../adr/0005-eui-component-library.md)). PT-7, PT-9, PT-10 and PT-11 are built.
-PT-8 is planned. The lists of PT-2, PT-4, PT-5 and PT-6 use
-PT-10.
+PT-8 is planned. The lists of PT-2, PT-4, PT-5 and PT-6 use PT-10.
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 
@@ -113,9 +112,9 @@ pattern. They are examples, not a model to copy.
 
 ## PT-7: Grouped table with trend
 
-- **Structure:** one row for each group (payee, category). Columns: the count or the amount
-  (right-aligned, PG-4), a sparkline with 12 values or fewer (C-19, BU-3), the change with a sign
-  and a text ("+105 %", "−12 %", "Neu"), the group name, the status, an expand button. An expanded
+- **Structure:** one row for each group (payee, category). Columns: the group name, the count or
+  the amount (right-aligned, PG-4), a sparkline with 12 values or fewer (C-19, BU-3), the change
+  with a sign and a text ("+105 %", "−12 %", "Neu"), the optional status, an expand button. An expanded
   row shows the newest 5 entries of the group. The count line and the pagination come from PT-10
   (CR-9, TB-2, TB-7).
 - **Base:** `GroupedTrendTable` in `plugin/ui/src/trend/`. Use it as

@@ -21,7 +21,8 @@ export type Severity = 'unknown' | 'good' | 'neutral' | 'warning' | 'risk' | 'da
  * - `status`: `EuiHealth` or `EuiBadge` with the text and the severity color (PG-11, HS-7).
  * - `tags`: one hollow `EuiBadge` for each tag.
  * - `sparkline`: a line of 12 values or fewer, without axes, labels and tooltips (C-18 to C-20).
- *   The field holds the values (`number[]`). Give `ariaLabel` (D-31). Not sortable.
+ *   The field holds the values (`number[]`). Give `ariaLabel` and `ariaDescription` (D-31, D-33).
+ *   Not sortable.
  * - `change`: right, a change in percent with an arrow icon and a text, `formatChangeOrNew`
  *   (F-4, CR-4). The field holds the percent, or `null` for "Neu". Not sortable.
  */
@@ -41,10 +42,15 @@ export interface ListColumn<T> {
   /** The column shows when the list opens. The default is true. "Spalten auswählen" changes it. */
   visible?: boolean;
   /**
-   * Only for `sparkline`: the accessible name of the chart in each row (D-31), for example
-   * "Verlauf von Supermarkt Nord, Jänner 2026 bis Dezember 2026".
+   * Only for `sparkline`, and required there: the accessible name of the chart in each row (D-31),
+   * for example "Verlauf der Ausgaben bei Supermarkt Nord, Jänner–Dezember 2026".
    */
   ariaLabel?: (item: T) => string;
+  /**
+   * Only for `sparkline`, and required there: the accessible description of the chart in each row
+   * with the main values (D-33, CR-14).
+   */
+  ariaDescription?: (item: T) => string;
 }
 
 /** The text and the severity of one value of the status field. */

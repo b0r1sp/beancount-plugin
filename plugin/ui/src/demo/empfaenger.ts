@@ -1,16 +1,16 @@
 // Demo data and configuration "Ausgaben nach Empfänger" (PT-7) for the catalog page.
 // No EUI component: typed demo data for GroupedTrendTable. No real book data (AGENTS.md); the
 // payees are invented.
-// Period: the last 12 months, Jänner 2026 to Dezember 2026. The value of a group is the sum of the
+// Period: the last 12 months, Jänner–Dezember 2026 (F-10). The value of a group is the sum of the
 // 12 months. The change compares it with the 12 months before; a payee without expenses in the
 // 12 months before is "Neu". A view of only expenses shows positive amounts (F-3).
-import { formatMonth } from '../format';
+import { formatMonth, formatMonthRange, formatWholeAmount } from '../format';
 import type { HeaderAction } from '../list/types';
 import type { GroupedTrendConfig, TrendEntry, TrendGroup } from '../trend/GroupedTrendTable';
 
 const PERIOD_START = '2026-01';
 const PERIOD_END = '2026-12';
-const PERIOD_TEXT = `${formatMonth(PERIOD_START)} bis ${formatMonth(PERIOD_END)}`;
+const PERIOD_TEXT = formatMonthRange(PERIOD_START, PERIOD_END);
 
 interface DemoPayee {
   name: string;
@@ -80,6 +80,11 @@ export const empfaengerConfig = (importAction: HeaderAction): GroupedTrendConfig
   columnNames: { group: 'Empfänger', value: 'Betrag', trend: 'Verlauf', change: 'Änderung' },
   entryColumnNames: { date: 'Datum', payee: 'Empfänger', amount: 'Betrag' },
   trendLabel: (group) => `Verlauf der Ausgaben bei ${group.name}, ${PERIOD_TEXT}`,
+  // D-33: the main values of the line in one sentence, in whole euros (F-5).
+  trendDescription: (group) =>
+    `Niedrigster Monat ${formatWholeAmount(Math.min(...group.trend))}, höchster Monat ${formatWholeAmount(
+      Math.max(...group.trend),
+    )}, ${formatMonth(PERIOD_END)} ${formatWholeAmount(group.trend[group.trend.length - 1])}.`,
   texts: {
     singular: 'Empfänger',
     plural: 'Empfänger',
@@ -97,4 +102,4 @@ export const empfaengerConfig = (importAction: HeaderAction): GroupedTrendConfig
 });
 
 /** The description of the catalog page: the period of the values (PG-1, D-7). */
-export const EMPFAENGER_DESCRIPTION = `Summe der Ausgaben je Empfänger, ${PERIOD_TEXT}. Die Änderung vergleicht mit den 12 Monaten davor.`;
+export const EMPFAENGER_DESCRIPTION = `Summe der Ausgaben je Empfänger, ${PERIOD_TEXT}, mit der Änderung gegen die 12 Monate davor.`;

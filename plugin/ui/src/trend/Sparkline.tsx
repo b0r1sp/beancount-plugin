@@ -2,13 +2,14 @@
 // EUI pages (read December 2026, CR-15, IM-1):
 //   dataviz/ (the charts are one system), dataviz/theming/ (Settings baseTheme with LIGHT_THEME or
 //   DARK_THEME), dataviz/types/time-series/ (a line chart for small changes over time),
-//   dataviz/accessibility-features/ (ariaLabelledBy, ariaUseDefaultSummary={false}).
+//   dataviz/accessibility-features/ (ariaLabelledBy, ariaDescription,
+//   ariaUseDefaultSummary={false}).
 // @elastic/charts 74 renders no label element for `ariaLabel`: the figure points to an id that does
 // not exist. So the name is a hidden text that `ariaLabelledBy` links (as in ThresholdChart).
 // Rules: C-18 (a small summary), C-19 and BU-3 (one series, 12 values or fewer), C-20 (no ticks,
 // labels, tooltips, grid, legend or dots: the chart has no Axis, the tooltip type "none",
 // showLegend false and no visible points), D-2 and CR-7 (theme of the chart library), D-31 and
-// CR-14 (accessible name).
+// CR-14 (accessible name), D-33 and CR-14 (accessible description with the main values).
 import { Chart, DARK_THEME, LIGHT_THEME, LineSeries, ScaleType, Settings, Tooltip, TooltipType } from '@elastic/charts';
 import { useId } from 'react';
 import { EuiScreenReaderOnly, useEuiTheme } from '@elastic/eui';
@@ -16,18 +17,23 @@ import { EuiScreenReaderOnly, useEuiTheme } from '@elastic/eui';
 /** The largest number of values of a sparkline (C-19, BU-3). */
 export const SPARKLINE_MAX_VALUES = 12;
 
+/** C-20: a line without dots. */
+export const SPARKLINE_STYLE = { point: { visible: 'never' as const } };
+
 export interface SparklineProps {
   /** The values in time order, the oldest first. 12 values or fewer (C-19). */
   values: readonly number[];
   /** The accessible name of the chart (D-31): the group and the period. */
   ariaLabel: string;
+  /** The accessible description of the chart (D-33, CR-14): the main values in one sentence. */
+  ariaDescription: string;
   /** The width of the chart in `em`. */
   widthEm?: number;
   /** The height of the chart in `em`. */
   heightEm?: number;
 }
 
-export function Sparkline({ values, ariaLabel, widthEm = 8, heightEm = 2 }: SparklineProps) {
+export function Sparkline({ values, ariaLabel, ariaDescription, widthEm = 8, heightEm = 2 }: SparklineProps) {
   const { colorMode } = useEuiTheme();
   const labelId = useId();
   if (values.length > SPARKLINE_MAX_VALUES) {
@@ -44,10 +50,12 @@ export function Sparkline({ values, ariaLabel, widthEm = 8, heightEm = 2 }: Spar
           // D-2: the chart theme of the library for the light and the dark mode.
           baseTheme={colorMode === 'DARK' ? DARK_THEME : LIGHT_THEME}
           ariaLabelledBy={labelId}
+          ariaDescription={ariaDescription}
           ariaUseDefaultSummary={false}
           showLegend={false}
         />
         <Tooltip type={TooltipType.None} />
+        {/* C-20: no Axis component, so the chart has no ticks, labels and grid lines. */}
         <LineSeries
           id="sparkline"
           data={data}
@@ -55,7 +63,7 @@ export function Sparkline({ values, ariaLabel, widthEm = 8, heightEm = 2 }: Spar
           yAccessors={['y']}
           xScaleType={ScaleType.Linear}
           yScaleType={ScaleType.Linear}
-          lineSeriesStyle={{ point: { visible: 'never' } }}
+          lineSeriesStyle={SPARKLINE_STYLE}
         />
       </Chart>
     </div>

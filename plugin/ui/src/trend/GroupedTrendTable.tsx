@@ -58,6 +58,8 @@ export interface GroupedTrendConfig {
   groupWidthEm?: number;
   /** The accessible name of the sparkline of a group (D-31): the group and the period. */
   trendLabel: (group: TrendGroup) => string;
+  /** The accessible description of the sparkline of a group (D-33): the main values. */
+  trendDescription: (group: TrendGroup) => string;
   /** The text of the count line, the search field and the empty states (TB-2, ST-1, ST-2). */
   texts: ListTexts;
   /** Optional status of a group (PG-11). */
@@ -113,7 +115,7 @@ export function GroupedTrendTable({ config, groups, isLoading = false }: Grouped
   const columns: Array<ListColumn<TrendGroup>> = [
     { field: 'name', name: names.group, type: 'text', widthEm: config.groupWidthEm ?? 14 },
     { field: 'value', name: names.value, type: config.valueType },
-    { field: 'trend', name: names.trend, type: 'sparkline', ariaLabel: config.trendLabel },
+    { field: 'trend', name: names.trend, type: 'sparkline', ariaLabel: config.trendLabel, ariaDescription: config.trendDescription },
     { field: 'change', name: names.change, type: 'change' },
   ];
   if (config.status) {

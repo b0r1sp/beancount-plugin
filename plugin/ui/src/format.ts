@@ -113,6 +113,17 @@ export function formatMonth(value: string | Date): string {
   return `${MONTHS[month - 1]} ${year}`;
 }
 
+/**
+ * Range of months with an en dash without spaces (F-10): "Jänner–Dezember 2026" in one year,
+ * "November 2025–Februar 2026" across two years. Accepts "2026-01" or a full date.
+ */
+export function formatMonthRange(from: string | Date, to: string | Date): string {
+  const start = dateParts(from);
+  const end = dateParts(to);
+  if (start.year === end.year) return `${MONTHS[start.month - 1]}–${formatMonth(to)}`;
+  return `${formatMonth(from)}–${formatMonth(to)}`;
+}
+
 /** Midnight UTC of an ISO date "2026-11-18", in milliseconds: the x value of a time chart. */
 export function dayTimestamp(value: string): number {
   const { year, month, day } = dateParts(value);
