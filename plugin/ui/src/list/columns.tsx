@@ -5,15 +5,12 @@
 // PG-6 (width in em), PG-7 (tabular numerals), PG-11 and CR-4 (status with a text), HS-7 (severity
 // colors of the theme), CR-6 and F-13 (values only through src/format.ts).
 import { EuiBadge, EuiFlexGroup, EuiFlexItem, EuiHealth, type EuiBasicTableColumn } from '@elastic/eui';
-import { css } from '@emotion/css';
 import { formatAmount, formatCount, formatDate } from '../format';
 import type { ColumnType, ListColumn, Severity, StatusConfig } from './types';
 
 // Digits of equal width, so that the decimal places line up (PG-7).
-const tabularNums = css`
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-`;
+// An inline style, because a component imports only React and EUI (spec #41, Q2).
+const tabularNums = { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } as const;
 
 /** The severity tokens of the theme (HS-0 to HS-5, HS-7). */
 export type SeverityColors = Record<
@@ -84,11 +81,11 @@ export function toEuiColumn<T extends object>(
 
   switch (column.type) {
     case 'amount':
-      return { ...base, render: (value: number) => <span className={tabularNums}>{formatAmount(value)}</span> };
+      return { ...base, render: (value: number) => <span style={tabularNums}>{formatAmount(value)}</span> };
     case 'number':
-      return { ...base, render: (value: number) => <span className={tabularNums}>{formatCount(value)}</span> };
+      return { ...base, render: (value: number) => <span style={tabularNums}>{formatCount(value)}</span> };
     case 'date':
-      return { ...base, render: (value: string) => <span className={tabularNums}>{formatDate(value)}</span> };
+      return { ...base, render: (value: string) => <span style={tabularNums}>{formatDate(value)}</span> };
     case 'status':
       return {
         ...base,

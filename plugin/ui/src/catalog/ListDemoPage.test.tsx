@@ -58,6 +58,18 @@ describe('Catalog page #regeln', () => {
     expect(screen.getByText('Apotheke')).toBeInTheDocument();
   });
 
+  it('gives the empty state of the first use the action "Regel anlegen"', async () => {
+    openCatalog('#regeln');
+    fireEvent.click(screen.getByRole('button', { name: 'Ohne Daten' }));
+    expect(screen.getByRole('heading', { name: 'Noch keine Regeln' })).toBeInTheDocument();
+    const create = screen.getAllByRole('button', { name: 'Regel anlegen' });
+    expect(create).toHaveLength(2);
+    expect(create.filter((button) => /fill/.test(button.className))).toHaveLength(1);
+    fireEvent.click(create[create.length - 1]);
+    expect(await screen.findByText('Regel angelegt')).toBeInTheDocument();
+    expect(screen.getByText('1 von 1 Regel')).toBeInTheDocument();
+  });
+
   it('shows the status as a badge with a text', () => {
     openCatalog('#regeln');
     expect(screen.getAllByText('Aktiv').length).toBeGreaterThan(0);

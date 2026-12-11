@@ -110,7 +110,13 @@ export function ListPage<T extends object>({ config, items, isLoading = false }:
             <EuiSpacer size="l" />
           </>
         )}
-        <ListTable config={config} items={items} isLoading={isLoading} onResult={showResult} />
+        <ListTable
+          config={config}
+          items={items}
+          isLoading={isLoading}
+          onResult={showResult}
+          hasPagePrimary={Boolean(config.headerActions?.primary)}
+        />
       </EuiPageTemplate.Section>
       {toastList}
     </>

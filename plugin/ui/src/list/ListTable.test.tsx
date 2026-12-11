@@ -203,6 +203,32 @@ describe('ListTable row actions (PG-10, BU-7)', () => {
   });
 });
 
+describe('ListTable row actions while rows are selected (PG-10)', () => {
+  it('turns off the row actions while a row is selected', () => {
+    const remove = vi.fn();
+    renderWithEui(
+      <ListTable
+        config={makeConfig({ rowActions: [{ label: 'Eintrag löschen', icon: 'trash', onClick: remove }] })}
+        items={items}
+      />,
+    );
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Zeile 1 auswählen' }));
+    const action = within(bodyRows()[1]).getByRole('button', { name: 'Eintrag löschen' });
+    expect(action).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(action);
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it('clears the selection on a change of the page, as EuiBasicTable does', () => {
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Zeile 1 auswählen' }));
+    expect(screen.getByRole('button', { name: '1 ausgewählt' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: 'Nächste Seite' }));
+    expect(screen.getByText('26–45 von 45 Einträge')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /ausgewählt/ })).not.toBeInTheDocument();
+  });
+});
+
 describe('ListTable filters (FL-9)', () => {
   it('shows the count of options and "Filter zurücksetzen" for an active filter', async () => {
     renderWithEui(<ListTable config={makeConfig()} items={items} />);
@@ -228,6 +254,11 @@ describe('ListTable empty states and loading (ST-1, ST-2, ST-4)', () => {
     expect(screen.getByText('Nach dem Import stehen die Einträge hier.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Einträge importieren' }));
     expect(onClick).toHaveBeenCalled();
+  });
+
+  it('does not fill the action of the empty state when the page header has a primary button', () => {
+    renderWithEui(<ListTable config={makeConfig()} items={[]} hasPagePrimary />);
+    expect(screen.getByRole('button', { name: 'Einträge importieren' }).className).not.toMatch(/fill/);
   });
 
   it('shows the empty state "no results" with "Filter zurücksetzen"', () => {

@@ -5,7 +5,7 @@
 // #41 Q12b). Primary goal of the page: find and maintain rules. No metric answers it, so the page
 // has no metric row (B-1, spec #41 Q7).
 import { formatCount } from '../format';
-import type { ListConfig } from '../list/types';
+import type { ActionResult, ListConfig } from '../list/types';
 import { addItem, removeItems, type DemoStore } from './store';
 
 export interface Regel {
@@ -49,6 +49,20 @@ let next = 1;
 
 const idOf = (item: Regel) => item.id;
 
+/** Add a new paused demo rule. The toast can undo it. */
+function createRule(store: DemoStore<Regel>): ActionResult {
+  return {
+    message: 'Regel angelegt',
+    undo: addItem(store, idOf, {
+      id: `r-neu-${next++}`,
+      pattern: 'Neuer Suchtext',
+      category: 'Ohne Kategorie',
+      matches: 0,
+      status: 'pausiert',
+    }),
+  };
+}
+
 /** The configuration of the list "Regeln". The actions change the demo store. */
 export function regelnConfig(store: DemoStore<Regel>): ListConfig<Regel> {
   return {
@@ -62,6 +76,7 @@ export function regelnConfig(store: DemoStore<Regel>): ListConfig<Regel> {
       firstUse: {
         title: 'Noch keine Regeln',
         body: 'Eine Regel ordnet neue Buchungen mit einem Suchtext einer Kategorie zu.',
+        action: { label: 'Regel anlegen', iconType: 'plusCircle', onClick: () => createRule(store) },
       },
       noResults: {
         title: 'Keine Regeln gefunden',
@@ -84,7 +99,7 @@ export function regelnConfig(store: DemoStore<Regel>): ListConfig<Regel> {
       display: 'badge',
       values: {
         aktiv: { label: 'Aktiv', severity: 'good' },
-        pausiert: { label: 'Pausiert', severity: 'unknown' },
+        pausiert: { label: 'Pausiert', severity: 'neutral' },
       },
     },
     defaultSort: { field: 'pattern', direction: 'asc' },
@@ -117,16 +132,7 @@ export function regelnConfig(store: DemoStore<Regel>): ListConfig<Regel> {
       primary: {
         label: 'Regel anlegen',
         iconType: 'plusCircle',
-        onClick: () => ({
-          message: 'Regel angelegt',
-          undo: addItem(store, idOf, {
-            id: `r-neu-${next++}`,
-            pattern: 'Neuer Suchtext',
-            category: 'Ohne Kategorie',
-            matches: 0,
-            status: 'pausiert',
-          }),
-        }),
+        onClick: () => createRule(store),
       },
     },
   };

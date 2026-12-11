@@ -174,16 +174,10 @@ filters, statuses and actions.
   5. Empty state in place of the table (ST-1, ST-2).
 
   A tab of a page uses `ListTable` without the page header.
-- **Base:** `ListTable` and `ListPage` in `plugin/ui/src/list/`. The configuration object is
-  `ListConfig` in `plugin/ui/src/list/types.ts`: title, description, columns, search fields,
-  filters, status, default sort, row actions, bulk actions, header actions, optional metrics and
-  the UI text. The column type (`text`, `amount`, `number`, `date`, `status`, `tags`) sets the
-  alignment, the width in `em`, the tabular numerals and the format function. An action returns
-  a result with an optional undo for the toast, or has a confirmation for an action that cannot
-  be undone. The configuration cannot change the number of rows. The steps are in
-  [`plugin/ui/README.md`](../../plugin/ui/README.md#add-a-list-for-a-new-data-type). Examples:
-  `plugin/ui/src/demo/buchungen.ts`, `plugin/ui/src/demo/regeln.ts`. Model: the structure of
-  REF-E6 and REF-E7, not their code.
+- **Base:** `ListTable` and `ListPage` in `plugin/ui/src/list/`, with one configuration object
+  (`ListConfig`) for each data type. The steps are in
+  [`plugin/ui/README.md`](../../plugin/ui/README.md#add-a-list-for-a-new-data-type). Model: the
+  structure of REF-E6 and REF-E7, not their code.
 - **Rules:** `pages` (TB-1 to TB-12, PG-4 to PG-11, S-9), `flows` (FL-1 to FL-3, FL-9, ST-1 to
   ST-6), `status` (HS-0 to HS-5), `numbers` (F-13).
 - **Typical decisions:** Which columns and which filters? Which bulk actions? Does the data type

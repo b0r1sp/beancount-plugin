@@ -15,8 +15,9 @@
 //
 // EuiBasicTable, not EuiInMemoryTable: the selection of all rows of all pages (TB-5, TB-6) and the
 // count line need the state of the selection outside the table. EuiBasicTable keeps only the
-// selection of the current page, so ListTable keeps the ids of all selected rows.
-import { useMemo, useState } from 'react';
+// selection of the current page, so ListTable keeps the ids of all selected rows. EuiBasicTable
+// clears the selection on a change of the page, of the page size and of the sort order.
+import { useEffect, useMemo, useState } from 'react';
 import {
   EuiBasicTable,
   EuiButton,
@@ -64,6 +65,11 @@ export interface ListTableProps<T extends object> {
    * toast list. Without it, ListTable renders its own toast list.
    */
   onResult?: (result: ActionResult | void) => void;
+  /**
+   * The page header has a primary button. Then the action of the empty state is not filled, so
+   * that the page has one primary action (ST-3, BU-4). ListPage sets it.
+   */
+  hasPagePrimary?: boolean;
 }
 
 type SortState<T> = { field: keyof T & string; direction: 'asc' | 'desc' };
@@ -91,7 +97,13 @@ function filterValues<T>(config: ListConfig<T>, filter: ListFilter<T>, items: T[
     .map((value) => ({ value, label: value }));
 }
 
-export function ListTable<T extends object>({ config, items, isLoading = false, onResult }: ListTableProps<T>) {
+export function ListTable<T extends object>({
+  config,
+  items,
+  isLoading = false,
+  onResult,
+  hasPagePrimary = false,
+}: ListTableProps<T>) {
   const { euiTheme } = useEuiTheme();
   const { texts } = config;
   const idOf = (item: T) => String(item[config.itemId]);
@@ -106,6 +118,7 @@ export function ListTable<T extends object>({ config, items, isLoading = false, 
   const [hiddenColumns, setHiddenColumns] = useState<Set<string>>(
     () => new Set(config.columns.filter((column) => column.visible === false).map((column) => column.field)),
   );
+  const hasSelection = selectedIds.size > 0;
   const [isColumnsOpen, setIsColumnsOpen] = useState(false);
   const [isBulkOpen, setIsBulkOpen] = useState(false);
   const [ownShowResult, ownToastList] = useResultToast();
@@ -146,6 +159,20 @@ export function ListTable<T extends object>({ config, items, isLoading = false, 
   const pageAllSelected = pageItems.length > 0 && pageItems.every((item) => selectedIds.has(idOf(item)));
 
   const clearSelection = () => setSelectedIds(new Set());
+
+  // A removed row leaves the selection, so that an undo does not select it again.
+  useEffect(() => {
+    const ids = new Set(items.map(idOf));
+    setSelectedIds((current) => {
+      const kept = [...current].filter((id) => ids.has(id));
+      return kept.length === current.size ? current : new Set(kept);
+    });
+  }, [items]);
+
+  // After a deletion on the last page, stay on the page that the user sees.
+  useEffect(() => {
+    if (pageIndex !== safePageIndex) setPageIndex(safePageIndex);
+  }, [pageIndex, safePageIndex]);
 
   // A change of search or filter starts at page 1 and clears the selection, so that a bulk
   // action never changes a row that the user does not see.
@@ -196,11 +223,14 @@ export function ListTable<T extends object>({ config, items, isLoading = false, 
           type: 'icon' as const,
           color: action.isDanger ? ('danger' as const) : ('primary' as const),
           isPrimary: index < 2,
+          // PG-10: the row actions are not available while rows are selected. EUI disables them
+          // for a selection on the current page; this also covers "Alle 45 auswählen".
+          enabled: () => !hasSelection,
           onClick: (item: T) => runAction(action.confirm, () => action.onClick(item)),
         })),
       },
     ];
-  }, [config, hiddenColumns, euiTheme]);
+  }, [config, hiddenColumns, euiTheme, hasSelection]);
 
   const onTableChange = ({ page, sort: newSort }: Criteria<T>) => {
     if (page) {
@@ -282,6 +312,8 @@ export function ListTable<T extends object>({ config, items, isLoading = false, 
                   <EuiSelectable
                     aria-label={filter.label}
                     listProps={{ isVirtualized: false }}
+                    searchable
+                    searchProps={{ placeholder: `${filter.label} durchsuchen`, compressed: true }}
                     options={options}
                     onChange={(next) =>
                       changeFilter(
@@ -290,7 +322,12 @@ export function ListTable<T extends object>({ config, items, isLoading = false, 
                       )
                     }
                   >
-                    {(list) => <div style={{ minWidth: '14em' }}>{list}</div>}
+                    {(list, search) => (
+                      <div style={{ minWidth: '14em' }}>
+                        {search}
+                        {list}
+                      </div>
+                    )}
                   </EuiSelectable>
                 </EuiPopover>
               );
@@ -417,7 +454,7 @@ export function ListTable<T extends object>({ config, items, isLoading = false, 
         body={<p>{texts.firstUse.body}</p>}
         actions={
           action ? (
-            <EuiButton fill iconType={action.iconType} onClick={() => showResult(action.onClick())}>
+            <EuiButton fill={!hasPagePrimary} iconType={action.iconType} onClick={() => showResult(action.onClick())}>
               {action.label}
             </EuiButton>
           ) : undefined
