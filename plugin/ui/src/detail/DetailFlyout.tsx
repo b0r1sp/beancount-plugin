@@ -6,7 +6,8 @@
 //     its trigger, so this component does these three things itself; focusTrapProps.returnFocus
 //     gives the focus back to the row; below the breakpoint "l" the flyout is an overlay)
 //   components/containers/tabs/ (EuiTabs size "m", bottomBorder={false} under a flyout header
-//     with a border; no href: the tabs of a flyout are not the primary content of the page)
+//     with a border; each tab with id and aria-controls, the content as its tabpanel; no href:
+//     the page writes the selected tab into the hash with onTabChange, PG-3)
 //   components/containers/accordion/ (one EuiAccordion for each related section, with an id and
 //     buttonContent, EuiSpacer between the sections)
 //   components/display/description-list/ (key facts in a row; the field table as type "column")
@@ -16,7 +17,7 @@
 // CR-8, S-9 and BU-4 (one primary action at the right end of the footer), CR-2 (labels with a verb
 // and a noun), PG-12 (keyboard, Escape, the focus goes back to the row), F-13 (the caller formats
 // each value with format.ts).
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
   EuiAccordion,
   EuiBadge,
@@ -106,13 +107,20 @@ export interface DetailFlyoutProps {
   title: string;
   /** The subtitle, for example the date, formatted with format.ts (F-8). */
   subtitle?: string;
-  /** Actions in the header as empty buttons, for example "Regel anzeigen". 2 at maximum. */
+  /** Actions in the header as empty buttons, for example "Regeln anzeigen". */
   headerActions?: Array<{ label: string; href?: string; onClick?: () => void }>;
   overview: DetailOverview;
   /** More tabs after "Übersicht". 6 tabs at maximum in all (BU-6). */
   tabs?: DetailTab[];
   /** The label of the first tab. */
   overviewLabel?: string;
+  /**
+   * The id of the selected tab, from the URL hash (PG-3). Give it with `onTabChange`. Without
+   * both, the flyout keeps the tab itself and a new item opens "Übersicht".
+   */
+  selectedTabId?: string;
+  /** Called with the id of the tab that the user selects, to write it into the hash (PG-3). */
+  onTabChange?: (tabId: string) => void;
   /** The one primary action, at the right end of the footer (CR-8, S-9). */
   primaryAction?: HeaderAction;
   /** Shows the result of the primary action, for example in a toast (ST-6). */
@@ -242,6 +250,8 @@ export function DetailFlyout({
   overview,
   tabs = [],
   overviewLabel = 'Übersicht',
+  selectedTabId,
+  onTabChange,
   primaryAction,
   onResult,
   onClose,
@@ -256,24 +266,41 @@ export function DetailFlyout({
     throw new Error(`DetailFlyout shows ${MAX_DETAIL_TABS} tabs at maximum (BU-6), got ${tabs.length + 1}.`);
   }
 
-  const titleId = useId();
+  const baseId = useId();
+  const titleId = `${baseId}-title`;
+  const panelId = `${baseId}-panel`;
+  const tabId = (id: string) => `${baseId}-tab-${id}`;
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const [selectedTab, setSelectedTab] = useState(DETAIL_OVERVIEW_TAB_ID);
+  const [ownTab, setOwnTab] = useState(DETAIL_OVERVIEW_TAB_ID);
+  const isControlled = onTabChange !== undefined;
   const allTabs = [{ id: DETAIL_OVERVIEW_TAB_ID, label: overviewLabel }, ...tabs];
+  const wanted = isControlled ? selectedTabId ?? DETAIL_OVERVIEW_TAB_ID : ownTab;
+  const selectedTab = allTabs.some((tab) => tab.id === wanted) ? wanted : DETAIL_OVERVIEW_TAB_ID;
   const extraTab = tabs.find((tab) => tab.id === selectedTab);
+  const selectTab = (id: string) => (isControlled ? onTabChange(id) : setOwnTab(id));
+
+  // One close for one Escape or click: below the breakpoint "l" the flyout is an overlay, and
+  // then EUI also closes it on Escape.
+  const closedRef = useRef(false);
+  const latestOnClose = useRef(onClose);
+  latestOnClose.current = onClose;
+  const close = useCallback(() => {
+    if (closedRef.current) return;
+    closedRef.current = true;
+    latestOnClose.current();
+  }, []);
 
   // A push flyout does not move the focus into itself (flyout page). Put it on the title, so that
   // a screen reader reads the item and Tab goes on in the flyout. A new item opens "Übersicht".
   useEffect(() => {
-    setSelectedTab(DETAIL_OVERVIEW_TAB_ID);
+    closedRef.current = false;
+    setOwnTab(DETAIL_OVERVIEW_TAB_ID);
     titleRef.current?.focus();
   }, [itemId]);
 
   // A push flyout does not close on Escape (flyout page). Escape closes it when the focus is in
   // the flyout or nowhere; Escape in the list stays with the list, for example a filter popover.
   const flyoutRef = useRef<HTMLDivElement | null>(null);
-  const latestOnClose = useRef(onClose);
-  latestOnClose.current = onClose;
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== keys.ESCAPE || event.defaultPrevented) return;
@@ -281,12 +308,12 @@ export function DetailFlyout({
       const inFlyout = active instanceof Node && flyoutRef.current?.contains(active);
       if (inFlyout || !active || active === document.body) {
         event.preventDefault();
-        latestOnClose.current();
+        close();
       }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [close]);
 
   return (
     <EuiFlyout
@@ -294,7 +321,7 @@ export function DetailFlyout({
       type="push"
       size="s"
       ownFocus={false}
-      onClose={onClose}
+      onClose={close}
       aria-labelledby={titleId}
       closeButtonProps={{ 'aria-label': CLOSE_DETAILS_LABEL }}
       focusTrapProps={{
@@ -336,13 +363,23 @@ export function DetailFlyout({
         <EuiSpacer size="s" />
         <EuiTabs size="m" bottomBorder={false}>
           {allTabs.map((tab) => (
-            <EuiTab key={tab.id} isSelected={tab.id === selectedTab} onClick={() => setSelectedTab(tab.id)}>
+            <EuiTab
+              key={tab.id}
+              id={tabId(tab.id)}
+              aria-controls={panelId}
+              isSelected={tab.id === selectedTab}
+              onClick={() => selectTab(tab.id)}
+            >
               {tab.label}
             </EuiTab>
           ))}
         </EuiTabs>
       </EuiFlyoutHeader>
-      <EuiFlyoutBody>{extraTab ? extraTab.content : <Overview overview={overview} />}</EuiFlyoutBody>
+      <EuiFlyoutBody>
+        <div role="tabpanel" id={panelId} aria-labelledby={tabId(selectedTab)}>
+          {extraTab ? extraTab.content : <Overview overview={overview} />}
+        </div>
+      </EuiFlyoutBody>
       {primaryAction && (
         <EuiFlyoutFooter>
           <EuiFlexGroup justifyContent="flexEnd" responsive={false}>

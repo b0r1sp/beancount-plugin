@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderWithEui } from '../test/renderWithEui';
 import { Catalog } from './Catalog';
 
@@ -84,18 +84,22 @@ describe('Catalog page #buchungen with DetailFlyout (PT-8)', { timeout: 30000 },
   // getByRole on the whole page is slow in jsdom. Search in the flyout.
   const flyout = () => document.querySelector<HTMLElement>('.euiFlyout');
   const inFlyout = () => within(flyout()!);
+  // A click writes the row into the hash; the page follows the hashchange event (async in jsdom).
+  const flyoutOpens = () => waitFor(() => expect(flyout()).not.toBeNull());
+  const flyoutCloses = () => waitFor(() => expect(flyout()).toBeNull());
 
-  it('opens the details with a click on a row; the list stays visible', () => {
+  it('opens the details with a click on a row; the list stays visible', async () => {
     openCatalog('#buchungen');
     const row = bodyRows()[0];
     const payee = rowLink(row).textContent!;
     fireEvent.click(within(row).getByText('07.12.2026'));
+    await flyoutOpens();
     expect(inFlyout().getByRole('heading', { name: payee, level: 2 })).toBeInTheDocument();
     expect(screen.getByText('1–25 von 60 Buchungen')).toBeInTheDocument();
     expect(row).toHaveAttribute('aria-current', 'true');
     expect(window.location.hash).toBe('#buchungen/b-60');
     expect(inFlyout().getByRole('button', { name: 'Buchung bearbeiten' })).toBeInTheDocument();
-    expect(inFlyout().getByRole('region', { name: 'Grund' })).toHaveTextContent(/^GrundKonto .+ gesetzt durch Regel/);
+    expect(inFlyout().getByRole('region', { name: 'Grund' })).toHaveTextContent(/^GrundKategorie .+ gesetzt durch Regel/);
   });
 
   it('opens the details with Enter on the row link and gives the focus back after Escape (PG-12)', async () => {
@@ -105,10 +109,11 @@ describe('Catalog page #buchungen with DetailFlyout (PT-8)', { timeout: 30000 },
     link.focus();
     // Enter on a focused button is a click in the browser; jsdom needs the click event.
     fireEvent.click(link);
+    await flyoutOpens();
     const title = inFlyout().getByRole('heading', { name: link.textContent!, level: 2 });
     expect(title).toHaveFocus();
     fireEvent.keyDown(title, { key: 'Escape' });
-    expect(flyout()).toBeNull();
+    await flyoutCloses();
     // EUI gives the focus back after the flyout is removed.
     await waitFor(() => expect(rowLink(bodyRows()[1])).toHaveFocus());
     expect(window.location.hash).toBe('#buchungen');
@@ -117,8 +122,9 @@ describe('Catalog page #buchungen with DetailFlyout (PT-8)', { timeout: 30000 },
   it('closes with "Details schließen" and gives the focus back to the row link', async () => {
     openCatalog('#buchungen');
     fireEvent.click(rowLink(bodyRows()[2]));
+    await flyoutOpens();
     fireEvent.click(inFlyout().getByRole('button', { name: 'Details schließen' }));
-    expect(flyout()).toBeNull();
+    await flyoutCloses();
     await waitFor(() => expect(rowLink(bodyRows()[2])).toHaveFocus());
   });
 
@@ -130,7 +136,23 @@ describe('Catalog page #buchungen with DetailFlyout (PT-8)', { timeout: 30000 },
     fireEvent.click(related);
     expect(related).toHaveAttribute('aria-expanded', 'true');
     fireEvent.click(inFlyout().getByRole('tab', { name: 'Verlauf' }));
-    expect(inFlyout().getByText('Aus dem Kontoauszug importiert')).toBeInTheDocument();
+    expect(window.location.hash).toBe('#buchungen/b-01/verlauf');
+  });
+
+  it('shows the tab of the hash after a reload (PG-3)', () => {
+    openCatalog('#buchungen/b-01/verlauf');
+    expect(inFlyout().getByRole('tab', { name: 'Verlauf' })).toHaveAttribute('aria-selected', 'true');
+    expect(inFlyout().getByRole('tabpanel')).toHaveTextContent('Aus dem Kontoauszug importiert');
+  });
+
+  it('closes the details when the hash loses the row, for example by the menu link', () => {
+    openCatalog('#buchungen/b-01');
+    expect(flyout()).not.toBeNull();
+    act(() => {
+      window.location.hash = '#buchungen';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(flyout()).toBeNull();
   });
 
   it('opens the newest transaction on #details', () => {

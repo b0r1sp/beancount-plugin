@@ -46,7 +46,7 @@ Run these commands in `plugin/ui/`:
 | `src/i18n.ts` | German texts for the English defaults of EUI (CR-1). |
 | `src/catalog/` | The catalog page. It follows `location.hash`. `catalogPages` in `Catalog.tsx` maps each hash to its page. The part of the hash after `/` goes to the page as `subPath`, for example the tab in `#ereignis/plan`. |
 | `src/demo/` | Demo data, the demo menu, the list configurations "Buchungen" and "Regeln" and the grouped table "Ausgaben nach Empfänger" of the catalog page. |
-| `src/catalog/BuchungDetails.tsx` | The demo details of one transaction in `DetailFlyout`. The hash keeps the open row: `#buchungen/b-60`. |
+| `src/catalog/BuchungDetails.tsx` | The demo details of one transaction in `DetailFlyout`. The hash keeps the open row and its tab: `#buchungen/b-60/verlauf`. |
 | `src/test/setup.ts` | Setup of the unit tests: DOM matchers, cleanup, `matchMedia` and `ResizeObserver` for jsdom. |
 | `src/test/renderWithEui.tsx` | Renders a component with `EuiProvider` and the German texts of `src/i18n.ts`. |
 | `src/test/chartSize.ts` | `stubChartSize()`: gives a chart a size in jsdom, so that it renders its accessible elements. |
@@ -111,12 +111,15 @@ usable (`type="push"`, H-11). Example: `BuchungenPage` in `src/catalog/ListDemoP
    back to the link of the row after the flyout closes (PG-12).
 5. Fill `overview`: `status`, at most 3 more `keyFacts` (BU-5), `reason` with value tokens
    (`{ value }`), `fields` and `related` sections. Format each value with `src/format.ts` (F-13).
-6. Give more tabs in `tabs`: 6 tabs at maximum, "Übersicht" included (BU-6). The tabs of a flyout
-   do not change the hash.
+6. Give more tabs in `tabs`: 6 tabs at maximum, "Übersicht" included (BU-6). Keep the selected tab
+   in the hash with `selectedTabId` and `onTabChange`, for example `#buchungen/b-60/verlauf`
+   (PG-3).
 7. Give one `primaryAction` with verb and noun (CR-2). It is at the right end of the footer (S-9).
 
-The flyout closes on Escape when the focus is in the flyout. Escape in the list, for example in a
-filter popover, stays with the list. Below the breakpoint `l` of EUI, the flyout covers the list.
+The focus goes to the title when the flyout opens. Escape closes the flyout when the focus is in
+the flyout or on no element. Escape in the list, for example in a filter popover, stays with the
+list. Below the breakpoint `l` of EUI, the flyout covers the list, and EUI closes it on each Escape.
+`DetailFlyout` calls `onClose` once for one Escape.
 
 ## Use GroupedTrendTable
 

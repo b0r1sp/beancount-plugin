@@ -146,7 +146,8 @@ export function toEuiColumn<T extends object>(
     case 'text':
     default:
       if (link) {
-        // A link, not a button: the row has no other control with the same name (PT-8).
+        // EuiLink without href renders a button with link style. The keyboard reaches it, and
+        // Enter opens the details (PT-8, PG-12).
         return {
           ...base,
           render: (value: unknown, item: T) => (

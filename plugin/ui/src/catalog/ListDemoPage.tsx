@@ -1,6 +1,7 @@
 // Catalog pages "Buchungen", "Details" and "Regeln": ListPage (PT-10) with demo data. A row of
 // "Buchungen" opens its details in DetailFlyout (PT-8); the hash keeps the open row:
-// "#buchungen/b-60". "#details" opens the newest transaction.
+// "#buchungen/b-60", and its tab: "#buchungen/b-60/verlauf". "#details" opens the newest
+// transaction.
 // EUI pages (read December 2026, CR-15, IM-1): components/templates/page-template/,
 // components/forms/selection/button-group/ (EuiButtonGroup with legend and idSelected).
 // Under the list, the catalog has a control for the state of the demo data: with data, without
@@ -16,6 +17,7 @@ import { buchungenConfig, demoBuchungen, type Buchung } from '../demo/buchungen'
 import { regelnConfig, demoRegeln, type Regel } from '../demo/regeln';
 import type { DemoStore } from '../demo/store';
 import { BuchungDetails } from './BuchungDetails';
+import { DETAIL_OVERVIEW_TAB_ID } from '../detail/DetailFlyout';
 
 export type DemoState = 'data' | 'empty' | 'loading';
 
@@ -73,21 +75,24 @@ function DemoListPage<T extends object>({
   );
 }
 
-/** Write the open row into the hash, so that a reload shows the same details. No new history entry. */
-function replaceHash(hash: string) {
-  window.history.replaceState(null, '', hash);
-}
-
 export const BUCHUNGEN_HASH = '#buchungen';
 export const DETAILS_HASH = '#details';
+
+/** "b-60/verlauf" → the open row "b-60" and the tab "verlauf" (PG-3). */
+function parseSubPath(subPath?: string): { id?: string; tab?: string } {
+  const [id, tab] = (subPath ?? '').split('/');
+  return { id: id || undefined, tab: tab || undefined };
+}
 
 export function BuchungenPage({ subPath, pageHash = BUCHUNGEN_HASH }: { subPath?: string; pageHash?: string }) {
   const { items, store, state, changeState } = useDemoList<Buchung>(demoBuchungen);
   const regeln = useMemo(demoRegeln, []);
-  // "#details" without a row opens the newest transaction.
-  const [openId, setOpenId] = useState<string | undefined>(() =>
-    subPath ?? (pageHash === DETAILS_HASH ? newestId(items) : undefined),
-  );
+  // The hash holds the open row and its tab, so that a reload shows the same details (PG-3).
+  // Catalog follows the hash, so the browser history and the menu links also open and close it.
+  // "#details" without a row opens the newest transaction, until the user opens or closes a row.
+  const [useNewest, setUseNewest] = useState(pageHash === DETAILS_HASH && !subPath);
+  const fromHash = parseSubPath(subPath);
+  const openId = fromHash.id ?? (useNewest ? newestId(items) : undefined);
   // The demo import loads the demo data again.
   const onImport = (): ActionResult => {
     const loaded = demoBuchungen();
@@ -96,17 +101,12 @@ export function BuchungenPage({ subPath, pageHash = BUCHUNGEN_HASH }: { subPath?
   };
   const config = useMemo(() => buchungenConfig(store, onImport), [items]); // The actions read the current items.
 
-  const openItem = useCallback(
-    (item: Buchung) => {
-      setOpenId(item.id);
-      replaceHash(`${pageHash}/${item.id}`);
-    },
-    [pageHash],
-  );
-  const close = useCallback(() => {
-    setOpenId(undefined);
-    replaceHash(pageHash);
-  }, [pageHash]);
+  const setHash = (parts: Array<string | undefined>) => {
+    setUseNewest(false);
+    window.location.hash = [pageHash, ...parts.filter(Boolean)].join('/');
+  };
+  const openItem = useCallback((item: Buchung) => setHash([item.id]), [pageHash]);
+  const close = useCallback(() => setHash([]), [pageHash]);
   const open = openId && state === 'data' ? items.find((item) => item.id === openId) : undefined;
 
   return (
@@ -123,6 +123,9 @@ export function BuchungenPage({ subPath, pageHash = BUCHUNGEN_HASH }: { subPath?
             buchung={open}
             buchungen={items}
             regeln={regeln}
+            status={config.status!.values[open.status]}
+            selectedTabId={fromHash.tab}
+            onTabChange={(tab) => setHash([open.id, tab === DETAIL_OVERVIEW_TAB_ID ? undefined : tab])}
             onClose={close}
             onResult={onResult}
             returnFocusTo={() => findItemLink(open.id)}

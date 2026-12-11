@@ -2,14 +2,15 @@
 // EUI pages (read December 2026, CR-15, IM-1): see DetailFlyout.tsx;
 // components/tabular-content/tables/basic-table/ (the related transactions),
 // components/display/description-list/ (the tab "Verlauf"), components/navigation/link/.
-// Rules: CR-2 ("Buchung bearbeiten", "Regel anzeigen"), CR-6, F-1, F-8 and F-13 (all values
+// Rules: CR-2 ("Buchung bearbeiten", "Regeln anzeigen"), glossary ("Kategorie" for the target
+// group "Private", the same word as in the list), CR-6, F-1, F-8 and F-13 (all values
 // through format.ts), F-12 (short name of the account), PG-4 and PG-7 (amounts right-aligned with
 // tabular numerals), PG-9 (the newest first). No real book data (AGENTS.md).
 // Editing a transaction is out of scope (ticket #45): "Buchung bearbeiten" shows a toast only.
 import { EuiBasicTable, EuiDescriptionList, EuiText, type EuiBasicTableColumn } from '@elastic/eui';
 import { DetailFlyout, type DetailFlyoutProps, type ReasonPart } from '../detail/DetailFlyout';
 import { formatAmount, formatCount, formatDate } from '../format';
-import type { ActionResult } from '../list/types';
+import type { ActionResult, StatusValue } from '../list/types';
 import type { Buchung } from '../demo/buchungen';
 import type { Regel } from '../demo/regeln';
 
@@ -17,12 +18,6 @@ import type { Regel } from '../demo/regeln';
 const RELATED_LIMIT = 5;
 
 const tabularNums = { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } as const;
-
-const STATUS = {
-  neu: { label: 'Neu', severity: 'neutral' },
-  offen: { label: 'Offen', severity: 'warning' },
-  gebucht: { label: 'Gebucht', severity: 'good' },
-} as const;
 
 /** The demo rule that set the account: its text is in the payee. */
 export function ruleOf(buchung: Buchung, regeln: Regel[]): Regel | undefined {
@@ -37,7 +32,7 @@ function RelatedTable({ items }: { items: Buchung[] }) {
       width: '7em',
       render: (value: string) => <span style={tabularNums}>{formatDate(value)}</span>,
     },
-    { field: 'category', name: 'Konto' },
+    { field: 'category', name: 'Kategorie' },
     {
       field: 'amount',
       name: 'Betrag',
@@ -54,12 +49,26 @@ export interface BuchungDetailsProps {
   /** All transactions, for the related transactions of the same payee. */
   buchungen: Buchung[];
   regeln: Regel[];
+  /** The status of the transaction, from the list configuration "Buchungen". */
+  status: StatusValue;
+  selectedTabId?: DetailFlyoutProps['selectedTabId'];
+  onTabChange?: DetailFlyoutProps['onTabChange'];
   onClose: DetailFlyoutProps['onClose'];
   onResult: (result: ActionResult | void) => void;
   returnFocusTo: DetailFlyoutProps['returnFocusTo'];
 }
 
-export function BuchungDetails({ buchung, buchungen, regeln, onClose, onResult, returnFocusTo }: BuchungDetailsProps) {
+export function BuchungDetails({
+  buchung,
+  buchungen,
+  regeln,
+  status,
+  selectedTabId,
+  onTabChange,
+  onClose,
+  onResult,
+  returnFocusTo,
+}: BuchungDetailsProps) {
   const regel = ruleOf(buchung, regeln);
   const related = buchungen
     .filter((other) => other.payee === buchung.payee && other.id !== buchung.id)
@@ -68,7 +77,7 @@ export function BuchungDetails({ buchung, buchungen, regeln, onClose, onResult, 
 
   const reason: ReasonPart[] = regel
     ? [
-        'Konto ',
+        'Kategorie ',
         { value: buchung.category },
         ' gesetzt durch Regel ',
         { value: regel.pattern },
@@ -78,7 +87,7 @@ export function BuchungDetails({ buchung, buchungen, regeln, onClose, onResult, 
         { value: regel.pattern },
         '.',
       ]
-    : ['Konto ', { value: buchung.category }, ' von Hand gesetzt. Keine Regel passt zum Empfänger.'];
+    : ['Kategorie ', { value: buchung.category }, ' von Hand gesetzt. Keine Regel passt zum Empfänger.'];
 
   const relatedTitle =
     related.length === 1
@@ -90,12 +99,14 @@ export function BuchungDetails({ buchung, buchungen, regeln, onClose, onResult, 
       itemId={buchung.id}
       title={buchung.payee}
       subtitle={formatDate(buchung.date)}
-      headerActions={regel ? [{ label: 'Regel anzeigen', href: '#regeln' }] : []}
+      headerActions={[{ label: 'Regeln anzeigen', href: '#regeln' }]}
+      selectedTabId={selectedTabId}
+      onTabChange={onTabChange}
       overview={{
-        status: STATUS[buchung.status],
+        status,
         keyFacts: [
           { title: 'Betrag', description: <span style={tabularNums}>{formatAmount(buchung.amount)}</span> },
-          { title: 'Konto', description: buchung.category },
+          { title: 'Kategorie', description: buchung.category },
           { title: 'Regel', description: regel ? regel.pattern : 'Keine' },
         ],
         reason: { title: 'Grund', parts: reason },
@@ -104,7 +115,7 @@ export function BuchungDetails({ buchung, buchungen, regeln, onClose, onResult, 
           items: [
             { title: 'Datum', description: formatDate(buchung.date) },
             { title: 'Empfänger', description: buchung.payee },
-            { title: 'Konto', description: buchung.category },
+            { title: 'Kategorie', description: buchung.category },
             { title: 'Betrag', description: <span style={tabularNums}>{formatAmount(buchung.amount)}</span> },
             { title: 'Notiz', description: buchung.memo || 'Keine' },
             { title: 'Schlagwörter', description: buchung.tags.length > 0 ? buchung.tags.join(', ') : 'Keine' },
@@ -133,7 +144,7 @@ export function BuchungDetails({ buchung, buchungen, regeln, onClose, onResult, 
                     content: (
                       <EuiText size="s">
                         <p>
-                          {`Die Regel setzt das Konto ${regel.category}, wenn der Empfänger „${regel.pattern}“ enthält. Sie hat ${formatCount(
+                          {`Die Regel setzt die Kategorie ${regel.category}, wenn der Empfänger „${regel.pattern}“ enthält. Sie hat ${formatCount(
                             regel.matches,
                           )} ${regel.matches === 1 ? 'Buchung' : 'Buchungen'} kategorisiert.`}
                         </p>
@@ -158,7 +169,7 @@ export function BuchungDetails({ buchung, buchungen, regeln, onClose, onResult, 
                 { title: formatDate(buchung.date), description: 'Aus dem Kontoauszug importiert' },
                 {
                   title: formatDate(buchung.date),
-                  description: regel ? `Konto ${buchung.category} durch Regel ${regel.pattern} gesetzt` : `Konto ${buchung.category} von Hand gesetzt`,
+                  description: regel ? `Kategorie ${buchung.category} durch Regel ${regel.pattern} gesetzt` : `Kategorie ${buchung.category} von Hand gesetzt`,
                 },
                 ...(buchung.status === 'gebucht'
                   ? [{ title: formatDate(buchung.date), description: 'Als gebucht markiert' }]

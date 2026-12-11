@@ -119,6 +119,27 @@ describe('DetailFlyout (PT-8)', () => {
     expect(screen.queryByRole('region', { name: 'Grund' })).not.toBeInTheDocument();
   });
 
+  it('links each tab to its panel and calls onTabChange when the page keeps the tab (PG-3)', () => {
+    const onTabChange = vi.fn();
+    renderWithEui(<DetailFlyout {...props({ selectedTabId: 'verlauf', onTabChange })} />);
+    const selected = screen.getByRole('tab', { name: 'Verlauf' });
+    expect(selected).toHaveAttribute('aria-selected', 'true');
+    const panel = screen.getByRole('tabpanel');
+    expect(selected).toHaveAttribute('aria-controls', panel.id);
+    expect(panel).toHaveAttribute('aria-labelledby', selected.id);
+    expect(panel).toHaveTextContent('Inhalt des Verlaufs');
+    fireEvent.click(screen.getByRole('tab', { name: 'Übersicht' }));
+    expect(onTabChange).toHaveBeenCalledWith('uebersicht');
+  });
+
+  it('calls onClose once for one Escape', () => {
+    const onClose = vi.fn();
+    renderWithEui(<DetailFlyout {...props({ onClose })} />);
+    fireEvent.keyDown(screen.getByRole('heading', { name: 'Supermarkt Nord' }), { key: 'Escape' });
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('shows 6 tabs at maximum (BU-6, PG-3)', () => {
     renderWithEui(<DetailFlyout {...props({ tabs: tabs(5) })} />);
     expect(screen.getAllByRole('tab')).toHaveLength(6);

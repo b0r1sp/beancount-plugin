@@ -139,9 +139,9 @@ pattern. They are examples, not a model to copy.
   `#buchungen` and `#details` on the catalog page.
 - **Reason sentence:** plain text with value tokens. A value token is a hollow badge; a screen
   reader reads it as plain text. The sentence has no rule yet (spec #41, Q10).
-- **Keyboard and focus:** the value of one column of the row is a link. Enter on the link and a
-  click on the row open the flyout. The focus goes to the title of the flyout. Escape and the close
-  button "Details schließen" close it, and the focus goes back to the link of the row (PG-12).
+- **Keyboard and focus:** a link in the row, Escape and the close button "Details schließen". The
+  focus goes back to the link of the row (PG-12). Details:
+  [`plugin/ui/README.md`](../../plugin/ui/README.md#use-detailflyout).
 - **Rules:** `pages` (PG-3, PG-11, S-9), `status` (HS-0 to HS-5), `flows` (FL-1, ST-6),
   `help` (H-11).
 - **Typical decisions:** Which key facts? Which tabs? Does the primary action change the book
