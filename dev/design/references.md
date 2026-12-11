@@ -141,6 +141,36 @@ The run folder is not on `main`.
   `EuiPageTemplate` with `.Sidebar`, `.Header` and `.Section`, not plain `EuiPage`.
   `EuiSideNav` takes `items`, a `heading` and `mobileTitle`. On small screens it becomes an
   accordion. Do not mix linked and not linked root items.
+- **REF-E9 Search bar with a query syntax** (`eui.elastic.co/docs/components/forms/search-and-filter/search-bar/`,
+  read 2026-12-11). `EuiSearchBar` parses `field:value`, `-field:value`, `is:flag`, `(a OR b)`,
+  `>`, `>=`, `<`, `<=` and quoted dates. With `showErrorTooltip={false}`, the app shows the parse
+  error itself and connects it with `aria-describedby`. The page sends a generic search to
+  `EuiFieldSearch`. EUI 124 has no code editor: `components/editors-and-syntax/` lists only the
+  Markdown editor.
+- **REF-E10 Query DSL** (`elastic.co/docs/explore-analyze/query-filter/languages/querydsl`, read
+  2026-12-11). Leaf and compound clauses; query context and filter context. Kibana Discover can
+  show a filter as Query DSL ("Edit as Query DSL").
+- **REF-E11 Tool editor for a query with parameters** (Kibana Agent Builder, tool type ES|QL;
+  screenshot from the developer, 2026-12-11, not in the repository). An editor with line numbers
+  and highlighting; a status bar with the count of lines, the row limit and the count of errors;
+  a table of parameters with name, description, type and "optional"; "Infer parameters"; the
+  footer "Cancel", "Save & test", "Save". The saved query is a tool that the agent calls.
+
+## Beancount query tools
+
+Source: the pages and the code below, read 2026-12-11. Probes with `beanquery` 0.2.0.
+
+- **REF-F1 Query page of Fava** (`github.com/beancount/fava`, `frontend/src/reports/query/`, MIT).
+  A CodeMirror editor with a BQL mode. The query runs with a button or Ctrl+Enter. A history of
+  queries: a click runs an item again, each item can be deleted. The query is in the URL
+  parameter `query_string`. The result is a sortable table; account names link to the account
+  page. Download as CSV, XLSX and ODS.
+- **REF-F2 BQL and beanquery** (`beancount.github.io/docs/beancount_query_language/`,
+  `github.com/beancount/beanquery`, GPL-2.0). Statements `SELECT`, `BALANCES`, `JOURNAL`, `PRINT`,
+  `EXPLAIN`. `FROM` filters transactions, `WHERE` filters postings. The documentation names no
+  parameters, but beanquery 0.2.0 has the DB-API `paramstyle` `pyformat` (`%s`, `%(name)s`).
+  `ParseError.parseinfo` gives the line and the position of a syntax error. `cursor.description`
+  gives the type of each column. The directive `query` stores a named query in the book.
 
 ## Enforcement of design rules: diagram-design
 
