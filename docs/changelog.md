@@ -14,14 +14,23 @@ The changes of the plugin that you can see, for each release. The newest release
   [Undo a change](guides/undo-a-change.md).
 - The [Reference](README.md#reference): one page for each command, one entry for each
   MCP tool and each environment variable.
+- The guide [Use the plugin from your phone](guides/use-the-plugin-from-your-phone.md): give a
+  task to the Claude desktop app from the Claude app on your phone (not tested).
+- A starter chart of accounts for a small business: an Einnahmen-Ausgaben-Rechnung with the
+  Kleinunternehmerregelung. See the parameter `target_group` of
+  [`starter_chart`](reference/mcp-tools.md#starter_chart).
+- A Testbuch for a small business: a book with example data in its own directory, with dates up
+  to the last full month. See [`create_demo_book`](reference/mcp-tools.md#create_demo_book).
 
 ### Changed
 
 - The documentation for end users moved to `docs/`. The [index](README.md) links to each page.
-  The README of the repository is now a short landing page.
-- Each mode has its own quick start: the
-  [Claude desktop app](quick-start/claude-desktop.md) and
-  [Claude Code](quick-start/claude-code.md).
+- The [README of the repository](https://github.com/b0r1sp/beancount-plugin#readme) is a landing
+  page with a section for users and a section for developers.
+- The [quick start](quick-start/claude-desktop.md) covers only the Claude desktop app: Cowork, the
+  new Claude experience and the **Code** tab. The install for Claude Code in a terminal moved to
+  the developer docs:
+  [Install for development](https://github.com/b0r1sp/beancount-plugin/blob/main/dev/README.md#install-for-development).
 
 ## 0.3.0 - 2026-12-06
 

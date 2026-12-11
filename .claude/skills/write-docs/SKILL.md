@@ -1,6 +1,6 @@
 ---
 name: write-docs
-description: Documentation workflow of this repository - find the reader, find the home of each fact, write with the branch file for end users or developers, review. Use when you write, change, move or review documentation, in German or English, for example the README, a page in docs/ or dev/, the changelog, a command page, a guide, a reference entry, a quick start, an ADR, a skill, CLAUDE.md or a diagram, "schreibe die Doku …", "aktualisiere das README …", "dokumentiere …", "update the docs", and in step 8 and the docs axis of step 9 of the skill develop.
+description: Documentation workflow of this repository - find the reader, find the home of each fact, write with the branch file for end users or developers, review. Use when you write, change, move or review documentation, in German or English, for example the README, a page in docs/ or dev/, the changelog, a command page, a guide, a reference entry, a quick start, an ADR, a skill, AGENTS.md, CLAUDE.md or a diagram, "schreibe die Doku …", "aktualisiere das README …", "dokumentiere …", "update the docs", and in step 8 and the docs axis of step 9 of the skill develop.
 ---
 
 # Write docs
@@ -23,8 +23,8 @@ automated review (step 9, [`afk.md`](../develop/afk.md#automated-review)) uses
 | Reader | The person or agent that reads a text. The reader sets the branch file and the language. |
 | Home | The one place where a fact lives. Each other place links to it, with at most one line of summary. |
 | Branch file | [`end-user.md`](end-user.md) or [`developer.md`](developer.md). It has the rules for one kind of reader. |
-| Mode | A way to use the plugin: the Claude desktop app, or Claude Code in a terminal. |
-| Quick start | The shortest path from install to a first result, for one mode. |
+| Mode | A way to use the plugin. The end-user docs have one mode: the Claude desktop app (Cowork, the new Claude experience, the **Code** tab), also from the phone through Dispatch. |
+| Quick start | The shortest path from install to a first result, for the mode. |
 | Learn | The concepts of the plugin, in learning order. Each concept has its home in a heading of Learn. |
 | Guide | One task of the end user, with steps. |
 | Reference | One entry for each command, MCP tool and environment variable. |
@@ -41,11 +41,13 @@ Find the reader of each text in this table. The language and the style for each 
 | Text | Reader | Branch file |
 | --- | --- | --- |
 | `README.md`, `plugin/README.md`, `docs/` | End user | [`end-user.md`](end-user.md) |
+| `.github/ISSUE_TEMPLATE/` (issue forms) | End user | [`end-user.md`](end-user.md) |
 | `description` in the front matter of a file in `plugin/commands/` | End user (UI text, class K1) | [`end-user.md`](end-user.md#command-description), and the [language standard](../../../dev/language-standard.md#audiences) |
 | Messages of the MCP tools, chat answers after a command | End user (UI text, class K1) | Not this skill: [`dev/language-standard.md`](../../../dev/language-standard.md) |
 | Body of a file in `plugin/commands/`, `plugin/skills/*/SKILL.md`, docstrings of the MCP tools | Agent of the end user | [`developer.md`](developer.md), section "Text for agents" |
 | `dev/`, `dev/README.md`, ADRs, diagrams, research | Developer | [`developer.md`](developer.md) |
-| `.claude/skills/`, `CLAUDE.md` | Agent of the developer | [`developer.md`](developer.md), section "Text for agents" |
+| `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `THIRD_PARTY_LICENSES.md` | Developer | [`developer.md`](developer.md) |
+| `.claude/skills/`, `AGENTS.md`, `CLAUDE.md` | Agent of the developer | [`developer.md`](developer.md), section "Text for agents" |
 | Issues, PRs, commit messages | Developer | [`dev/language-standard.md`](../../../dev/language-standard.md#developer-text) |
 
 A text with two readers has two parts. Example: a command file has a `description` for the end
@@ -102,7 +104,7 @@ allows you to omit it.
 - Follow the [developer text](../../../dev/language-standard.md#developer-text) rules 1 to 9 for all
   text of this skill.
 - `docs/` holds only documentation for end users. `dev/` holds documentation for developers.
-  This rule comes from `CLAUDE.md`.
+  This rule comes from `AGENTS.md`.
 - Real book data stays local. Use the demo data and the anonymized fixtures in examples and
   screenshots.
 - Do not copy a fact. Link to its home.

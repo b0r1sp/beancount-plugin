@@ -13,7 +13,9 @@ in the draft PR. Read this file at the start of each AFK session.
    If one is open, stop: comment on the ticket which blocker is open and end the session.
 4. Work on the branch that the session gives you. If the session gives no branch, create
    `ticket/<n>-<slug>` from `origin/main`.
-5. Load the modules of the standards that the ticket names. Read `CLAUDE.md`.
+5. Load the modules of the standards that the ticket names. Read `AGENTS.md`.
+6. Read each EUI page that the ticket names under "EUI pages" (CR-15, IM-1). Read the page of
+   each other EUI component before you use it.
 
 ## Open questions
 
@@ -28,7 +30,7 @@ You cannot ask. When the ticket, the spec and the repository do not answer a que
 Stop only in these three cases:
 
 - The only solution breaks a "must" or "do not" rule of the design standard, the language
-  standard or `CLAUDE.md`.
+  standard or `AGENTS.md`.
 - The change needs real book data, or it can change or delete data in a book of a user without
   a preview and a confirmation (FL-1, FL-6).
 - A security question is open: credentials, network access, code from an unknown source.
@@ -44,8 +46,9 @@ To stop:
 
 ## Loop of the checks (step 7)
 
-1. Run `tools/check.sh`. It runs the tests, `tools/check_ui_standard.py`, the build of the report
-   UI and the build of the docs site. Add `--look <url>` for a change of a page in the report UI.
+1. Run `tools/check.sh`. It runs the steps in its header: tests, `tools/check_ui_standard.py`,
+   the builds of the report UI and of `plugin/ui`, the tests of `plugin/ui` and the build of the
+   docs site. Add `--look <url>` for a change of a page in the report UI or in `plugin/ui`.
 2. Read the first failure. Repair its cause, not the test. Run `tools/check.sh` again.
 3. Do not skip, delete or weaken a test to get a pass. Do not add an entry to
    `tools/ui_standard_baseline.txt`.
@@ -54,7 +57,7 @@ To stop:
 
 Then run the path of the end user once: call the changed MCP tool or command with the demo data or
 a fixture, or open the changed page. Write what you did and what you saw into the PR, section
-"Checked path". Before each commit, run `git status --short --ignored` (`CLAUDE.md`).
+"Checked path". Before each commit, run `git status --short --ignored` (`AGENTS.md`).
 
 ## Automated review
 
@@ -63,12 +66,13 @@ Send a sub-agent with a fresh context (step 9). Give it these inputs:
 - the ticket and the spec (number and text),
 - the diff: `git diff origin/main...HEAD`,
 - the paths of `dev/design-standard.md`, `dev/language-standard.md`, the modules of the ticket,
-  `CLAUDE.md` and `.claude/skills/write-docs/review.md`,
+  `AGENTS.md` and `.claude/skills/write-docs/review.md`,
 - this instruction:
 
 > Review this diff on three axes. Spec: does the diff do each acceptance criterion of the ticket,
 > and nothing that "Out of scope" excludes? Standards: does the diff break a rule of the design
-> standard, the language standard or CLAUDE.md? Docs: go through each item of
+> standard, the language standard or AGENTS.md? Does the code use each EUI component as its page
+> on eui.elastic.co/docs shows (CR-15)? Docs: go through each item of
 > .claude/skills/write-docs/review.md for each changed document and for each document that the
 > change makes wrong. For each finding, give the file and
 > line, the axis, the rule identifier if there is one, what is wrong and the repair. Report only

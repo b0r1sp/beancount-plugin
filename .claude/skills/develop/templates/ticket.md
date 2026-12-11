@@ -23,11 +23,12 @@ ticket. Name the layers that it goes through: MCP tool, logic, report, text, tes
 
 - Load: `dev/design-standard.md` <modules>, `dev/language-standard.md` <modules>.
 - Rules that apply: <rule identifiers from plan.md, or "none">.
+- EUI pages: <paths under `eui.elastic.co/docs/` from plan.md, section "EUI pages", or "none"> (CR-15).
 
 ## Docs
 
 - End-user docs: <`README.md`, section … | `docs/…` | `plugin/README.md` | "none": reason>
-- Developer docs: <`dev/…` | `.claude/skills/…` | `CLAUDE.md` | "none": reason>
+- Developer docs: <`dev/…` | `.claude/skills/…` | `AGENTS.md` | `CLAUDE.md` | "none": reason>
 
 ## Blocked by
 

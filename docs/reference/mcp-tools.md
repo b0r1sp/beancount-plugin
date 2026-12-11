@@ -1,6 +1,6 @@
 # MCP tools
 
-The MCP server of the plugin has 23 tools. Claude calls them for you. You select a command or
+The MCP server of the plugin has 24 tools. Claude calls them for you. You select a command or
 ask in your own words. You do not call a tool yourself.
 
 Each tool that changes the book first checks the result with `bean-check`. If the check fails,
@@ -14,6 +14,7 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | Book | [`book_location`](#book_location) | No |
 | Book | [`set_book_location`](#set_book_location) | No. It changes `~/.beancount/config.json`. |
 | Book | [`create_book`](#create_book) | Yes: it creates the book |
+| Book | [`create_demo_book`](#create_demo_book) | No. It creates a Testbuch in its own directory and changes `~/.beancount/config.json`. |
 | Book | [`book_status`](#book_status) | No |
 | Book | [`starter_chart`](#starter_chart) | No |
 | Write | [`add_transactions`](#add_transactions) | Yes |
@@ -35,9 +36,9 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | History | [`history`](#history) | No |
 | History | [`revert`](#revert) | Yes |
 
-Each tool except `book_location`, `set_book_location`, `create_book`, `book_status` and
-`starter_chart` needs a book. Without a book, the tool stops with the message "No book at
-<directory>. Create one with `create_book` (or the /beancount:init command)."
+Each tool except `book_location`, `set_book_location`, `create_book`, `create_demo_book`,
+`book_status` and `starter_chart` needs a book. Without a book, the tool stops with the message
+"No book at <directory>. Create one with `create_book` (or the /beancount:init command)."
 
 ### Prompt and resource
 
@@ -93,6 +94,38 @@ Returns the name, the currency, the directory and the commit. Errors:
 
 Concept: [Location of your data](../learn.md#location-of-your-data)
 
+## `create_demo_book`
+
+Creates a Testbuch: a book with realistic example data of a target group, in its own directory.
+It saves the directory as the location, as [`set_book_location`](#set_book_location) does. Your
+own book does not change.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `target_group` | The target group of the Testbuch. Today only `small-business` (Kleinunternehmen) has one. | Required |
+| `path` | The full path of a new or empty directory. It must not be inside your book, and your book must not be inside it. | `~/.beancount/demo-<target_group>` |
+
+The tool moves all dates by whole months. The last transaction is then in the last full month
+before today. A day that the month does not have becomes the last day of the month: 31 January
+becomes 28 February. The tool makes one commit.
+
+Returns the directory, the commit, the number of transactions and the first and the last month.
+Errors:
+
+- The target group has no Testbuch. The message names the target groups that have one.
+- git is not found.
+- A book already exists in the directory. The message names the command
+  [`/beancount:location`](commands/location.md) to open it.
+- The directory is inside your book, or your book is inside the directory.
+- You cannot write to the directory.
+- The directory is not empty.
+- The path is not a full path, or the path is a file.
+
+If [`BEANCOUNT_BOOK`](environment.md#beancount_book) is set, the result warns that the variable
+overrides the location.
+
+Concept: [Location of your data](../learn.md#location-of-your-data)
+
 ## `book_status`
 
 Summarises the book: name, currency, directory, number of accounts, net worth, net income of the
@@ -106,16 +139,20 @@ Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-doe
 
 ## `starter_chart`
 
-Returns a starter chart of accounts for a household, as `open` entries. It writes nothing.
-Accounts that are already open in the book are left out.
+Returns a starter chart of accounts as `open` entries. It writes nothing. Accounts that are
+already open in the book are left out.
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
-| `language` | `de-AT` (German names, Austrian terms) or `en`. | `de-AT` |
+| `target_group` | `small-business`: a chart for an Einnahmen-Ausgaben-Rechnung with the Kleinunternehmerregelung, with German names. It has no Vorsteuer account, only an account for the reverse charge. `private`: the household chart `de-AT`. When you set it, `language` has no effect. | Empty: the household chart of `language` |
+| `language` | The household chart without a target group: `de-AT` (German names, Austrian terms) or `en`. | `de-AT` |
 | `currency` | The currency of the book. Bank, card and loan accounts use only this currency. Category accounts accept each currency. | `EUR` |
 
-Error: an unknown language. Claude shows the chart, you remove what you do not want, and
-[`open_accounts`](#open_accounts) opens the rest.
+Errors: an unknown language, an unknown target group, or a target group without a chart. The target group
+`project-manager` has no chart yet. The message names the target groups that have a chart.
+
+Claude shows the chart, you remove what you do not want, and [`open_accounts`](#open_accounts)
+opens the rest.
 
 Concept: [Double-entry bookkeeping](../learn.md#double-entry-bookkeeping)
 

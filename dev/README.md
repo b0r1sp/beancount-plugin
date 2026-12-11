@@ -23,7 +23,7 @@ The source of the diagram is [`workflow.html`](workflow.html).
 | Skill [`write-docs`](../.claude/skills/write-docs/SKILL.md) | Each change of documentation, for end users and for developers. |
 | [`design-standard.md`](design-standard.md) | Design rules. |
 | [`language-standard.md`](language-standard.md) | Rules for all text, with the language for each audience. |
-| [`CLAUDE.md`](../CLAUDE.md) | Working rules for agents in this repository. |
+| [`AGENTS.md`](../AGENTS.md) | Working rules for each agent in this repository. [`CLAUDE.md`](../CLAUDE.md) imports it for Claude. |
 
 To call a skill, type its slash command in the chat: `/develop`, `/feature-design` or
 `/write-docs`. Write the request after the command. The steps of each phase are in
@@ -37,8 +37,67 @@ To call a skill, type its slash command in the chat: `/develop`, `/feature-desig
 | Work in the review comments (phase C) | `/develop Arbeite die Review-Kommentare von PR #<n> ein` |
 | Write, change or review docs | `/write-docs <request>`, for example `/write-docs prüfe docs/learn.md` |
 
-Claude also starts each skill without the slash command when the request matches the
-`description` of the skill. Usually, `feature-design` starts from step 2 of `develop`.
+An agent with skill support also starts each skill without the slash command when the request
+matches the `description` of the skill. Usually, `feature-design` starts from step 2 of `develop`.
+
+## Install for development
+
+You want to run the plugin from your clone in Claude Code, to test a change before a release. The
+install for end users is in the
+[quick start for the desktop app](../docs/quick-start/claude-desktop.md).
+
+Before you start:
+
+- [Claude Code](https://docs.claude.com/en/docs/claude-code) in a terminal or an IDE.
+- uv and git. See [Before you start](../docs/quick-start/claude-desktop.md#before-you-start) in
+  the quick start.
+- A clone of this repository.
+
+Steps:
+
+Type each command separately in Claude Code. Do not paste the commands together. Claude Code reads
+a paste of many lines as one slash command, and the install fails.
+
+1. Start Claude Code in the parent directory of the clone.
+2. Add the clone as a marketplace:
+
+   ```text
+   /plugin marketplace add ./beancount-plugin
+   ```
+
+3. Install the plugin:
+
+   ```text
+   /plugin install beancount@beancount
+   ```
+
+4. Load the plugin into the session:
+
+   ```text
+   /reload-plugins
+   ```
+
+   The first start takes approximately 30 seconds. Claude Code asks you to approve the MCP
+   server. Approve it. If the tools are not available after this, type `/reload-plugins` again.
+
+5. Create a test book:
+
+   ```text
+   /beancount:init Test EUR
+   ```
+
+   Give a directory that is not the directory of your real book, for example `/tmp/testbook`.
+
+To install the published version instead of the clone, use the full HTTPS URL in step 2:
+`/plugin marketplace add https://github.com/b0r1sp/beancount-plugin.git`. Do not use the short
+form `b0r1sp/beancount-plugin`. The short form can use SSH, and SSH needs a key.
+
+If the server does not start:
+
+1. Type `/mcp`. Claude Code shows the error from the server.
+2. Make sure that uv is on the `PATH`. If you installed uv after you started Claude Code,
+   restart Claude Code.
+3. Make sure that the computer has a network connection for the first start.
 
 ## Start the server
 
@@ -64,8 +123,8 @@ Use this command in the root directory of the repository:
 uv run --project plugin --group test pytest tests
 ```
 
-To run all checks (tests, UI standards checker, build of the report UI, build of the docs site),
-use:
+To run all checks (tests, UI standards checker, builds of the report UI and of `plugin/ui`,
+tests of `plugin/ui`, build of the docs site), use:
 
 ```bash
 tools/check.sh
@@ -90,11 +149,26 @@ Coverage, both ways:
 
 Links:
 
-- Each relative link and each anchor in `README.md`, `THIRD_PARTY_LICENSES.md`, `docs/**/*.md` and
-  `dev/README.md` resolves.
+- Each relative link and each anchor in `README.md`, `THIRD_PARTY_LICENSES.md`, `CONTRIBUTING.md`,
+  `SECURITY.md`, `CODE_OF_CONDUCT.md`, `docs/**/*.md` and `dev/README.md` resolves.
 - No relative link in `docs/` leaves `docs/`. The docs site publishes only `docs/`. The rule is in
   [`end-user.md`](../.claude/skills/write-docs/end-user.md#rules-for-end-user-text).
 - The check ignores links in code blocks and code spans. These links are examples.
+
+Community files:
+
+- `CONTRIBUTING.md`, `SECURITY.md` and `CODE_OF_CONDUCT.md` contain no e-mail address.
+
+`tests/test_issue_forms.py` checks the issue forms in `.github/ISSUE_TEMPLATE/`:
+
+- Each file is valid YAML.
+- `bug.yml` sets only the label `bug`. `feature.yml` sets only the label `enhancement`. No form
+  sets `spec`, `ticket` or `ready-for-agent`.
+- The first element of each form is the notice that the repository is public.
+- `config.yml` turns off blank issues and links to the private security report.
+
+The test needs PyYAML from the dependency group `docs`. `tools/check.sh` runs it in the step
+"Docs site".
 
 `tests/test_design_docs.py` checks the relative links of the workflow files, without anchors.
 
@@ -134,6 +208,42 @@ Checks:
 Deployment: on each push to `main`, `.github/workflows/pages.yml` deploys the site to GitHub
 Pages. The Pages source of the repository must be "GitHub Actions" (Settings, Pages).
 
+## Testbücher
+
+A Testbuch is a book with test data for one target group (spec #48). The Testbücher are package
+data of the MCP server, one directory for each target group in
+`plugin/mcp/beancount_mcp/demo/<target group>/`. Each directory has the file layout of a new book
+(`main.beancount`, `accounts.beancount`, `transactions.beancount`, `prices.beancount`,
+`rules.beancount`).
+
+| Target group | Directory | Source |
+| --- | --- | --- |
+| Kleinunternehmen | `small-business` | `tools/generate_demo_book.py`, fixed seed |
+
+To make the Testbuch again after a change of the generator, use this command in the root
+directory of the repository:
+
+```bash
+uv run --project plugin python tools/generate_demo_book.py small-business
+```
+
+Commit the generator and the new files together. Do not edit the generated files.
+
+Rules:
+
+- The tests use the Testbücher. Do not make a second set of test books.
+- `tests/test_demo_books.py` checks each directory in `demo/`: `bean-check` passes, the period is
+  Jänner 2025 to November 2026, the account names are German, the package data of
+  `plugin/pyproject.toml` includes the files. It also checks that the output of the generator is
+  equal to the committed files.
+- A Testbuch has only fictional names. Never put real book data in a Testbuch.
+
+To read a Testbuch in Fava, use this command:
+
+```bash
+uvx fava plugin/mcp/beancount_mcp/demo/small-business/main.beancount
+```
+
 ## Test data from real exports
 
 `tools/anonymize_bank_austria.py` makes test data from real Bank Austria exports. Run it on your
@@ -147,6 +257,30 @@ The tool replaces people, IBANs, account numbers and long numbers. It multiplies
 one factor and moves all dates by one offset. Read `review.txt` before you use the result. It
 shows the names that the tool kept and the free texts of transfers. To replace more names, use
 `--names tmp/names.json`. Do not commit `review.txt` or `preview.csv`: they contain real names.
+
+`tools/anonymize_book.py` makes an anonymized copy of a Beancount book, for a Testbuch. Run it
+on your own computer, on your own book. It writes to `tmp/anonymized/`. It refuses an output
+folder in a git repository that git does not ignore.
+
+```bash
+uv run --project plugin --group test python tools/anonymize_book.py ~/path/to/book/main.beancount
+```
+
+The tool keeps only generic words in payees, narrations, account names and tags. It replaces all
+other words. It multiplies all amounts by one factor. It moves all dates into the period Jänner
+2025 to November 2026. It removes metadata, comments, links, documents, notes and `custom` directives
+(rules). The docstring of the tool has the full list. The output has the files `main.beancount`,
+`accounts.beancount`, `transactions.beancount` and `prices.beancount`. The tool checks them with
+Beancount.
+
+1. Read `tmp/anonymized/review.txt`. It lists each kept word and each replaced value.
+2. If a kept word is a name, add it to `"replace"` in `tmp/names.json`. Run the tool again with
+   `--names tmp/names.json --seed <n>`. The first line of `review.txt` gives the seed.
+3. Copy only the four `.beancount` files into `plugin/mcp/beancount_mcp/demo/<target group>/`
+   (see [Testbücher](#testbücher)). Do not commit `review.txt`: it contains real names.
+
+`tests/fixtures/book_private/` is a synthetic input for the tests of the tool only. It has fake
+names, IBANs and metadata, which a Testbuch must not have. It is not a Testbuch.
 
 ## Acceptance test
 
@@ -166,19 +300,27 @@ contains a copy of each export.
 
 ```
 .claude-plugin/marketplace.json   marketplace entry
+AGENTS.md                         working rules for each agent (Claude, Codex, Cursor)
+CLAUDE.md                         imports AGENTS.md for Claude
 THIRD_PARTY_LICENSES.md           licences of the runtime packages, fonts and adapted texts
+CONTRIBUTING.md                   how an outside developer proposes a change
+SECURITY.md                       how to report a security weakness privately
+CODE_OF_CONDUCT.md                code of conduct (Contributor Covenant 2.1)
 plugin/.claude-plugin/plugin.json plugin manifest
 plugin/.mcp.json                  starts the server with `uv run`
 plugin/pyproject.toml             Python package (beancount-mcp)
 plugin/mcp/beancount_mcp/         the MCP server
+plugin/mcp/beancount_mcp/demo/    Testbücher, one directory for each target group
 plugin/mcp/beancount_importers/   bank importers (Bank Austria), also as beangulp importers
 plugin/commands/                  slash commands
 plugin/skills/                    the beancount-accounting skill
+plugin/ui/                        reusable EUI components and their catalog page (plugin/ui/README.md)
 tests/                            tests and anonymized test data (tests/fixtures/)
-tools/                            anonymizer, acceptance test for real exports, UI standard checks,
-                                  check.sh (all checks of the CI), mkdocs_hooks.py (docs site)
+tools/                            anonymizers, Testbuch generator, acceptance test for real exports,
+                                  UI standard checks, check.sh (all checks of the CI), mkdocs_hooks.py (docs site)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
 .github/workflows/                CI: tests.yml (tools/check.sh), pages.yml (docs site)
+.github/ISSUE_TEMPLATE/           issue forms: bug.yml, feature.yml, config.yml
 dev/                              documentation for developers
 dev/README.md                     entry for developers (this file)
 dev/design-standard.md            design standard (core rules), modules in dev/design-standard/

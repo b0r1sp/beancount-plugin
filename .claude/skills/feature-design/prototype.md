@@ -36,6 +36,8 @@ and for each open question about logic. For class K1, write the texts into the p
   into a commit.
 - Each variant follows the design standard and the language standard. A prototype is not an exception. Use the components of
   section 16 (`dev/design-standard/implementation.md`).
+- Read the EUI page of each component before you use it (CR-15, IM-1). Use the props of the
+  examples on the page. The plan, section "EUI pages", names the pages.
 
 ### Logic prototype
 
@@ -48,7 +50,7 @@ and for each open question about logic. For class K1, write the texts into the p
 
 ## Check
 
-1. Run the brief check of `CLAUDE.md`: start `npm run dev`, open the changed page, read the
+1. Run the brief check of `AGENTS.md`: start `npm run dev`, open the changed page, read the
    console, select the changed feature once.
 2. Render and look:
    `node tools/ui_look.mjs "http://localhost:5173/?variant=A#ausgaben" <scratch>/a.png`.
