@@ -1,11 +1,11 @@
 // Catalog page "Ereignis": EventDetailPage with ThresholdChart (PT-9) and demo data.
 // EUI pages (CR-15, IM-1): see EventDetailPage.tsx and ThresholdChart.tsx;
 // components/navigation/buttons/button/ (the action of the empty state).
-// Rules: CR-6, F-1, F-5, F-8, F-10 (all values through format.ts), D-7 (chart title), D-36 (labels).
+// Rules: CR-6, F-1, F-5, F-8 (long date in running text), F-10 (all values through format.ts), D-7 (chart title), D-36 (labels).
 import { EuiButtonEmpty, EuiDescriptionList } from '@elastic/eui';
 import { EventDetailPage, OVERVIEW_TAB_ID } from '../event/EventDetailPage';
 import { ThresholdChart } from '../event/ThresholdChart';
-import { formatDate, formatMonth, formatWholeAmount } from '../format';
+import { formatDate, formatLongDate, formatMonth, formatWholeAmount } from '../format';
 import { DEMO_ACTUAL, DEMO_HISTORY, DEMO_OVERRUN_DATE, DEMO_PLAN, DEMO_SPENDING } from '../demo/event';
 
 export const EVENT_HASH = '#ereignis';
@@ -39,10 +39,11 @@ export function EventPage({
       ]}
       chart={
         <ThresholdChart
-          title={`Ausgaben für Lebensmittel in € pro Tag, ${month}`}
+          // D-7: each point is the sum up to its day, so the title says "Summe bis zum Tag".
+          title={`Ausgaben für Lebensmittel in €, Summe bis zum Tag, ${month}`}
           description={`Die Summe der Ausgaben für Lebensmittel steigt im ${month} auf ${formatWholeAmount(
             DEMO_ACTUAL,
-          )}. Sie liegt ab dem ${formatDate(DEMO_OVERRUN_DATE)} über dem Plan von ${formatWholeAmount(
+          )}. Sie liegt ab dem ${formatLongDate(DEMO_OVERRUN_DATE)} über dem Plan von ${formatWholeAmount(
             DEMO_PLAN,
           )}.`}
           actualLabel="Ist"
@@ -50,6 +51,7 @@ export function EventPage({
           data={DEMO_SPENDING}
           threshold={DEMO_PLAN}
           bandLabel="Über Plan"
+          bandExplanation={`Über Plan: schattierter Bereich über der Linie „Plan“ (${formatWholeAmount(DEMO_PLAN)})`}
           marker={{ date: DEMO_OVERRUN_DATE, label: markerLabel }}
         />
       }

@@ -88,6 +88,12 @@ export function formatDate(value: string | Date): string {
   return `${pad(day)}.${pad(month)}.${year}`;
 }
 
+/** Date in running text and titles: "18. November 2026" (F-8, F-9). */
+export function formatLongDate(value: string | Date): string {
+  const { year, month, day } = dateParts(value);
+  return `${day}. ${MONTHS[month - 1]} ${year}`;
+}
+
 /** Month and year: "Jänner 2026" (F-9, F-10). Accepts "2026-01" or a full date. */
 export function formatMonth(value: string | Date): string {
   const { year, month } = dateParts(value);

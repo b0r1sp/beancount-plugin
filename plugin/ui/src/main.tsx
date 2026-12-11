@@ -6,7 +6,8 @@ import { EuiContext, EuiProvider } from '@elastic/eui';
 import { EuiThemeBorealis } from '@elastic/eui-theme-borealis';
 import { Catalog } from './catalog/Catalog';
 // The layout rules of @elastic/charts (legend, tooltip, annotation markers). Without them a chart
-// stays empty. EUI already gives the other styles, so the file "theme_only" is enough.
+// stays empty. EUI already gives the other styles, so the file "theme_only" is enough. The catalog
+// page has only the light mode, so it loads only the light file.
 import '@elastic/charts/dist/theme_only_light.css';
 import { euiI18nMapping } from './i18n';
 

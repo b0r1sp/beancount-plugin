@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { EuiProvider } from '@elastic/eui';
 import { ThresholdChart } from './ThresholdChart';
 
-const TITLE = 'Ausgaben für Lebensmittel in € pro Tag, November 2026';
+const TITLE = 'Ausgaben für Lebensmittel in €, Summe bis zum Tag, November 2026';
 const DESCRIPTION = 'Die Summe der Ausgaben liegt ab dem 18.11.2026 über dem Plan von 600 €.';
 
 // jsdom has no layout. This ResizeObserver reports a size, so the chart renders its elements.
@@ -41,6 +41,7 @@ function renderChart() {
         ]}
         threshold={600}
         bandLabel="Über Plan"
+        bandExplanation="Über Plan: schattierter Bereich über der Linie „Plan“ (600 €)"
         marker={{ date: '2026-11-18', label: 'Plan überschritten am 18.11.2026' }}
       />
     </EuiProvider>,
@@ -50,7 +51,7 @@ function renderChart() {
 describe('ThresholdChart', () => {
   it('shows the title with measure, unit and period as a heading (D-5, D-7)', () => {
     renderChart();
-    expect(screen.getByRole('heading', { name: TITLE, level: 3 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: TITLE, level: 2 })).toBeInTheDocument();
   });
 
   it('gives the chart its title as accessible name and its main message as description (D-31, D-33)', () => {

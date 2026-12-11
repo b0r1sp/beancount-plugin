@@ -57,6 +57,11 @@ export interface ThresholdChartProps {
   threshold: number;
   /** The text label of the band above the threshold (D-36), for example "Über Plan". */
   bandLabel: string;
+  /**
+   * The text under the chart that explains the band without color (CR-4), for example
+   * "Über Plan: schattierter Bereich über der Linie „Plan“ (600 €)".
+   */
+  bandExplanation: string;
   /** The marker where the overrun starts: an ISO date and its text label (D-36). */
   marker?: { date: string; label: string };
   /** The height of the chart in pixels. A time series needs a horizontal format (D-27). */
@@ -74,6 +79,7 @@ export function ThresholdChart({
   data,
   threshold,
   bandLabel,
+  bandExplanation,
   marker,
   height = 280,
 }: ThresholdChartProps) {
@@ -96,7 +102,7 @@ export function ThresholdChart({
   return (
     <div>
       <EuiTitle size="xs">
-        <h3 id={titleId}>{title}</h3>
+        <h2 id={titleId}>{title}</h2>
       </EuiTitle>
       <EuiScreenReaderOnly>
         <p id={descriptionId}>{description}</p>
@@ -105,7 +111,8 @@ export function ThresholdChart({
       <div style={{ height }}>
         <Chart>
           <Settings
-            // D-2: the chart theme of the library for the light and the dark mode.
+            // D-2: the chart theme of the library for the light and the dark mode. The app loads the
+            // CSS file of the same mode (plugin/ui/README.md).
             baseTheme={colorMode === 'DARK' ? DARK_THEME : LIGHT_THEME}
             // D-36: room above the plot for the label of the marker. No other theme value changes.
             theme={{ chartMargins: { top: 28 } }}
@@ -141,7 +148,6 @@ export function ThresholdChart({
             position={Position.Bottom}
             timeAxisLayerCount={2}
             gridLine={{ visible: true }}
-            style={{ tickLine: { visible: true, size: 0.0001, padding: 4 } }}
           />
           <Axis
             id="amount"
@@ -182,9 +188,7 @@ export function ThresholdChart({
         <EuiFlexGroup gutterSize="m" responsive={false} wrap>
           <EuiFlexItem grow={false}>
             <EuiText size="xs">
-              <span>
-                {bandLabel}: schattierter Bereich über der Linie „{planLabel}“ ({formatWholeAmount(threshold)})
-              </span>
+              <span>{bandExplanation}</span>
             </EuiText>
           </EuiFlexItem>
           {marker && (

@@ -7,6 +7,7 @@ import {
   formatCount,
   formatDate,
   formatWholeAmount,
+  formatLongDate,
   dayTimestamp,
   formatMonth,
 } from './format';
@@ -101,5 +102,12 @@ describe('dayTimestamp', () => {
   });
   it('rejects a text that is not an ISO date', () => {
     expect(() => dayTimestamp('18.11.2026')).toThrow();
+  });
+});
+
+describe('formatLongDate (F-8, F-9)', () => {
+  it('writes the day without a leading zero and the Austrian month name', () => {
+    expect(formatLongDate('2026-11-18')).toBe('18. November 2026');
+    expect(formatLongDate('2026-01-07')).toBe('7. Jänner 2026');
   });
 });

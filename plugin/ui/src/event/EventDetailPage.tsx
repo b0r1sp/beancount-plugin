@@ -25,15 +25,16 @@ import {
   EuiTab,
   EuiTabs,
   EuiTitle,
+  useEuiTheme,
   type EuiBasicTableColumn,
 } from '@elastic/eui';
 
 /** The severity levels of the status (HS-0 to HS-5). */
 export type EventSeverity = 'unknown' | 'good' | 'neutral' | 'warning' | 'risk' | 'danger';
 
-// HS-0 to HS-5 → the badge colors of the EUI theme (CR-13).
+// HS-1 to HS-5 → the badge colors of the EUI theme (CR-13). HS-0 has no badge color: it uses
+// the token euiTheme.colors.severity.unknown (implementation.md).
 const BADGE_COLORS = {
-  unknown: 'default',
   good: 'success',
   neutral: 'neutral',
   warning: 'warning',
@@ -124,6 +125,7 @@ export function EventDetailPage({
   tabHref,
 }: EventDetailPageProps) {
   // BU-5 and BU-6 are limits of the pattern. A wrong configuration is a programming error.
+  const { euiTheme } = useEuiTheme();
   if (facts.length + 1 > MAX_FACTS) {
     throw new Error(
       `EventDetailPage shows ${MAX_FACTS - 1} facts and the status at maximum (BU-5), got ${facts.length} facts.`,
@@ -133,7 +135,9 @@ export function EventDetailPage({
     throw new Error(`EventDetailPage shows ${MAX_TABS} tabs at maximum (BU-6), got ${tabs.length + 1}.`);
   }
 
-  const badge = <EuiBadge color={BADGE_COLORS[status.severity]}>{status.label}</EuiBadge>;
+  const badgeColor =
+    status.severity === 'unknown' ? euiTheme.colors.severity.unknown : BADGE_COLORS[status.severity];
+  const badge = <EuiBadge color={badgeColor}>{status.label}</EuiBadge>;
   const allFacts: EventFact[] = [...facts, { title: statusTitle, description: badge }];
   const allTabs = [{ id: OVERVIEW_TAB_ID, label: overviewLabel }, ...tabs];
   const selected = allTabs.some((tab) => tab.id === selectedTabId) ? selectedTabId! : OVERVIEW_TAB_ID;
@@ -212,13 +216,13 @@ function HistoryPanel({ history }: { history: EventHistory }) {
   return (
     <EuiPanel hasBorder>
       <EuiTitle size="xs">
-        <h3>{history.title}</h3>
+        <h2>{history.title}</h2>
       </EuiTitle>
       <EuiSpacer size="s" />
       {history.items.length === 0 ? (
         <EuiEmptyPrompt
           titleSize="xs"
-          title={<h4>{history.empty.title}</h4>}
+          title={<h3>{history.empty.title}</h3>}
           body={<p>{history.empty.body}</p>}
           actions={history.empty.action}
           hasBorder={false}

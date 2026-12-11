@@ -41,6 +41,10 @@ describe('EventDetailPage with the demo data', () => {
     const header = container.querySelector('.euiPageHeader') as HTMLElement;
     const buttons = within(header).getAllByRole('link');
     expect(buttons).toHaveLength(1);
+    // rightSideItems: the first item is at the right end of the header.
+    const rightSide = header.querySelector('[class*="euiPageHeaderContent__rightSideItems"]') as HTMLElement;
+    expect(rightSide).toContainElement(buttons[0]);
+    expect(within(rightSide).getAllByRole('link')[0]).toBe(buttons[0]);
     expect(buttons[0]).toHaveTextContent('Plan anpassen');
     expect(buttons[0].className).toMatch(/fill/);
   });
