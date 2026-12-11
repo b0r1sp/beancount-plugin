@@ -52,7 +52,8 @@ describe.each(MODES)('status colors in the %s mode (PG-12)', (mode) => {
     for (const severity of SEVERITIES) {
       const dot = theme.colors[SEVERITY_TOKEN[severity]];
       for (const [row, background] of Object.entries(rowBackgrounds)) {
-        expect(contrastRatio(dot, background, rowBackgrounds.plain), `${severity} on ${row} row`).toBeGreaterThanOrEqual(3);
+        const ratio = contrastRatio(dot, background, rowBackgrounds.plain);
+        expect(ratio, `${severity} on ${row} row`).toBeGreaterThanOrEqual(3);
       }
     }
   });
@@ -113,8 +114,8 @@ describe.each(MODES)('status colors in the %s mode (PG-12)', (mode) => {
   });
 });
 
-describe('one mapping for the status colors (HS-7)', () => {
-  it('maps each severity level to a theme token, not to a hex value (HS-7, CR-6)', () => {
+describe('one mapping for the status colors (HS-9)', () => {
+  it('maps the dot to a text token and the badge to a named badge color, not to a color value', () => {
     for (const severity of SEVERITIES) {
       expect(SEVERITY_TOKEN[severity]).toMatch(/^text[A-Z]/);
       expect(SEVERITY_BADGE_COLOR[severity]).not.toMatch(/^#|^rgb/);
