@@ -4,7 +4,7 @@
 // Rules: PG-4 (numbers and amounts right, text left), PG-5 (no wrap of amounts, numbers, dates),
 // PG-6 (width in em), PG-7 (tabular numerals), PG-11 and CR-4 (status with a text), HS-7 (severity
 // colors of the theme), CR-6 and F-13 (values only through src/format.ts).
-import { EuiBadge, EuiFlexGroup, EuiFlexItem, EuiHealth, type EuiBasicTableColumn } from '@elastic/eui';
+import { EuiBadge, EuiFlexGroup, EuiFlexItem, EuiHealth, EuiLink, type EuiBasicTableColumn } from '@elastic/eui';
 import { formatAmount, formatCount, formatDate } from '../format';
 import type { ColumnType, ListColumn, Severity, StatusConfig } from './types';
 
@@ -18,7 +18,8 @@ export type SeverityColors = Record<
   string
 >;
 
-const SEVERITY_TOKEN: Record<Severity, keyof SeverityColors> = {
+/** The severity token of the theme for each severity level (HS-7). */
+export const SEVERITY_TOKEN: Record<Severity, keyof SeverityColors> = {
   unknown: 'unknown',
   good: 'success',
   neutral: 'neutral',
@@ -38,6 +39,20 @@ export const COLUMN_LAYOUT: Record<ColumnType, { align: 'left' | 'right'; widthE
 };
 
 const DEFAULT_TEXT_WIDTH_EM = 12;
+
+/** The data attribute of the link that opens the details of a row (PT-8). */
+export const ITEM_LINK_ATTRIBUTE = 'data-item-link';
+
+/** The link of a row that opens its details (PT-8). The focus goes back to it (PG-12). */
+export interface ItemLink<T> {
+  idOf: (item: T) => string;
+  onOpen: (item: T) => void;
+}
+
+/** The link of the row with this id, or null. The focus goes back to it after the details close. */
+export function findItemLink(id: string): HTMLElement | null {
+  return document.querySelector<HTMLElement>(`[${ITEM_LINK_ATTRIBUTE}="${CSS.escape(id)}"]`);
+}
 
 /** The status of one item as a dot or a badge with a text (PG-11, HS-7). */
 export function StatusCell<T>({
@@ -66,6 +81,7 @@ export function toEuiColumn<T extends object>(
   column: ListColumn<T>,
   status: StatusConfig<T> | undefined,
   colors: SeverityColors,
+  link?: ItemLink<T>,
 ): EuiBasicTableColumn<T> {
   const layout = COLUMN_LAYOUT[column.type];
   const widthEm = layout.widthEm ?? column.widthEm ?? DEFAULT_TEXT_WIDTH_EM;
@@ -108,6 +124,17 @@ export function toEuiColumn<T extends object>(
       };
     case 'text':
     default:
+      if (link) {
+        // A link, not a button: the row has no other control with the same name (PT-8).
+        return {
+          ...base,
+          render: (value: unknown, item: T) => (
+            <EuiLink {...{ [ITEM_LINK_ATTRIBUTE]: link.idOf(item) }} onClick={() => link.onOpen(item)}>
+              {String(value ?? '')}
+            </EuiLink>
+          ),
+        };
+      }
       return { ...base, textOnly: true };
   }
 }

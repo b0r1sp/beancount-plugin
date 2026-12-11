@@ -17,7 +17,7 @@
 // count line need the state of the selection outside the table. EuiBasicTable keeps only the
 // selection of the current page, so ListTable keeps the ids of all selected rows. EuiBasicTable
 // clears the selection on a change of the page, of the page size and of the sort order.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import {
   EuiBasicTable,
   EuiButton,
@@ -45,7 +45,7 @@ import {
   type EuiTableSortingType,
 } from '@elastic/eui';
 import { formatCount, formatCountRange } from '../format';
-import { toEuiColumn } from './columns';
+import { toEuiColumn, type ItemLink } from './columns';
 import { PAGE_SIZE_OPTIONS, loadPageSize, savePageSize } from './pageSize';
 import type { ActionResult, Confirmation, ListConfig, ListFilter } from './types';
 import { useResultToast } from './useResultToast';
@@ -70,6 +70,13 @@ export interface ListTableProps<T extends object> {
    * that the page has one primary action (ST-3, BU-4). ListPage sets it.
    */
   hasPagePrimary?: boolean;
+  /**
+   * Opens the details of a row, for example in DetailFlyout (PT-8). The value of
+   * `config.linkField` becomes a link. A click on the row and Enter on the link call it.
+   */
+  onOpenItem?: (item: T) => void;
+  /** The id of the row whose details are open. The row gets `aria-current` and the selected color. */
+  openItemId?: string;
 }
 
 type SortState<T> = { field: keyof T & string; direction: 'asc' | 'desc' };
@@ -103,6 +110,8 @@ export function ListTable<T extends object>({
   isLoading = false,
   onResult,
   hasPagePrimary = false,
+  onOpenItem,
+  openItemId,
 }: ListTableProps<T>) {
   const { euiTheme } = useEuiTheme();
   const { texts } = config;
@@ -203,9 +212,12 @@ export function ListTable<T extends object>({
 
   // Columns. The first 2 row actions are primary; EUI puts more actions into the "…" menu (PG-10).
   const columns: Array<EuiBasicTableColumn<T>> = useMemo(() => {
+    const link: ItemLink<T> | undefined = onOpenItem ? { idOf, onOpen: onOpenItem } : undefined;
     const dataColumns = config.columns
       .filter((column) => !hiddenColumns.has(column.field))
-      .map((column) => toEuiColumn(column, config.status, euiTheme.colors.severity));
+      .map((column) =>
+        toEuiColumn(column, config.status, euiTheme.colors.severity, column.field === config.linkField ? link : undefined),
+      );
     const actions = config.rowActions ?? [];
     if (actions.length === 0) return dataColumns;
     return [
@@ -214,8 +226,11 @@ export function ListTable<T extends object>({
         name: 'Aktionen',
         sticky: true,
         // Room for the visible icon buttons on one line: 2 actions, or 2 actions and "…".
-        width: `${actionsWidthEm(actions.length)}em`,
-        minWidth: `${actionsWidthEm(actions.length)}em`,
+        // In rem, not em: EUI sets the width only on the header cell, whose font is smaller than
+        // the font of the body cells. With em, a narrow table (for example next to DetailFlyout)
+        // makes the column narrower than its buttons, and the buttons wrap (PG-6).
+        width: `${actionsWidthEm(actions.length)}rem`,
+        minWidth: `${actionsWidthEm(actions.length)}rem`,
         actions: actions.map((action, index) => ({
           name: action.label,
           description: action.label,
@@ -230,7 +245,26 @@ export function ListTable<T extends object>({
         })),
       },
     ];
-  }, [config, hiddenColumns, euiTheme, hasSelection]);
+  }, [config, hiddenColumns, euiTheme, hasSelection, onOpenItem]);
+
+  // A click on a row opens its details (PT-8). A click on a control of the row (check box, link,
+  // action) does its own task. The keyboard uses the link of the row (PG-12).
+  const rowProps = onOpenItem
+    ? (item: T) => {
+        const isOpen = openItemId !== undefined && idOf(item) === openItemId;
+        return {
+          onClick: (event: MouseEvent<HTMLTableRowElement>) => {
+            const target = event.target as HTMLElement;
+            if (target.closest('a, button, input, label, [role="button"]')) return;
+            onOpenItem(item);
+          },
+          // EuiBasicTable puts rowProps after its own isSelected of the check box. Set it only
+          // for the open row, so that a selected row keeps its color.
+          ...(isOpen ? { isSelected: true, 'aria-current': 'true' as const } : {}),
+          style: { cursor: 'pointer' },
+        };
+      }
+    : undefined;
 
   const onTableChange = ({ page, sort: newSort }: Criteria<T>) => {
     if (page) {
@@ -485,6 +519,7 @@ export function ListTable<T extends object>({
           itemId={config.itemId}
           columns={columns}
           selection={selection}
+          rowProps={rowProps}
           sorting={sorting}
           onChange={onTableChange}
           pagination={{

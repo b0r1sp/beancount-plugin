@@ -76,3 +76,67 @@ describe('Catalog page #regeln', () => {
     expect(screen.getAllByText('Pausiert').length).toBeGreaterThan(0);
   });
 });
+
+// The flyout makes each render slow in jsdom (about 1 to 2 seconds).
+describe('Catalog page #buchungen with DetailFlyout (PT-8)', { timeout: 30000 }, () => {
+  // EuiLink without href is a button with the name of the payee (components/navigation/link/).
+  const rowLink = (row: HTMLElement) => row.querySelector<HTMLElement>('[data-item-link]')!;
+  // getByRole on the whole page is slow in jsdom. Search in the flyout.
+  const flyout = () => document.querySelector<HTMLElement>('.euiFlyout');
+  const inFlyout = () => within(flyout()!);
+
+  it('opens the details with a click on a row; the list stays visible', () => {
+    openCatalog('#buchungen');
+    const row = bodyRows()[0];
+    const payee = rowLink(row).textContent!;
+    fireEvent.click(within(row).getByText('07.12.2026'));
+    expect(inFlyout().getByRole('heading', { name: payee, level: 2 })).toBeInTheDocument();
+    expect(screen.getByText('1–25 von 60 Buchungen')).toBeInTheDocument();
+    expect(row).toHaveAttribute('aria-current', 'true');
+    expect(window.location.hash).toBe('#buchungen/b-60');
+    expect(inFlyout().getByRole('button', { name: 'Buchung bearbeiten' })).toBeInTheDocument();
+    expect(inFlyout().getByRole('region', { name: 'Grund' })).toHaveTextContent(/^GrundKonto .+ gesetzt durch Regel/);
+  });
+
+  it('opens the details with Enter on the row link and gives the focus back after Escape (PG-12)', async () => {
+    openCatalog('#buchungen');
+    const link = rowLink(bodyRows()[1]);
+    expect(link.tagName).toBe('BUTTON');
+    link.focus();
+    // Enter on a focused button is a click in the browser; jsdom needs the click event.
+    fireEvent.click(link);
+    const title = inFlyout().getByRole('heading', { name: link.textContent!, level: 2 });
+    expect(title).toHaveFocus();
+    fireEvent.keyDown(title, { key: 'Escape' });
+    expect(flyout()).toBeNull();
+    // EUI gives the focus back after the flyout is removed.
+    await waitFor(() => expect(rowLink(bodyRows()[1])).toHaveFocus());
+    expect(window.location.hash).toBe('#buchungen');
+  });
+
+  it('closes with "Details schließen" and gives the focus back to the row link', async () => {
+    openCatalog('#buchungen');
+    fireEvent.click(rowLink(bodyRows()[2]));
+    fireEvent.click(inFlyout().getByRole('button', { name: 'Details schließen' }));
+    expect(flyout()).toBeNull();
+    await waitFor(() => expect(rowLink(bodyRows()[2])).toHaveFocus());
+  });
+
+  it('opens the row of the hash after a reload, and the tab and a related section work', () => {
+    openCatalog('#buchungen/b-01');
+    expect(inFlyout().getByRole('heading', { name: 'Supermarkt Nord', level: 2 })).toBeInTheDocument();
+    expect(document.querySelector('.euiFlyoutHeader')).toHaveTextContent('01.10.2026');
+    const related = inFlyout().getByRole('button', { name: /weitere Buchungen bei Supermarkt Nord$/ });
+    fireEvent.click(related);
+    expect(related).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(inFlyout().getByRole('tab', { name: 'Verlauf' }));
+    expect(inFlyout().getByText('Aus dem Kontoauszug importiert')).toBeInTheDocument();
+  });
+
+  it('opens the newest transaction on #details', () => {
+    openCatalog('#details');
+    expect(document.querySelector('h1')).toHaveTextContent('Buchungen');
+    expect(inFlyout().getByRole('button', { name: 'Details schließen' })).toBeInTheDocument();
+    expect(bodyRows()[0]).toHaveAttribute('aria-current', 'true');
+  });
+});

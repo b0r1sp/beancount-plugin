@@ -7,7 +7,7 @@ import { menuLinks } from '../frame/menu';
 import { CATALOG_HOME, catalogMenu } from '../demo/menu';
 import { EventPage } from './EventPage';
 import { FramePage } from './FramePage';
-import { BuchungenPage, RegelnPage } from './ListDemoPage';
+import { BuchungenPage, DetailsPage, RegelnPage } from './ListDemoPage';
 import { NotAvailablePage } from './NotAvailablePage';
 
 // The page of each built component, by hash. Add the page of a new component here and its link
@@ -16,6 +16,7 @@ import { NotAvailablePage } from './NotAvailablePage';
 const catalogPages: Record<string, ComponentType<{ subPath?: string }>> = {
   '#rahmen': FramePage,
   '#buchungen': BuchungenPage,
+  '#details': DetailsPage,
   '#regeln': RegelnPage,
   '#ereignis': EventPage,
 };
