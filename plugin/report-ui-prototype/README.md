@@ -40,12 +40,11 @@ monthly average and finds monthly payments in the last four months. See the docs
 
 ## Layout and kitchen sink
 
-The app shell follows the findesk frontend (`src/app/test`, `src/components/header-area.tsx`):
-a fixed header with logo, breadcrumbs, sitewide search, an app menu and an account menu
+The app shell is a fixed header with logo, breadcrumbs, sitewide search, an app menu and an account menu
 (`src/layout/Header.tsx`), and a `Page` with title, description and actions above a full-width
 border, then the content (`src/layout/Page.tsx`).
 
-`#kitchen-sink` shows every pattern from the findesk test pages once, with Beancount content:
+`#kitchen-sink` shows each pattern of the app shell once, with Beancount content:
 page header, stat bar, search with filters and a table with selection, status badges,
 callouts, empty state, a flyout with history, an assistant input, collapsible navigation, a
 key pad menu and a popover. It is a catalogue to pick from; not every pattern belongs in the
