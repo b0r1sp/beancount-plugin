@@ -258,6 +258,30 @@ one factor and moves all dates by one offset. Read `review.txt` before you use t
 shows the names that the tool kept and the free texts of transfers. To replace more names, use
 `--names tmp/names.json`. Do not commit `review.txt` or `preview.csv`: they contain real names.
 
+`tools/anonymize_book.py` makes an anonymized copy of a Beancount book, for a Testbuch. Run it
+on your own computer, on your own book. It writes to `tmp/anonymized/`. It refuses an output
+folder in a git repository that git does not ignore.
+
+```bash
+uv run --project plugin --group test python tools/anonymize_book.py ~/path/to/book/main.beancount
+```
+
+The tool keeps only generic words in payees, narrations, account names and tags. It replaces all
+other words. It multiplies all amounts by one factor. It moves all dates into the period Jänner
+2025 to November 2026. It removes metadata, comments, links, documents, notes and `custom` directives
+(rules). The docstring of the tool has the full list. The output has the files `main.beancount`,
+`accounts.beancount`, `transactions.beancount` and `prices.beancount`. The tool checks them with
+Beancount.
+
+1. Read `tmp/anonymized/review.txt`. It lists each kept word and each replaced value.
+2. If a kept word is a name, add it to `"replace"` in `tmp/names.json`. Run the tool again with
+   `--names tmp/names.json --seed <n>`. The first line of `review.txt` gives the seed.
+3. Copy only the four `.beancount` files into `plugin/mcp/beancount_mcp/demo/<target group>/`
+   (see [Testbücher](#testbücher)). Do not commit `review.txt`: it contains real names.
+
+`tests/fixtures/book_private/` is a synthetic input for the tests of the tool only. It has fake
+names, IBANs and metadata, which a Testbuch must not have. It is not a Testbuch.
+
 ## Acceptance test
 
 `tools/acceptance_bank_austria.py` imports real exports into a separate test book and compares
@@ -292,7 +316,7 @@ plugin/commands/                  slash commands
 plugin/skills/                    the beancount-accounting skill
 plugin/ui/                        reusable EUI components and their catalog page (plugin/ui/README.md)
 tests/                            tests and anonymized test data (tests/fixtures/)
-tools/                            anonymizer, Testbuch generator, acceptance test for real exports,
+tools/                            anonymizers, Testbuch generator, acceptance test for real exports,
                                   UI standard checks, check.sh (all checks of the CI), mkdocs_hooks.py (docs site)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
 .github/workflows/                CI: tests.yml (tools/check.sh), pages.yml (docs site)

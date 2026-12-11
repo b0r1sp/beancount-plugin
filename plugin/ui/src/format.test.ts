@@ -7,6 +7,9 @@ import {
   formatCount,
   formatCountRange,
   formatDate,
+  formatWholeAmount,
+  formatLongDate,
+  dayTimestamp,
   formatMonth,
 } from './format';
 
@@ -87,5 +90,32 @@ describe('formatCountRange (F-10, F-13)', () => {
   it('joins two counts with an en dash without spaces', () => {
     expect(formatCountRange(1, 25)).toBe('1–25');
     expect(formatCountRange(1001, 1025)).toBe('1.001–1.025');
+  });
+});
+
+describe('formatWholeAmount (F-1, F-5)', () => {
+  it('writes whole euros with the euro sign after the number', () => {
+    expect(formatWholeAmount(1012.4)).toBe(`1.012${NBSP}€`);
+    expect(formatWholeAmount(412)).toBe(`412${NBSP}€`);
+  });
+  it('uses the minus sign U+2212 and no negative zero', () => {
+    expect(formatWholeAmount(-412)).toBe(`${MINUS}412${NBSP}€`);
+    expect(formatWholeAmount(-0.4)).toBe(`0${NBSP}€`);
+  });
+});
+
+describe('dayTimestamp', () => {
+  it('gives midnight UTC of the date', () => {
+    expect(dayTimestamp('2026-11-18')).toBe(Date.UTC(2026, 10, 18));
+  });
+  it('rejects a text that is not an ISO date', () => {
+    expect(() => dayTimestamp('18.11.2026')).toThrow();
+  });
+});
+
+describe('formatLongDate (F-8, F-9)', () => {
+  it('writes the day without a leading zero and the Austrian month name', () => {
+    expect(formatLongDate('2026-11-18')).toBe('18. November 2026');
+    expect(formatLongDate('2026-01-07')).toBe('7. Jänner 2026');
   });
 });
