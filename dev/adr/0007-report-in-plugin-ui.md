@@ -24,16 +24,16 @@ against the budget, the balance forecast with the overdraft limit, and the grid 
   below zero (B-3).
 - New base component `TimeChart`. Ticket #75 adds its pattern to `dev/design/patterns.md`. One
   configuration object sets the series (bars, lines, dashed lines), the bands above or below a
-  threshold, the reference lines, the markers and the explanation line. The theme, the title and the accessible name and description are set once
-  (D-1, D-2, D-31, D-33). Model: the Kibana alert page of REF-E5. `ThresholdChart` becomes a
+  threshold, the reference lines, the markers and the explanation line. The theme, the title and
+  the accessible name and description are set once (D-1, D-2, D-31, D-33). Model: the Kibana alert page of REF-E5. `ThresholdChart` becomes a
   configuration of `TimeChart`.
 - New component `MonthGrid` on a custom `EuiTable`. Ticket #77 adds its pattern to
   `dev/design/patterns.md`. It has group rows, a footer "Summe", a count line and all rows on one
   page (PG-4 to PG-8, PG-13). Not `EuiDataGrid`: it cuts amounts (PG-5).
 - The lists use `ListTable` (PT-10); a difference to the budget opens `DetailFlyout` (PT-8) and
   then `EventDetailPage` (PT-9).
-- The words come from the target group "Private" and are plain words: "Ausgegeben",
-  "Erwartet bis Jahresende", "Unterschied zum Budget", "Gebucht", "Erwartet" (V-6, V-11).
+- The words come from the target group "Private" of the
+  [glossary](../language-standard/glossary.md) and are plain words (V-6, V-11).
 - The model of the report and the export of a local book to `local.json` are written again on
   `main` with tests (PT-0). `local.json` stays ignored by git.
 - Ticket T0 (#74) adds the missing rules to the standards before the tickets T2 to T6 cite them:

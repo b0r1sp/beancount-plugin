@@ -126,7 +126,7 @@ table layout, health and badge (eui.elastic.co/docs/components, read December 20
   - Also keep in the URL hash the selected view of a button group that replaces the content of a
     tab, and the period of a panel (FL-8).
   - Show a count in a tab label as text in brackets: "Unterschiede (12)". Use one form of the
-    count for the whole product. Do not use a badge for the count (HS-9).
+    count for the whole product.
 
 ### Table layout
 
