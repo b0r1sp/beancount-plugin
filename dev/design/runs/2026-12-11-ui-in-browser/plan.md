@@ -6,18 +6,18 @@ Status: rough plan (step 4 of `feature-design`). The proposals below are open un
 ## 1. Goal
 
 - End user: a person of one of the three target groups (glossary) who keeps the book with the
-  plugin in the Claude desktop app. Proposal, Q2.
+  plugin in the Claude desktop app. Proposal, Q5.
 - Time of the end user: a few minutes, some times each month, after an import or to find one
-  transaction or rule. Proposal, Q2.
+  transaction or rule. Proposal, Q5.
 - Primary goal: find and check transactions and rules of the own book in a full browser page.
 - Secondary goals: see the current data after a change in the chat, without a new command.
 
 ## 2. Pattern and base
 
 - Pattern: PT-0 (server, API, command), PT-11 (`AppFrame`), PT-10 (`ListPage`), PT-8
-  (`DetailFlyout`, if the scope keeps it, Q6).
+  (`DetailFlyout`, if the scope keeps it, Q9).
 - Base in the code: `plugin/ui/src/frame/AppFrame.tsx`, `plugin/ui/src/list/ListPage.tsx` (reuse);
-  `plugin/ui/src/demo/buchungen.ts`, `regeln.ts` (adapt to the data of the book, Q5);
+  `plugin/ui/src/demo/buchungen.ts`, `regeln.ts` (adapt to the data of the book, Q8);
   `plugin/mcp/beancount_mcp/server.py` (new tool), new module `webui.py` (build new).
 - Data source: a JSON API of the local server. It calls the same functions as `run_query` and
   `list_rules`. A `DataSource` interface in `plugin/ui/` with a demo and an HTTP implementation.
@@ -30,7 +30,7 @@ Layout of `AppFrame` (PT-11), no change:
 2. Side menu: "Buchungen", "Regeln".
 3. Content: `ListPage` of the selected list.
 
-New states of the page (Q7, EUI page template guidelines):
+New states of the page (Q13, EUI page template guidelines):
 
 - Loading: `EuiSkeletonLoading` in the list, with "Buchungen werden geladen" (ST-4). The frame and
   the page header stay (EUI: "Don't: Temporarily showing content like the page headers when
@@ -39,7 +39,7 @@ New states of the page (Q7, EUI page template guidelines):
   (E-15), one action.
 - Server not reachable after the first load (Claude desktop app closed): error banner `EuiCallOut`
   (E-16) above the list. The list keeps the last data.
-- Book changed: the page loads the new data without a click (Q9). No toast (ST-7).
+- Book changed: the page loads the new data without a click (Q12). No toast (ST-7).
 
 ## 4. UI text
 
@@ -48,7 +48,7 @@ Proposals. The grilling and the prototype decide them.
 | Element | Text (German) | Rule |
 | --- | --- | --- |
 | Page title | "Buchungen", "Regeln" (no change) | L-3 |
-| Primary button | none in a read-only scope (Q4) | V-10, S-4 |
+| Primary button | none in a read-only scope (Q7) | V-10, S-4 |
 | Empty state, no transactions | "Noch keine Buchungen" — "Importiere einen Kontoauszug im Chat mit /beancount:ingest." No button: the action is in the chat. | ST-1, ST-2 |
 | Error page, book not readable | "Das Buch kann nicht gelesen werden" — cause from bean-check — "Prüfe das Buch im Chat mit /beancount:status." Button "Seite neu laden". | E-12 to E-15 |
 | Error banner, server stopped | "Die Verbindung zum Buch ist unterbrochen" — "Die Claude-App ist geschlossen oder das Plugin wurde neu gestartet. Öffne die Seite im Chat mit /beancount:ui neu." | E-12 to E-14, E-16 |
@@ -59,32 +59,32 @@ Proposals. The grilling and the prototype decide them.
 | Rule | How the design applies it |
 | --- | --- |
 | CR-1, L-1 | All text German (Austria); EUI texts from `src/i18n.ts`. |
-| CR-6, F-12, F-13 | Amounts and dates with `src/format.ts`; the account as short name (Q5). |
+| CR-6, F-12, F-13 | Amounts and dates with `src/format.ts`; the account as short name (Q8). |
 | CR-9, TB-7 | `ListTable` keeps 25 rows and the count. |
 | CR-10, ST-1, ST-4 | Empty state for each list; skeleton while the data loads. |
-| CR-11, FL-1 | Only if the scope has actions (Q4): each write is a git commit, toast with "Rückgängig machen". |
+| CR-11, FL-1 | Only if the scope has actions (Q7): each write is a git commit, toast with "Rückgängig machen". |
 | CR-15, IM-1 | EUI pages in `research.md`, section "EUI pages". |
 | E-15, E-16 | Error page for the first load, error banner after the first load. |
 | ST-7 | No toast when the page opens or when the data reloads. |
 | PG-2, PG-3 | Breadcrumbs from `AppFrame`; the list and the open row in the hash. |
 | PG-9 | Transactions by date, the newest first. |
-| HS-0 to HS-5, PG-11 | Status of a transaction or a rule with text and color (Q5). |
+| HS-0 to HS-5, PG-11 | Status of a transaction or a rule with text and color (Q8). |
 
 ## 6. Budget
 
 | Budget | Value in this design | Maximum |
 | --- | --- | --- |
-| BU-4 | 0 or 1 primary action in the page header (Q4) | 1 |
-| BU-7 | 0 to 2 row actions (Q4) | 2 |
+| BU-4 | 0 or 1 primary action in the page header (Q7) | 1 |
+| BU-7 | 0 to 2 row actions (Q7) | 2 |
 | BU-8 | 0 or 1 action in a toast | 2 |
 
 ## 7. Conflicts and gaps
 
 | Rule or gap | Conflict | Decision of the developer |
 | --- | --- | --- |
-| ST-1 | An empty state needs an action. The action of the empty states is in the chat (import), not in the page. | open (Q4) |
-| Gap | The standards have no rule for a page that becomes stale (server stopped, book changed). | open (Q9) |
-| Gap | The data of the book has no status "Neu" for a transaction and no status "Pausiert" and no count of matches for a rule. | open (Q5) |
+| ST-1 | An empty state needs an action. The action of the empty states is in the chat (import), not in the page. | open (Q7) |
+| Gap | The standards have no rule for a page that becomes stale (server stopped, book changed). | open (Q12) |
+| Gap | The data of the book has no status "Neu" for a transaction and no status "Pausiert" and no count of matches for a rule. | open (Q8) |
 
 ## 8. Prototype
 
