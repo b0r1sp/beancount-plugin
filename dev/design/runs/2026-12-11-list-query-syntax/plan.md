@@ -55,7 +55,7 @@ The count line, the table, the pagination and the empty states do not change (TB
 | No results | Keine Buchungen gefunden / Keine Buchung passt zur Suche. / Filter zurücksetzen | ST-2 |
 
 The texts do not address the end user. The language standard has no rule for "Sie" or "du"
-(gap, section 7). The existing texts of `plugin/ui/` use no form of address.
+(gap, section 7). `plugin/ui/src/i18n.ts` uses "du" ("Du bist in einem Dialog.").
 
 ## 5. Rules that apply
 
@@ -86,7 +86,7 @@ The texts do not address the end user. The language standard has no rule for "Si
 | Gap | No rule for a query syntax in a search field: field keys, operators, error at the field. | Q3 to Q6: the ticket adds the rules to PT-10 and `help.md` |
 | REF-E9 | The EUI page sends a generic search to `EuiFieldSearch`. This design uses `EuiSearchBar` for a generic list, because it has a syntax. IM table: "`EuiSearchBar` only for a query syntax". | no conflict: the list has a syntax now |
 | F-12, AP-6 | The value of `konto:` is the short name or the path? | Q3: both |
-| Gap | No rule for the form of address ("Sie" or "du") in `text.md`. | the texts avoid it |
+| Gap | No rule for the form of address ("Sie" or "du") in `text.md`. `src/i18n.ts` uses "du". | the texts avoid it |
 
 ## 8. Prototype
 
@@ -94,6 +94,34 @@ The texts do not address the end user. The language standard has no rule for "Si
 - Branch: `proto/2026-12-11-list-query-syntax`
 - Variants: A only (Q2). Variant B (a switch "Einfach" / "Erweitert" as in Jira) is not
   selected.
+
+### Result of the prototype (2026-12-12)
+
+Built on the local branch `proto/2026-12-11-list-query-syntax` in the catalog page `#buchungen`:
+`plugin/ui/src/list/querySyntax.ts`, `hashQuery.ts`, changes in `ListTable.tsx`, `i18n.ts`,
+`catalog/Catalog.tsx`. Screenshots: `screenshots/` of this run folder.
+
+Checks:
+
+- `npx tsc --noEmit`: no error.
+- `tools/ui_look.mjs` on `#buchungen?q=betrag>12x`: no console error, no overflow, no cut or
+  clipped text, no control without a name.
+- `tools/check_ui_standard.py` on the 5 changed files: 0 findings.
+- `npx vitest run`: 1 test fails (see P2).
+- Playwright: `empfänger:supermarkt betrag<-65 datum:11.2026` gives "1–3 von 3 Buchungen". The
+  error of `betrag>12x` shows under the field with `aria-describedby`. A click on "Status" →
+  "Offen" writes `status:(offen)` into the field and `?q=status%3A%28offen%29` into the hash.
+
+Findings for the decision of the developer:
+
+| # | Finding | Proposal |
+| --- | --- | --- |
+| P1 | The grammar of `EuiSearchBar` rejects a comma in a value (`12,5`) and German dates without quotes. `EuiSearchBar` parses its own text before the app sees it, so its own field cannot take German values (Q4). | The prototype uses `EuiFieldSearch` in `EuiFormRow`, `EuiSearchBar.Query` and `EuiSearchBarFilters` from the same EUI module. It looks like `EuiSearchBar`. Q2 ("one `EuiSearchBar`") changes to "the syntax and the filters of `EuiSearchBar`". |
+| P2 | `EuiSearchBarFilters` gives the filter button only the count of the active options, not "3 Filter verfügbar" (`numFilters`). The test "shows the count of options" of `ListTable.test.tsx` fails. | Accept the loss, or keep the own filter buttons of `ListTable` and write their clauses into the query with `Query.addOrFieldValue`. |
+| P3 | Outflows are negative (F-3). "Ausgaben über 50 €" is `betrag<-50`. | Keep the sign: the column shows "−66,87 €", the query uses the same sign. The help gives an example with a minus. |
+| P4 | A filter click writes the query from the syntax tree. A German date in the field becomes an ISO date (`datum>='2026-11-01'`). | Accept for now; a later ticket can print German values again. |
+| P5 | The parentheses form `status:(offen)` of the filters is not in the help. | Add `status:(offen OR neu)` to the help. |
+| P6 | The empty buttons "Suchsyntax", "Filter zurücksetzen", "Spalten auswählen" sit 4 px higher than the filter group (`alignItems="flexStart"`). | Align them in the build. |
 
 ## 9. Decisions
 
@@ -110,7 +138,7 @@ Filled in step 5 (grilling) and step 6 (selected variant).
 | Q6 | Help | Link "Suchsyntax" with a documentation icon opens the `hint` popover: fields with type, operators, 3 examples. No autocomplete. | H-16, H-21, H-22, BU-11 |
 | Q7 | Search in the URL; out of scope | The query is in the hash (`#buchungen?q=betrag>100`). Out of scope: saved filters, `ORDER BY`, autocomplete, BQL. | PG-3 |
 | Q8 | Connection of the UI to the book | A separate spec, #71. The UI runs in the browser. Not in this spec. | — |
-| Q9 | Next step | Prototype of variant A in `#buchungen` (step 6). | — |
+| Q9 | Next step | Prototype of variant A in `#buchungen` (step 6). Result: section 8. | — |
 
 ## 10. EUI pages
 
