@@ -230,8 +230,7 @@ list. Below the breakpoint `l` of EUI, the flyout covers the list, and EUI close
 
 An open related section gets the height of its content from a CSS rule of `DetailFlyout`
 (`relatedSectionClass`), not from the measurement of `EuiAccordion`. Under `StrictMode` of React 18
-(`npm run dev`), EUI 124 loses this measurement and gives the content the height 0. Use the same
-rule for an `EuiAccordion` outside of `DetailFlyout`, if its content stays hidden in `npm run dev`.
+(`npm run dev`), EUI 124 loses this measurement and gives the content the height 0.
 
 ## Use GroupedTrendTable
 
