@@ -11,6 +11,8 @@ Status: rough plan (step 4 of `feature-design`). The proposals below are open un
   transaction or rule. Proposal, Q5.
 - Primary goal: find and check transactions and rules of the own book in a full browser page.
 - Secondary goals: see the current data after a change in the chat, without a new command.
+- Decision Q5: the chat and the browser UI are equal entry points with the same data source.
+  Each feature is in both. `/beancount:report` opens the UI.
 
 ## 2. Pattern and base
 
@@ -98,7 +100,8 @@ Filled in step 5 (grilling) and step 6 (selected variant).
 
 | # | Question | Answer | Rules |
 | --- | --- | --- | --- |
-| — | — | open | — |
+| Q5 | End user and goal | The browser UI and the chat are two equal entry points. They use the same API or MCP tools as data source. The end user can use them side by side and independently. A feature (for example the import) is in both entry points. `/beancount:report` opens the UI in the browser and replaces the static HTML report and the references to Fava (developer, 2026-12-12). | B-1 |
+| Q6 | Live server or static export | Option B, a live local server. It follows from Q5: `/beancount:report` opens the UI, and the views stay current. | REF-L1, REF-L2 |
 
 ## 10. EUI pages
 
