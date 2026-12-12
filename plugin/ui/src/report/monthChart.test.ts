@@ -42,16 +42,23 @@ describe('monthChartConfig', () => {
   it('tells the months over the budget and the largest difference (D-33, F-4)', () => {
     const config = monthChartConfig('expense', 2026, totals([900, 1412, 1100, 300], 4), true);
     expect(config.description).toBe(
-      nb('Ausgaben je Monat 2026 gegen das Budget. 2 von 3 Monaten liegen über dem Budget, am meisten der Februar 2026 mit +412 €.'),
+      nb('Ausgaben je Monat 2026 gegen das Budget. 2 von 3 Monaten liegen über dem Budget, am meisten der Februar mit +412 €.'),
     );
   });
 
   it('tells one month, no month and no complete month', () => {
     expect(monthChartConfig('expense', 2026, totals([900, 1412, 950], 4), true).description).toBe(
-      nb('Ausgaben je Monat 2026 gegen das Budget. 1 von 3 Monaten liegt über dem Budget: der Februar 2026 mit +412 €.'),
+      nb('Ausgaben je Monat 2026 gegen das Budget. 1 von 3 Monaten liegt über dem Budget: der Februar mit +412 €.'),
     );
     expect(monthChartConfig('expense', 2026, totals([900, 800], 3), true).description).toBe(
       nb('Ausgaben je Monat 2026 gegen das Budget. Kein Monat von 2 liegt über dem Budget.'),
+    );
+    // One complete month: no count "1 von 1".
+    expect(monthChartConfig('expense', 2026, totals([1120, 50], 2), true).description).toBe(
+      nb('Ausgaben je Monat 2026 gegen das Budget. Der Jänner liegt über dem Budget: +120 €.'),
+    );
+    expect(monthChartConfig('income', 2026, totals([1000, 50], 2), true).description).toBe(
+      'Einnahmen je Monat 2026 gegen das Budget. Der Jänner liegt nicht unter dem Budget.',
     );
     expect(monthChartConfig('expense', 2026, totals([50], 1), true).description).toBe(
       nb('Ausgaben je Monat 2026 gegen das Budget. Noch kein Monat ist abgeschlossen.'),
@@ -63,7 +70,7 @@ describe('monthChartConfig', () => {
     expect(config.title).toBe('Einnahmen 2026 je Monat in €: eingenommen, erwartet und Budget');
     expect(legendEntries(config.series)).toEqual(['Eingenommen', 'Erwartet bis Monatsende', 'Budget']);
     expect(config.description).toBe(
-      nb('Einnahmen je Monat 2026 gegen das Budget. 1 von 3 Monaten liegt unter dem Budget: der Februar 2026 mit −300 €.'),
+      nb('Einnahmen je Monat 2026 gegen das Budget. 1 von 3 Monaten liegt unter dem Budget: der Februar mit −300 €.'),
     );
   });
 
@@ -72,12 +79,13 @@ describe('monthChartConfig', () => {
     expect(config.title).toBe('Ausgaben 2026 je Monat in €');
     expect(legendEntries(config.series)).toEqual(['Ausgegeben']);
     expect(config.series[0].data[2]).toEqual({ date: '2026-03', value: 300 });
-    expect(config.description).toBe(nb('Ausgaben je Monat 2026. Der größte Betrag ist 1.412 € im Februar 2026.'));
+    expect(config.description).toBe(nb('Ausgaben je Monat 2026. Der größte Betrag ist 1.412 € im Februar.'));
   });
 
   it('has no projected part for a past year', () => {
     const config = monthChartConfig('expense', 2025, totals(Array<number>(12).fill(900), 13), true);
     expect(legendEntries(config.series)).toEqual(['Ausgegeben', 'Budget']);
+    expect(config.title).toBe('Ausgaben 2025 je Monat in €: ausgegeben und Budget');
     expect(config.series[0].data).toHaveLength(12);
   });
 

@@ -21,10 +21,17 @@ const appPages: Record<string, ComponentType<{ subPath?: string }>> = {
   '#regeln': () => <RegelnPage stateControl={false} />,
 };
 
-/** "#bericht/einnahmen" → the page "#bericht" and the sub path "einnahmen". */
-function splitHash(hash: string): { page: string; subPath?: string } {
-  const [page, ...rest] = hash.split('/');
-  return { page, subPath: rest.length > 0 ? rest.join('/') : undefined };
+/**
+ * "#bericht/einnahmen?jahr=2025" → the page "#bericht" and the sub path "einnahmen?jahr=2025".
+ * "#bericht?jahr=2025" → the page "#bericht" and the sub path "?jahr=2025".
+ */
+export function splitHash(hash: string): { page: string; subPath?: string } {
+  const queryStart = hash.indexOf('?');
+  const path = queryStart < 0 ? hash : hash.slice(0, queryStart);
+  const query = queryStart < 0 ? '' : hash.slice(queryStart);
+  const [page, ...rest] = path.split('/');
+  const subPath = rest.join('/') + query;
+  return { page, subPath: subPath === '' ? undefined : subPath };
 }
 
 function currentHash(): string {

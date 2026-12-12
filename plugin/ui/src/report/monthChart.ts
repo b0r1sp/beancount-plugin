@@ -8,7 +8,7 @@
 // whole euros), F-10 (periods in full), F-13 (each value through format.ts), V-11 and the glossary
 // (Ausgegeben, Eingenommen, Erwartet bis Monatsende, Budget).
 import type { TimeChartProps, TimePoint } from '../chart/TimeChart';
-import { formatCount, formatMonth, formatSignedAmount, formatWholeAmount } from '../format';
+import { formatCount, formatMonthName, formatSignedAmount, formatWholeAmount } from '../format';
 import type { MonthTotal } from './model';
 import type { CategoryKind } from './types';
 
@@ -42,32 +42,38 @@ export function valueDomainOf(values: number[]): { min: number; max: number } {
  */
 function describe(kind: CategoryKind, year: number, totals: MonthTotal[], withBudget: boolean): string {
   const words = WORDS[kind];
-  const past = totals.filter((total) => total.state === 'past');
+  // The first sentence tells the year, so the month has no year.
+  const nameOf = (total: MonthTotal): string => formatMonthName(monthKey(year, total.month));
   if (!withBudget) {
     const booked = totals.filter((total) => total.state !== 'future');
     const largest = booked.reduce((max, total) => (total.spent > max.spent ? total : max));
-    return `${words.measure} je Monat ${year}. Der größte Betrag ist ${formatWholeAmount(largest.spent)} im ${formatMonth(
-      monthKey(year, largest.month),
-    )}.`;
+    return `${words.measure} je Monat ${year}. Der größte Betrag ist ${formatWholeAmount(largest.spent)} im ${nameOf(largest)}.`;
   }
   const start = `${words.measure} je Monat ${year} gegen das Budget.`;
+  const past = totals.filter((total) => total.state === 'past');
   if (past.length === 0) return `${start} Noch kein Monat ist abgeschlossen.`;
   // Expenses over the budget and income under the budget need attention.
   const sign = kind === 'expense' ? 1 : -1;
   const outside = past.filter((total) => Math.round(total.difference) * sign > 0);
-  const count = `${formatCount(outside.length)} von ${formatCount(past.length)}`;
+  if (past.length === 1) {
+    return outside.length === 1
+      ? `${start} Der ${nameOf(past[0])} liegt ${words.side} dem Budget: ${formatSignedAmount(past[0].difference)}.`
+      : `${start} Der ${nameOf(past[0])} liegt nicht ${words.side} dem Budget.`;
+  }
   if (outside.length === 0) {
     return `${start} Kein Monat von ${formatCount(past.length)} liegt ${words.side} dem Budget.`;
   }
+  const count = `${formatCount(outside.length)} von ${formatCount(past.length)}`;
   const worst = outside.reduce((max, total) => (total.difference * sign > max.difference * sign ? total : max));
-  const worstText = `der ${formatMonth(monthKey(year, worst.month))} mit ${formatSignedAmount(worst.difference)}`;
+  const worstText = `der ${nameOf(worst)} mit ${formatSignedAmount(worst.difference)}`;
   if (outside.length === 1) return `${start} ${count} Monaten liegt ${words.side} dem Budget: ${worstText}.`;
   return `${start} ${count} Monaten liegen ${words.side} dem Budget, am meisten ${worstText}.`;
 }
 
 /**
  * The configuration of the chart of one tab. `totals` are the 12 month sums of the rows of the
- * kind (`monthTotals()`). Without a budget, the chart shows only the booked amounts.
+ * kind (`monthTotals()`). Without a budget, the chart shows only the booked amounts. Without a
+ * running month (a past year), the chart and its title have no expected amount (D-7).
  */
 export function monthChartConfig(
   kind: CategoryKind,
@@ -96,7 +102,8 @@ export function monthChartConfig(
     };
   }
   return {
-    title: `${title}: ${words.split}, erwartet und Budget`,
+    // D-7: the split of the title names the series of the chart.
+    title: `${title}: ${words.split}${running ? ', erwartet' : ''} und Budget`,
     description: describe(kind, year, totals, true),
     unit: 'month',
     valueDomain: valueDomainOf([...bars.map((point) => point.value), ...totals.map((total) => total.budget)]),

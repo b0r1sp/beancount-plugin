@@ -86,6 +86,19 @@ describe('ReportPage', () => {
     expect(screen.queryByText('Testbuch')).not.toBeInTheDocument();
   });
 
+  it('shows the income without a budget line when only the expenses have a budget (D-7)', async () => {
+    const data = withBook((book) => ({
+      ...book,
+      categories: book.categories.map((category) =>
+        category.kind === 'income' ? { ...category, budget: Array<number>(12).fill(0) } : category,
+      ),
+    }));
+    await renderReport(data, 'einnahmen');
+    expect(headings()).toEqual(['Einnahmen 2026 je Monat in €']);
+    // The book has a budget, so the callout does not show.
+    expect(screen.queryByText('Noch kein Budget')).not.toBeInTheDocument();
+  });
+
   it('fills the page with the empty state for a book without transactions (ST-1 to ST-3)', async () => {
     await renderReport(withBook((book) => ({ ...book, transactions: [] })));
     expect(screen.getByRole('heading', { name: 'Noch keine Buchungen', level: 2 })).toBeInTheDocument();
@@ -145,7 +158,8 @@ describe('ReportPage', () => {
     expect(screen.getByRole('heading', { name: 'Bericht 2025', level: 1 })).toBeInTheDocument();
     expect(screen.getByText('Buchungen bis 31. Dezember 2025.')).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Einnahmen' })).toHaveAttribute('href', '#bericht/einnahmen?jahr=2025');
-    // No running month in a past year.
+    // No running month in a past year: no expected amount in the chart and in its title (D-7).
+    expect(headings()).toEqual(['Ausgaben 2025 je Monat in €: ausgegeben und Budget']);
     expect(screen.queryByText('Erwartet bis Monatsende')).not.toBeInTheDocument();
   });
 });
@@ -155,6 +169,7 @@ describe('parseReportPath and reportHash', () => {
     expect(parseReportPath(undefined)).toEqual({ tab: 'ausgaben', year: undefined });
     expect(parseReportPath('einnahmen')).toEqual({ tab: 'einnahmen', year: undefined });
     expect(parseReportPath('einnahmen?jahr=2025')).toEqual({ tab: 'einnahmen', year: 2025 });
+    expect(parseReportPath('?jahr=2025')).toEqual({ tab: 'ausgaben', year: 2025 });
     expect(parseReportPath('abc?jahr=x')).toEqual({ tab: 'ausgaben', year: undefined });
   });
 

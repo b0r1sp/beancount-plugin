@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { act, screen, within } from '@testing-library/react';
 import { stubChartSize } from '../test/chartSize';
 import { renderWithEui } from '../test/renderWithEui';
-import { App } from './App';
+import { App, splitHash } from './App';
 
 stubChartSize();
 
@@ -63,6 +63,13 @@ describe('App "Haushaltsbuch"', () => {
     });
     expect(screen.getByRole('heading', { name: 'Regeln', level: 1 })).toBeInTheDocument();
     expect(screen.queryByText('Zustand im Katalog')).not.toBeInTheDocument();
+  });
+
+  it('splits the hash into the page and the rest, also with a year and no tab', () => {
+    expect(splitHash('#bericht')).toEqual({ page: '#bericht', subPath: undefined });
+    expect(splitHash('#bericht/einnahmen?jahr=2025')).toEqual({ page: '#bericht', subPath: 'einnahmen?jahr=2025' });
+    expect(splitHash('#bericht?jahr=2025')).toEqual({ page: '#bericht', subPath: '?jahr=2025' });
+    expect(splitHash('#buchungen/b-60/verlauf')).toEqual({ page: '#buchungen', subPath: 'b-60/verlauf' });
   });
 
   it('shows "Seite nicht gefunden" with a link to the report for an unknown hash', () => {

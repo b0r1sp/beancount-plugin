@@ -49,7 +49,7 @@ Run these commands in `plugin/ui/`:
 | `src/event/EventDetailPage.tsx` | `EventDetailPage` (PT-9): title sentence, status badge, one primary action, tabs, facts, chart panel, history panel. |
 | `src/event/ThresholdChart.tsx` | `ThresholdChart` (PT-9): actual and plan over time, a band above the threshold and a marker. A configuration of `TimeChart`. |
 | `src/chart/TimeChart.tsx` | `TimeChart` (PT-12): a panel with a header, one chart over time, a legend from 2 entries and a text line. One configuration object sets the series, the bands, the reference lines and the markers. |
-| `src/format.ts` | Shared format functions for amounts, whole amounts, signed differences (`formatSignedAmount()`), amounts on an axis (`formatAxisAmount()`), counts, count ranges, changes, changes or "Neu", dates, long dates, months, short months (`formatShortMonth()`) and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
+| `src/format.ts` | Shared format functions for amounts, whole amounts, signed differences (`formatSignedAmount()`), amounts on an axis (`formatAxisAmount()`), counts, count ranges, changes, changes or "Neu", dates, long dates, months, month names without the year (`formatMonthName()`), short months (`formatShortMonth()`) and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
 | `src/i18n.ts` | German texts for the English defaults of EUI (CR-1). |
 | `src/mount.tsx` | `mount()`: the shared start of the two pages with `EuiProvider`, the German texts and the CSS file of `@elastic/charts`. |
 | `src/app/` | The app "Haushaltsbuch". `App.tsx` follows `location.hash`; `appPages` maps each hash to its page. `menu.ts` has the side menu: "Übersicht › Bericht", "Daten › Buchungen, Regeln". The lists use `BuchungenPage` and `RegelnPage` of `src/catalog/ListDemoPage.tsx` without the control "Zustand im Katalog". |
@@ -84,7 +84,9 @@ The page has these states:
 | --- | --- |
 | The data loads | A skeleton with the label "Bericht wird geladen" (ST-4). |
 | No book has a transaction | The empty state "Noch keine Buchungen" fills the page (ST-3). |
-| No category has a budget | The info callout "Noch kein Budget". The chart shows only the booked amounts, and its title has no "Budget". |
+| No category of the book has a budget | The info callout "Noch kein Budget". |
+| No category of the tab has a budget | The chart shows only the booked amounts, and its title has no "Budget". |
+| The year has no running month | The chart and its title have no expected amount. |
 | The tab has no booked amount | The empty state "Noch keine Ausgaben" or "Noch keine Einnahmen" replaces the chart. |
 | The data is the demo household | The badge "Testbuch" in the page header. |
 

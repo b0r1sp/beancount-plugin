@@ -183,12 +183,14 @@ function ReportContent({
   tabHref: (tab: ReportTabId) => string;
 }) {
   const { kind } = TABS.find((item) => item.id === tab)!;
+  // The callout is about the book. The chart shows a budget only when the rows of its tab have one.
   const withBudget = useMemo(() => hasBudget(book), [book]);
   const rows = useMemo(() => categoryRows(book, kind), [book, kind]);
-  const chart = useMemo(
-    () => (hasBooked(rows) ? monthChartConfig(kind, book.year, monthTotals(rows), withBudget) : null),
-    [rows, kind, book.year, withBudget],
-  );
+  const chart = useMemo(() => {
+    if (!hasBooked(rows)) return null;
+    const tabHasBudget = rows.some((row) => row.budget > 0);
+    return monthChartConfig(kind, book.year, monthTotals(rows), tabHasBudget);
+  }, [rows, kind, book.year]);
 
   return (
     <>
