@@ -9,3 +9,5 @@ __pycache__/
 reports/
 *.xlsx
 *.html
+# Downloaded uv of the prototype launcher (ticket #94).
+.uv/
