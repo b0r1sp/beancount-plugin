@@ -176,7 +176,7 @@ error without `ariaLabel` or `ariaDescription`.
    - For a value and its average, give both the same `hue`. Set `tone: 'light'` on the value and
      `tone: 'dark'` on the average (D-23).
    - For projected values, set `projected` with the first projected date and a name for the
-     legend, for example "Erwartet bis Monatsende" (proposal G11, ticket #74).
+     legend, for example "Erwartet bis Monatsende" (D-37).
 5. Optional: give `bands` (`above` or `below` a threshold, from a date), `referenceLines` (at a
    value or at a date) and `markers` (date, icon, label, optional count as text). Give each one a
    text label (D-36). The text line under the chart shows the label of each band. If you give an

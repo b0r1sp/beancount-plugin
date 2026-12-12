@@ -228,7 +228,7 @@ panel header, the axes, the legend and the accessible text are the same in each 
   no title (D-7, D-14).
 - **Configuration:** series of the types bar, line and dashed line. A projected part of a series
   has the hue of its series, a texture (bars) or a dash (lines) and its own name in the legend
-  (proposal G11 of `review.md` of the run; ticket #74 adds it to the standard). An average is a dark line, its values a light line of the same hue (D-23). A budget or a
+  (D-37). An average is a dark line, its values a light line of the same hue (D-23). A budget or a
   plan is a dark neutral dashed line. Bands above or below a threshold, from a date. Reference
   lines at a value or at a date with a label ("0 €", "Jahreswechsel"). Markers with an icon, a
   label and an optional count as text ("8 Kategorien", A-10). The time unit is a day (two levels on
@@ -239,7 +239,7 @@ panel header, the axes, the legend and the accessible text are the same in each 
   TimeChart"). Demo: `#zeitverlauf` on the catalog page. `ThresholdChart` (PT-9) is a
   configuration of it.
 - **Rules:** `charts` (D-1 to D-3, D-6a, D-7, D-12, D-14, D-17, D-23, D-24, D-27, D-29, D-31 to
-  D-33, D-35, D-36, C-3, C-4; G11 of the run), `numbers` (F-1 to F-5, F-9, F-13), `implementation` (CR-15, IM-1).
+  D-33, D-35 to D-37, C-3, C-4), `numbers` (F-1 to F-5, F-9, F-13), `implementation` (CR-15, IM-1).
 - **Typical decisions:** Bars or a line (C-4: a line for small changes)? Which value is projected
   and from which date? Does the chart need a band, or is a reference line enough? Which link
   goes into the header? Do not put a metric row into the panel: a page puts metrics into their own

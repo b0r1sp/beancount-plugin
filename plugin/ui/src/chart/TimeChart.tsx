@@ -12,13 +12,13 @@
 // Rules: D-1 and D-1a (one system: the same panel, palette, fonts and grid), D-2 and CR-7 (theme of
 // the library, only the margins change), D-3 (no decoration: no axis titles, no time range bar),
 // D-6a (panel header: bold title, subtitle, a link with verb and noun and an arrow icon at the
-// upper right; T0 adds the link), D-7 and D-14 (the title tells measure, unit, period and split,
+// upper right), D-7 and D-14 (the title tells measure, unit, period and split,
 // so the axes have no title), D-12 and D-12a (two levels on the time axis), D-15 and F-5 (short
 // amounts on the value axis through format.ts), D-17 (legend only from 2 entries), D-23 (the
 // average dark, its value light in the same hue; a budget or plan dark, neutral and dashed),
 // D-24 and D-37 (a projected part in the hue of its series, with a texture or a dash and its own
-// name in the legend; T0 adds D-37), D-27 (horizontal format), D-29 (the legend stays under the
-// chart at each width: decision of the run, research.md), D-31 to D-33 (accessible name, heading
+// name in the legend), D-27 (horizontal format), D-29 (the legend stays under the
+// chart at each width), D-31 to D-33 (accessible name, heading
 // level and description), D-35 (texture on projected bars), D-36 and CR-4 (each band, reference
 // line and marker has a text label, not only a color), A-10 (a count is text, not a colored
 // badge), F-13 (the caller formats each text; the axes use format.ts).
@@ -206,8 +206,7 @@ export function TimeChart({
   const palette = baseTheme.colors.vizColors ?? [];
   const Heading = `h${titleLevel}` as const;
 
-  // D-17: a legend only for 2 entries or more. It is under the chart at each width (D-29, decision
-  // of the run).
+  // D-17: a legend only for 2 entries or more. It is under the chart at each width (D-29).
   const showLegend = legendEntries(series).length >= 2;
   // D-36: room above the plot for the labels of the markers and the date lines. Room at the right
   // for the labels of the value lines. No other theme value changes (D-2).
