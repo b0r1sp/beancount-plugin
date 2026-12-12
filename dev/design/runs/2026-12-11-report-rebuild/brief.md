@@ -30,7 +30,8 @@ Follow-up of spec #41 (reusable EUI components, [ADR 0005](../../../adr/0005-eui
 
 - Cores read: `dev/design-standard.md` yes, `dev/language-standard.md` yes
 - Modules loaded: design `pages`, `charts`, `flows`, `status`, `implementation`; language `text`,
-  `numbers`, `help`, `glossary`
+  `numbers`, `help`, `glossary`, `messages` (added after the review, for the error banner of
+  `local.json`)
 - Candidate patterns:
   - PT-1 Overview page: the report is one chart at full width and one card with tabs.
   - PT-4 Planned items with status: the upcoming payments of the tab "Prognose".

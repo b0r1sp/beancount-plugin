@@ -80,11 +80,15 @@ Differences from the standard (the standard decides, CR rules):
 | Screenshot | Rule | `TimeChart` |
 | --- | --- | --- |
 | Short titles: "Latency", "Throughput" | D-7: measure, unit, period, split | Full title: "Ausgaben 2026 je Monat in €: Budget und Ist". |
-| Axis caption "@timestamp per 30 seconds" | D-7, D-9a: the title tells the interval; no data-source names | No axis caption; the interval is in the title. |
+| Axis caption "@timestamp per 30 seconds" | D-7 (the title tells the interval, then remove axis titles), D-14 | No axis caption; the interval is in the title. |
 | Legend for one series ("Average latency") | D-17: legend only for more than one series | Legend only from 2 series. |
 | Band and marker in red only | D-36, CR-4: a text label for each band and marker | Label at the marker, explanation line under the chart. |
 | English, "3,000 ms" | CR-1, F-1, F-5 | German, "3 Tsd. €" or whole euros through `format.ts`. |
-| Count badge on a marker in red | CR-4, HS-9 | Count as text in the marker label, the badge color from HS-9. |
+| Count badge on a marker in red | CR-4, A-10 | The count is text in the marker label ("8 Überschreitungen"). No colored badge. |
+| Link at the upper right of the panel header ("View in APM") | D-6a allows a value or an icon | A link with verb and noun and an arrow icon (CR-2, A-4), for example "Verlauf ansehen". Accepted with Q3a; T0 adds the link to D-6a. |
+| Legend under the chart at each width | D-29: the legend moves from the right side to the bottom below 55 % of the width | The legend is under the chart at each width, as in the model and in `ThresholdChart`. A panel of `TimeChart` is at most the full width of the page section, so the right side gives too little room for the plot (D-27). Recorded as a decision of the run. |
+| Value and average in two colors (Throughput) | D-23: the average as a dark line, the other series light, in the same hue | Average: dark line; value: light line of the same hue. |
+| Time range bar under the plot (Latency) | D-3: each detail has a meaning | No time range bar. The page has no zoom. |
 
 ## New references
 
