@@ -1,6 +1,6 @@
 # Plan: Rebuild the report UI prototype from the components of plugin/ui
 
-Status: grilling (step 5), round 2. Section 9 holds the decisions. Open: the screenshot for `TimeChart`, Q7, Q8.
+Status: grilling (step 5), round 2. Section 9 holds the decisions. Open: the screenshot for `TimeChart`, the slices (section 11).
 
 ## 1. Goal
 
@@ -118,12 +118,12 @@ The terms "Budget" or "Plan", "Empfänger" or "Zahlungspartner" depend on Q1.
 
 | Rule or gap | Conflict | Decision of the developer |
 | --- | --- | --- |
-| gap | No pattern for bars per month with a plan line (PT-12). | Q3 |
-| gap | No pattern for a grid of category × month with group rows (PT-13). | Q3 |
-| gap | `ThresholdChart` shows a band above a threshold; the balance needs a band below the overdraft limit, a forecast series and a "today" marker. | Q4 |
-| FL-8 | The page has two periods: the year of the report and the horizon of the forecast. FL-8 wants one control in the page header. | Q7 |
-| PT-4 | The prototype groups the payments by month with a month row. `ListTable` has no group rows. | Q8 |
-| glossary | The UI does not select a target group yet (spec #12). | Q1 |
+| gap | No basic chart component; no pattern for bars per month with a plan line. | Q3a: base `TimeChart`, new pattern PT-12. |
+| gap | No pattern for a grid of category × month with group rows. | Q3b: `MonthGrid`, new pattern PT-13. |
+| gap | `ThresholdChart` shows a band above a threshold; the balance needs a band below the overdraft limit, a forecast series and a "today" marker. | Q4 with Q3a: options of `TimeChart`. |
+| FL-8 | The page has two periods: the year of the report and the horizon of the forecast. FL-8 wants one control in the page header. | Q7: accepted. The year is in the header; the horizon is in the tab "Prognose". |
+| PT-4 | The prototype groups the payments by month with a month row. `ListTable` has no group rows. | Q8: plain list by date, the soonest first. |
+| glossary | The UI does not select a target group yet (spec #12). | Q1: the words of "Private". |
 
 ## 8. Prototype
 
@@ -144,6 +144,8 @@ The terms "Budget" or "Plan", "Empfänger" or "Zahlungspartner" depend on Q1.
 | Q3b | How is the year grid built? | New reusable component `MonthGrid` on a custom `EuiTable` (new pattern PT-13), with a catalog page. Not `EuiDataGrid`: it cuts amounts and has no group rows. | PG-4 to PG-8 |
 | Q4 | How does the balance forecast get a band under the limit, a forecast series and a "today" marker? | The developer selected "extend `ThresholdChart`". With Q3a, `ThresholdChart` becomes a configuration of `TimeChart`, and `TimeChart` gets the band side "above" or "below", a dashed forecast series and a "today" marker. | PT-9, D-36 |
 | Q5 | What opens from a row of "Abweichungen"? | `DetailFlyout` (PT-8): budget, actual, deviation, note or "Notiz fehlt", the transactions of the month. Its link "Verlauf ansehen" opens `EventDetailPage` (PT-9) with the cumulative chart of the month. | PT-8, PT-9 |
+| Q7 | Where do the year and the horizon of the forecast go? | The page header shows the year ("Bericht 2026"); a year select only if the book has more years. The horizon 3, 6 or 12 months is an `EuiButtonGroup` in the chart panel of the tab "Prognose"; it sets the chart and the list of payments. Accepted conflict with FL-8 (section 7). | FL-8, C-31 |
+| Q8 | How does the list of upcoming payments show the months? | Plain `ListTable` sorted by date, the soonest first, the month in the date column. No group rows in `ListTable`. PG-9 is for transactions; planned payments are not transactions. | PT-4, PT-10, PG-9 |
 | Q6 | How does a real book reach the report? | Write the export again on `main` with tests: budget from `custom "plan"`, schedules, notes. `local.json` stays ignored by git. | PT-0 |
 
 ## 10. EUI pages
@@ -160,3 +162,16 @@ Paths are under `https://eui.elastic.co/docs/`. Read 2026-12-11.
 | Elastic Charts `Settings` | `dataviz/accessibility-features/` | `ariaLabelledBy`, `ariaDescription`, `ariaUseDefaultSummary={false}` | Turn off the default summary when you give a description. |
 | Elastic Charts bars and lines | `dataviz/types/time-series/`, `dataviz/types/categorical/` | `BarSeries`, `LineSeries`, `xScaleType` | Use a line chart for small changes. The pages have no example for a plan line, a threshold or a "today" marker. |
 | `AppFrame`, `ListTable`, `DetailFlyout`, `EventDetailPage`, `ThresholdChart` | see the comments at the top of each file in `plugin/ui/src/` | — | — |
+
+## 11. Slices (proposal)
+
+| Ticket | Visible result | Blocked by |
+| --- | --- | --- |
+| T1 | `TimeChart` (PT-12) with a catalog page `#zeitverlauf`; `ThresholdChart` is a configuration of it, `#ereignis` looks the same. Copies the ADR to `dev/adr/`. | screenshot of the developer |
+| T2 | App "Haushaltsbuch" on `index.html`, catalog on `katalog.html`. Demo household and report model. Page "Bericht 2026" with the tabs "Ausgaben" and "Einnahmen" and the chart "Budget und Ist je Monat". | T1 |
+| T3 | `MonthGrid` (PT-13) with a catalog page, in the tabs "Ausgaben" and "Einnahmen" with the modes "Ist", "Budget", "Abweichung". | T2 |
+| T4 | Tab "Abweichungen": `ListTable`, `DetailFlyout`, link "Verlauf ansehen" to `EventDetailPage`. | T2 |
+| T5 | Tab "Prognose": balance chart with the overdraft band, forecast and "today"; horizon; lists "Kommende Zahlungen" and "Variable Ausgaben laut Budget". | T2 |
+| T6 | Export of a local book to `local.json` (Python, tests); the report shows it in place of the demo data. | T2 |
+
+After the merge of T1 to T6: delete the branch `claude/wonderful-feynman-036dsc` (R2).
