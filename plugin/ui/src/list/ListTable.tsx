@@ -1,3 +1,6 @@
+// PROTOTYPE (proto/2026-12-11-list-query-syntax): the search field has the query syntax feld:wert.
+// EUI pages read 2026-12-11: components/forms/search-and-filter/search-bar/ (EuiSearchBarFilters,
+// Query), components/forms/layouts/row/ (EuiFormRow error), components/containers/popover/.
 // ListTable: toolbar, count line, table, pagination and empty state of a list (pattern PT-10).
 // A tab of a page uses it without a page header; ListPage adds the page header.
 // EUI pages (read December 2026, CR-15, IM-1):
@@ -29,35 +32,40 @@ import {
   EuiContextMenuItem,
   EuiContextMenuPanel,
   EuiEmptyPrompt,
+  EuiCode,
   EuiFieldSearch,
-  EuiFilterButton,
-  EuiFilterGroup,
   EuiFlexGroup,
   EuiFlexItem,
+  EuiFormRow,
   EuiLink,
   EuiPopover,
   EuiScreenReaderOnly,
+  EuiSearchBarFilters,
   EuiSelectable,
   EuiSkeletonLoading,
   EuiSkeletonText,
   EuiSpacer,
   EuiText,
+  EuiTitle,
   EuiToolTip,
   useEuiTheme,
   type Criteria,
   type EuiBasicTableColumn,
-  type EuiSelectableOption,
   type EuiTableSortingType,
+  type SearchFilterConfig,
 } from '@elastic/eui';
+import { executeQuery, parseQuery, queryFields, type ParsedQuery } from './querySyntax';
 import { formatCount, formatCountRange } from '../format';
 import { toEuiColumn } from './columns';
 import { PAGE_SIZE_OPTIONS, loadPageSize, savePageSize } from './pageSize';
 import type { ActionResult, Confirmation, ListConfig, ListFilter } from './types';
+import { readHashQuery, writeHashQuery } from './hashQuery';
 import { useResultToast } from './useResultToast';
 import type { EuiIconType } from '@elastic/eui/src/components/icon/icon';
 
 // Icons, checked by the type of the EUI icon names. EUI 124 has no "arrowDown".
 const ICON_MENU: EuiIconType = 'chevronSingleDown';
+const ICON_DOCS: EuiIconType = 'documentation';
 const ICON_COLUMNS: EuiIconType = 'eye';
 const ICON_EXPAND: EuiIconType = 'chevronSingleRight';
 const ICON_COLLAPSE: EuiIconType = 'chevronSingleDown';
@@ -115,9 +123,15 @@ export function ListTable<T extends object>({
   const { texts } = config;
   const idOf = (item: T) => String(item[config.itemId]);
 
-  const [search, setSearch] = useState('');
-  const [activeFilters, setActiveFilters] = useState<Record<string, string[]>>({});
-  const [openFilter, setOpenFilter] = useState<string | null>(null);
+  const fields = useMemo(() => queryFields(config.columns), [config.columns]);
+  const emptyQuery = useMemo(() => parseQuery('', fields), [fields]);
+  const [queryText, setQueryText] = useState(readHashQuery);
+  const [lastValid, setLastValid] = useState<ParsedQuery>(() => {
+    const first = parseQuery(readHashQuery(), fields);
+    return first.ok ? first.query : (emptyQuery as { ok: true; query: ParsedQuery }).query;
+  });
+  const [queryError, setQueryError] = useState<string | null>(null);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [pageIndex, setPageIndex] = useState(0);
   const [pageSize, setPageSize] = useState(loadPageSize);
   const [sort, setSort] = useState<SortState<T> | undefined>(config.defaultSort);
@@ -133,26 +147,29 @@ export function ListTable<T extends object>({
   const showResult = onResult ?? ownShowResult;
   const [pending, setPending] = useState<{ confirmation: Confirmation; run: () => ActionResult | void } | null>(null);
 
-  const hasFilter = search.trim() !== '' || Object.values(activeFilters).some((values) => values.length > 0);
+  const hasFilter = queryText.trim() !== '';
+
+  // Q5: the error shows after a short pause, not while the end user types "empfaenger:".
+  useEffect(() => {
+    const result = parseQuery(queryText, fields);
+    if (result.ok) {
+      setQueryError(null);
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setQueryError(result.message), 700);
+    return () => window.clearTimeout(timer);
+  }, [queryText, fields]);
 
   // Search, filter and sort in memory. The order of the filters does not change the result.
   const visibleItems = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase('de');
-    const result = items.filter((item) => {
-      const matchesSearch =
-        query === '' ||
-        config.searchFields.some((field) => String(item[field] ?? '').toLocaleLowerCase('de').includes(query));
-      const matchesFilters = Object.entries(activeFilters).every(
-        ([field, values]) => values.length === 0 || values.includes(String(item[field as keyof T] ?? '')),
-      );
-      return matchesSearch && matchesFilters;
-    });
+    // Q5: with an error, the table keeps the last valid result.
+    const result = executeQuery(lastValid, items, fields, config.searchFields);
     if (sort) {
       const sign = sort.direction === 'asc' ? 1 : -1;
       result.sort((a, b) => sign * compareValues(a[sort.field], b[sort.field]));
     }
     return result;
-  }, [items, search, activeFilters, sort, config.searchFields]);
+  }, [items, lastValid, fields, sort, config.searchFields]);
 
   const total = visibleItems.length;
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
@@ -184,21 +201,24 @@ export function ListTable<T extends object>({
 
   // A change of search or filter starts at page 1 and clears the selection, so that a bulk
   // action never changes a row that the user does not see.
+  const applyQuery = (text: string, parsed: ParsedQuery | null) => {
+    setQueryText(text);
+    if (parsed) {
+      setLastValid(parsed);
+      writeHashQuery(text);
+    }
+    setPageIndex(0);
+    clearSelection();
+  };
   const changeSearch = (value: string) => {
-    setSearch(value);
-    setPageIndex(0);
-    clearSelection();
+    const result = parseQuery(value, fields);
+    applyQuery(value, result.ok ? result.query : null);
   };
-  const changeFilter = (field: string, values: string[]) => {
-    setActiveFilters((current) => ({ ...current, [field]: values }));
-    setPageIndex(0);
-    clearSelection();
-  };
+  // A filter button changes the query; its text goes into the field (Q2: one state).
+  const changeFilterQuery = (next: ParsedQuery) => applyQuery(next.text, next);
   const resetFilters = () => {
-    setSearch('');
-    setActiveFilters({});
-    setPageIndex(0);
-    clearSelection();
+    applyQuery('', (emptyQuery as { ok: true; query: ParsedQuery }).query);
+    setQueryError(null);
   };
 
   const runAction = (confirmation: Confirmation | undefined, run: () => ActionResult | void) => {
@@ -324,76 +344,93 @@ export function ListTable<T extends object>({
         }
       : undefined;
 
+  // The filter buttons of the list as filters of the query (Q2). A click writes "status:(offen)".
+  const filterConfigs: SearchFilterConfig[] = (config.filters ?? []).flatMap((filter) => {
+    const field = fields.find((candidate) => candidate.column.field === filter.field);
+    if (!field) return [];
+    return [
+      {
+        type: 'field_value_selection' as const,
+        field: field.key,
+        name: filter.label,
+        multiSelect: 'or' as const,
+        options: filterValues(config, filter, items).map(({ value, label }) => ({ value, name: label })),
+      },
+    ];
+  });
+
+  // Q6: the help names the fields of this list, the operators and 3 examples (H-21, H-22, BU-11).
+  const syntaxHelp = (
+    <div style={{ maxWidth: '28em' }}>
+      <EuiTitle size="xxs">
+        <h3>Suchsyntax der {texts.plural}</h3>
+      </EuiTitle>
+      <EuiSpacer size="s" />
+      <EuiText size="s">
+        <p>
+          Felder:{' '}
+          {fields.map((field, index) => (
+            <span key={field.key}>
+              {index > 0 && ', '}
+              <EuiCode>{field.key}</EuiCode>
+            </span>
+          ))}
+        </p>
+        <p>
+          <EuiCode>:</EuiCode> enthält, <EuiCode>=</EuiCode> genau, <EuiCode>&gt;</EuiCode> <EuiCode>&gt;=</EuiCode>{' '}
+          <EuiCode>&lt;</EuiCode> <EuiCode>&lt;=</EuiCode> größer und kleiner, <EuiCode>-</EuiCode> nicht,{' '}
+          <EuiCode>OR</EuiCode> oder, Klammern gruppieren. Text ohne Feld sucht in{' '}
+          {fields
+            .filter((field) => config.searchFields.includes(field.column.field))
+            .map((field) => field.column.name)
+            .join(', ')}
+          .
+        </p>
+        <p>
+          Beispiele: <EuiCode>empfaenger:supermarkt</EuiCode>, <EuiCode>betrag&lt;-100 datum:11.2026</EuiCode>,{' '}
+          <EuiCode>-status:gebucht (kategorie:miete OR kategorie:energie)</EuiCode>
+        </p>
+      </EuiText>
+    </div>
+  );
+
   // ---- Toolbar: search, filters, "Filter zurücksetzen", "Spalten auswählen" (FL-9, TB-2) ----
+  // flexStart: the error line under the field does not move the buttons (defect of the first look).
   const toolbar = (
-    <EuiFlexGroup gutterSize="s" alignItems="center" wrap>
+    <EuiFlexGroup gutterSize="s" alignItems="flexStart" wrap>
       <EuiFlexItem grow style={{ minWidth: '16em' }}>
-        <EuiFieldSearch
-          fullWidth
-          value={search}
-          placeholder={texts.searchPlaceholder}
-          aria-label={texts.searchPlaceholder}
-          onChange={(event) => changeSearch(event.target.value)}
-          isClearable
-        />
+        {/* Q5: the error is under the field and EuiFormRow connects it with aria-describedby (E-17). */}
+        <EuiFormRow fullWidth isInvalid={queryError !== null} error={queryError ?? undefined}>
+          <EuiFieldSearch
+            fullWidth
+            value={queryText}
+            placeholder="empfaenger:supermarkt betrag<-50"
+            aria-label={texts.searchPlaceholder}
+            isInvalid={queryError !== null}
+            onChange={(event) => changeSearch(event.target.value)}
+            isClearable
+          />
+        </EuiFormRow>
       </EuiFlexItem>
-      {(config.filters ?? []).length > 0 && (
+      {filterConfigs.length > 0 && (
         <EuiFlexItem grow={false}>
-          <EuiFilterGroup>
-            {(config.filters ?? []).map((filter) => {
-              const values = filterValues(config, filter, items);
-              const active = activeFilters[filter.field] ?? [];
-              const options: EuiSelectableOption[] = values.map(({ value, label }) => ({
-                key: value,
-                label,
-                checked: active.includes(value) ? 'on' : undefined,
-              }));
-              return (
-                <EuiPopover
-                  key={filter.field}
-                  isOpen={openFilter === filter.field}
-                  closePopover={() => setOpenFilter(null)}
-                  panelPaddingSize="none"
-                  button={
-                    <EuiFilterButton
-                      iconType={ICON_MENU}
-                      iconSide="right"
-                      onClick={() => setOpenFilter(openFilter === filter.field ? null : filter.field)}
-                      isSelected={openFilter === filter.field}
-                      numFilters={values.length}
-                      hasActiveFilters={active.length > 0}
-                      numActiveFilters={active.length}
-                    >
-                      {filter.label}
-                    </EuiFilterButton>
-                  }
-                >
-                  <EuiSelectable
-                    aria-label={filter.label}
-                    listProps={{ isVirtualized: false }}
-                    searchable
-                    searchProps={{ placeholder: `${filter.label} durchsuchen`, compressed: true }}
-                    options={options}
-                    onChange={(next) =>
-                      changeFilter(
-                        filter.field,
-                        next.filter((option) => option.checked === 'on').map((option) => String(option.key)),
-                      )
-                    }
-                  >
-                    {(list, search) => (
-                      <div style={{ minWidth: '14em' }}>
-                        {search}
-                        {list}
-                      </div>
-                    )}
-                  </EuiSelectable>
-                </EuiPopover>
-              );
-            })}
-          </EuiFilterGroup>
+          <EuiSearchBarFilters filters={filterConfigs} query={lastValid} onChange={changeFilterQuery} />
         </EuiFlexItem>
       )}
+      <EuiFlexItem grow={false}>
+        <EuiPopover
+          isOpen={isHelpOpen}
+          closePopover={() => setIsHelpOpen(false)}
+          anchorPosition="downRight"
+          button={
+            <EuiButtonEmpty size="s" iconType={ICON_DOCS} onClick={() => setIsHelpOpen((open) => !open)}>
+              Suchsyntax
+            </EuiButtonEmpty>
+          }
+        >
+          {syntaxHelp}
+        </EuiPopover>
+      </EuiFlexItem>
       {hasFilter && (
         <EuiFlexItem grow={false}>
           <EuiButtonEmpty size="s" onClick={resetFilters}>

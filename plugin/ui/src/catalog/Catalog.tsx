@@ -28,7 +28,8 @@ function currentHash(): string {
 
 /** "#ereignis/plan" → the page "#ereignis" and the sub path "plan". */
 function splitHash(hash: string): { page: string; subPath?: string } {
-  const [page, ...rest] = hash.split('/');
+  // PROTOTYPE: the part after "?" holds the query of a list (Q7), not the page.
+  const [page, ...rest] = hash.split('?')[0].split('/');
   return { page, subPath: rest.length > 0 ? rest.join('/') : undefined };
 }
 
