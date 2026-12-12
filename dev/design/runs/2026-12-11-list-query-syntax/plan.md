@@ -92,8 +92,8 @@ State after the review (2026-12-12). "du" as in V-1. Each message ends with a pe
 | REF-E9 | The EUI page sends a generic search to `EuiFieldSearch`. This design uses `EuiSearchBar` for a generic list, because it has a syntax. IM table: "`EuiSearchBar` only for a query syntax". | no conflict: the list has a syntax now |
 | F-12, AP-6 | The value of `konto:` is the short name or the path? | Q3: both |
 | V-1 | The first draft said that no rule sets "Sie" or "du". V-1 sets "du" (review R6). | no conflict: the messages use "du" |
-| Q3, V-11 | Q3 set ASCII keys; the column titles have umlauts (review R8). | the help shows `empfänger`; `empfaenger` also works (confirm) |
-| Q6, CR-1 | Q6 listed the operator `OR`; CR-1 wants German text (review R7). | `ODER` is shown and accepted; `OR` also works (confirm) |
+| Q3, V-11 | Q3 set ASCII keys; the column titles have umlauts (review R8). | the help shows `empfänger`; `empfaenger` also works (confirmed 2026-12-12) |
+| Q6, CR-1 | Q6 listed the operator `OR`; CR-1 wants German text (review R7). | `ODER` is shown and accepted; `OR` also works (confirmed 2026-12-12) |
 
 ## 8. Prototype
 
