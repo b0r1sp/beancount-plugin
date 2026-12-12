@@ -1,6 +1,6 @@
 # Plan: Rebuild the report UI prototype from the components of plugin/ui
 
-Status: grilling (step 5), round 2. Section 9 holds the decisions. Open: the slices (section 11) and the decision about a new prototype (section 8). The model of `TimeChart` is in `research.md`.
+Status: grilling done (2026-12-12). Section 9 holds the decisions. The model of `TimeChart` is in `research.md`.
 
 ## 1. Goal
 
@@ -145,6 +145,8 @@ The terms "Budget" or "Plan", "Empfänger" or "Zahlungspartner" depend on Q1.
 | Q4 | How does the balance forecast get a band under the limit, a forecast series and a "today" marker? | The developer selected "extend `ThresholdChart`". With Q3a, `ThresholdChart` becomes a configuration of `TimeChart`, and `TimeChart` gets the band side "above" or "below", a dashed forecast series and a "today" marker. | PT-9, D-36 |
 | Q5 | What opens from a row of "Abweichungen"? | `DetailFlyout` (PT-8): budget, actual, deviation, note or "Notiz fehlt", the transactions of the month. Its link "Verlauf ansehen" opens `EventDetailPage` (PT-9) with the cumulative chart of the month. | PT-8, PT-9 |
 | Q7 | Where do the year and the horizon of the forecast go? | The page header shows the year ("Bericht 2026"); a year select only if the book has more years. The horizon 3, 6 or 12 months is an `EuiButtonGroup` in the chart panel of the tab "Prognose"; it sets the chart and the list of payments. Accepted conflict with FL-8 (section 7). | FL-8, C-31 |
+| Q9 | Are the slices T1 to T6 correct? | Yes (section 11). | — |
+| Q10 | Is a new prototype necessary? | No. The old prototype settled the layout; the components exist. | step 6 of `feature-design` |
 | Q8 | How does the list of upcoming payments show the months? | Plain `ListTable` sorted by date, the soonest first, the month in the date column. No group rows in `ListTable`. PG-9 is for transactions; planned payments are not transactions. | PT-4, PT-10, PG-9 |
 | Q6 | How does a real book reach the report? | Write the export again on `main` with tests: budget from `custom "plan"`, schedules, notes. `local.json` stays ignored by git. | PT-0 |
 
