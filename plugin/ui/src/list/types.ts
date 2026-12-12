@@ -15,7 +15,8 @@ export type Severity = 'unknown' | 'good' | 'neutral' | 'warning' | 'risk' | 'da
  * The type of a column. It sets the alignment, the width in `em`, the tabular numerals and the
  * format function (PG-4 to PG-7, CR-6):
  * - `text`: left, the width of the column configuration.
- * - `amount`: right, `formatAmount`, tabular numerals.
+ * - `amount`: right, `formatAmount` (or `formatWholeAmount` with `digits: 0`), tabular numerals.
+ *   A cell without a value (`null`) is empty.
  * - `number`: right, `formatCount`, tabular numerals.
  * - `date`: left, `formatDate`, tabular numerals.
  * - `status`: `EuiHealth` or `EuiBadge` with the text and the severity color (PG-11, HS-7).
@@ -41,6 +42,17 @@ export interface ListColumn<T> {
   sortable?: boolean;
   /** The column shows when the list opens. The default is true. "Spalten auswählen" changes it. */
   visible?: boolean;
+  /**
+   * Only for `amount`: 0 shows whole euros, for a sum that a chart of the page shows in whole
+   * euros (F-5). The default is 2.
+   */
+  digits?: 0 | 2;
+  /**
+   * The explanation of the column: a question-mark icon with this tooltip next to the title
+   * (PG-5, H-4). Start with the full term and write fewer than 40 words (H-5, H-6).
+   * In a sortable column, EUI shows the tooltip on the whole title and no icon button.
+   */
+  help?: string;
   /**
    * Only for `sparkline`, and required there: the accessible name of the chart in each row (D-31),
    * for example "Verlauf der Ausgaben bei Supermarkt Nord, Jänner–Dezember 2026".

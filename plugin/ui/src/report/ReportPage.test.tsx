@@ -5,7 +5,7 @@ import { demoHousehold } from '../demo/haushalt';
 import { NBSP } from '../format';
 import { stubChartSize } from '../test/chartSize';
 import { renderWithEui } from '../test/renderWithEui';
-import { parseReportPath, reportHash, ReportPage } from './ReportPage';
+import { forecastHash, parseReportPath, reportHash, ReportPage } from './ReportPage';
 import type { Book, ReportData } from './types';
 
 stubChartSize();
@@ -31,7 +31,7 @@ describe('ReportPage', () => {
     expect(screen.getByRole('heading', { name: 'Bericht', level: 1 })).toBeInTheDocument();
   });
 
-  it('shows the header, the badge "Testbuch", the chart of the expenses and two tabs', async () => {
+  it('shows the header, the badge "Testbuch", the chart of the expenses and the tabs', async () => {
     await renderReport(demo(), 'ausgaben');
     expect(screen.getByRole('heading', { name: 'Bericht 2026', level: 1 })).toBeInTheDocument();
     expect(screen.getByText('Buchungen bis 7. Dezember 2026.')).toBeInTheDocument();
@@ -42,7 +42,7 @@ describe('ReportPage', () => {
     expect(screen.getByText('Ausgegeben')).toBeInTheDocument();
     expect(screen.getByText('Erwartet bis Monatsende')).toBeInTheDocument();
     expect(screen.getByText('Budget')).toBeInTheDocument();
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Ausgaben', 'Einnahmen']);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Ausgaben', 'Einnahmen', 'Prognose']);
     expect(screen.getByRole('tab', { name: 'Ausgaben' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Einnahmen' })).toHaveAttribute('href', '#bericht/einnahmen');
     // One book: no year select. With a budget: no callout.
@@ -166,11 +166,26 @@ describe('ReportPage', () => {
 
 describe('parseReportPath and reportHash', () => {
   it('reads the tab and the year', () => {
-    expect(parseReportPath(undefined)).toEqual({ tab: 'ausgaben', year: undefined });
-    expect(parseReportPath('einnahmen')).toEqual({ tab: 'einnahmen', year: undefined });
-    expect(parseReportPath('einnahmen?jahr=2025')).toEqual({ tab: 'einnahmen', year: 2025 });
-    expect(parseReportPath('?jahr=2025')).toEqual({ tab: 'ausgaben', year: 2025 });
-    expect(parseReportPath('abc?jahr=x')).toEqual({ tab: 'ausgaben', year: undefined });
+    expect(parseReportPath(undefined)).toMatchObject({ tab: 'ausgaben', year: undefined });
+    expect(parseReportPath('einnahmen')).toMatchObject({ tab: 'einnahmen', year: undefined });
+    expect(parseReportPath('einnahmen?jahr=2025')).toMatchObject({ tab: 'einnahmen', year: 2025 });
+    expect(parseReportPath('?jahr=2025')).toMatchObject({ tab: 'ausgaben', year: 2025 });
+    expect(parseReportPath('abc?jahr=x')).toMatchObject({ tab: 'ausgaben', year: undefined });
+  });
+
+  it('reads the view and the horizon of the tab "Prognose" (PG-3)', () => {
+    expect(parseReportPath('prognose/zahlungen/6')).toEqual({ tab: 'prognose', year: undefined, view: 'zahlungen', months: 6 });
+    expect(parseReportPath('prognose/variabel/12?jahr=2025')).toEqual({ tab: 'prognose', year: 2025, view: 'variabel', months: 12 });
+    // An unknown view or horizon gives the default.
+    expect(parseReportPath('prognose')).toMatchObject({ view: 'zahlungen', months: 6 });
+    expect(parseReportPath('prognose/xyz/7')).toMatchObject({ view: 'zahlungen', months: 6 });
+    // The other tabs have no view and no horizon in the hash.
+    expect(parseReportPath('ausgaben/variabel/3')).toMatchObject({ tab: 'ausgaben', view: 'zahlungen', months: 6 });
+  });
+
+  it('writes the view and the horizon of the tab "Prognose"', () => {
+    expect(forecastHash({ view: 'zahlungen', months: 6 })).toBe('#bericht/prognose/zahlungen/6');
+    expect(forecastHash({ view: 'variabel', months: 3 }, 2025)).toBe('#bericht/prognose/variabel/3?jahr=2025');
   });
 
   it('writes the tab and the year', () => {

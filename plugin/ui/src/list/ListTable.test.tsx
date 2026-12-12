@@ -152,6 +152,36 @@ describe('ListTable columns (PG-4 to PG-7, PG-11, CR-6)', () => {
     expect(nameCell.innerHTML).not.toContain('right');
   });
 
+  it('shows whole euros with digits 0, and an empty cell for an amount without a value (F-5)', () => {
+    const config = makeConfig({
+      columns: [
+        { field: 'name', name: 'Name', type: 'text' },
+        { field: 'amount', name: 'Betrag', type: 'amount', digits: 0 },
+        { field: 'rest' as keyof Item & string, name: 'Rest', type: 'amount' },
+      ],
+    });
+    renderWithEui(<ListTable config={config} items={items.map((item) => ({ ...item, rest: null }))} />);
+    expect(screen.getByText('−1.235 €')).toBeInTheDocument();
+    expect(screen.queryByText(/,\d\d €/)).toBeNull();
+    const cells = within(bodyRows()[0]).getAllByRole('cell');
+    expect(cells[cells.length - 1].textContent?.replace(/[↦↵]/g, '')).toBe('');
+  });
+
+  it('puts a question-mark icon with a tooltip next to the title of a column with help (PG-5, H-4)', async () => {
+    const help = 'Betrag: der gebuchte Betrag der Buchung.';
+    const config = makeConfig({
+      columns: [
+        { field: 'name', name: 'Name', type: 'text' },
+        { field: 'amount', name: 'Betrag', type: 'amount', sortable: false, help },
+      ],
+    });
+    renderWithEui(<ListTable config={config} items={items} />);
+    const icon = screen.getByRole('button', { name: 'Erklärung' });
+    expect(icon.closest('th')).toHaveTextContent('Betrag');
+    fireEvent.mouseOver(icon);
+    expect(await screen.findByText(help)).toBeInTheDocument();
+  });
+
   it('sets the width of each column in em', () => {
     renderWithEui(<ListTable config={makeConfig()} items={items} />);
     const header = screen.getByRole('columnheader', { name: /Betrag/ });

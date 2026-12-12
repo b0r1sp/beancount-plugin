@@ -1,13 +1,15 @@
 // Columns of ListTable by column type (PT-10).
 // EUI pages (read December 2026, CR-15, IM-1): components/tables/basic/,
-// components/tables/layout-guidelines/, components/display/health/, components/display/badge/.
+// components/tables/layout-guidelines/, components/display/health/, components/display/badge/,
+// components/display/tooltip/ (plain text in a tooltip).
 // Rules: PG-4 (numbers and amounts right, text left), PG-5 (no wrap of amounts, numbers, dates),
 // PG-6 (width in em), PG-7 (tabular numerals), PG-11 and CR-4 (status with a text), HS-7, HS-9 and
 // PG-12 (status colors of the theme: 3:1 for the dot, 4.5:1 for the badge text), CR-6 and F-13
-// (values only through src/format.ts), C-18 to C-20 (sparkline), F-4 and CR-4 (change with an icon
-// and a text).
+// (values only through src/format.ts), F-5 (whole euros for a sum that a chart shows in whole
+// euros), PG-5 and H-4 (help of a column: a question-mark icon with a tooltip), C-18 to C-20
+// (sparkline), F-4 and CR-4 (change with an icon and a text).
 import { EuiBadge, EuiFlexGroup, EuiFlexItem, EuiHealth, EuiLink, type EuiBasicTableColumn } from '@elastic/eui';
-import { formatAmount, formatCount, formatDate } from '../format';
+import { formatAmount, formatCount, formatDate, formatWholeAmount } from '../format';
 import { ChangeIndicator } from '../trend/ChangeIndicator';
 import { Sparkline } from '../trend/Sparkline';
 import type { ColumnType, ListColumn, Severity, StatusConfig } from './types';
@@ -119,11 +121,22 @@ export function toEuiColumn<T extends object>(
     width: `${widthEm}em`,
     minWidth: `${widthEm}em`,
     truncateText: false,
+    // PG-5, H-4: nameTooltip puts a question-mark icon in the primary color with a tooltip next
+    // to the title (components/tables/basic/). src/i18n.ts gives the icon its name "Erklärung".
+    ...(column.help ? { nameTooltip: { content: column.help, iconProps: { color: 'primary' } } } : {}),
   } as const;
 
   switch (column.type) {
     case 'amount':
-      return { ...base, render: (value: number) => <span style={tabularNums}>{formatAmount(value)}</span> };
+      return {
+        ...base,
+        render: (value: number | null | undefined) =>
+          value === null || value === undefined ? (
+            ''
+          ) : (
+            <span style={tabularNums}>{column.digits === 0 ? formatWholeAmount(value) : formatAmount(value)}</span>
+          ),
+      };
     case 'number':
       return { ...base, render: (value: number) => <span style={tabularNums}>{formatCount(value)}</span> };
     case 'date':
