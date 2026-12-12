@@ -282,7 +282,7 @@ Paths are under `https://eui.elastic.co/docs/`. Read 2026-12-11.
 
 | Ticket | Visible result | Blocked by |
 | --- | --- | --- |
-| T0 | The rules and glossary rows for the gaps G1 to G13 of `review.md` are in the standards; `tests/test_design_docs.py` passes. Copies ADR 0006 to `dev/adr/`. | — |
+| T0 | The rules and glossary rows for the gaps G1 to G13 of `review.md` are in the standards; `tests/test_design_docs.py` passes. Copies ADR 0007 to `dev/adr/`. | — |
 | T1 | `TimeChart` (PT-12) with a catalog page `#zeitverlauf` that shows the four panels of the model in German, with demo data. `ThresholdChart` is a configuration of it; `#ereignis` looks the same. The 3 new format functions. | — |
 | T2 | App "Haushaltsbuch" on `index.html`, catalog on `katalog.html`. Demo household and report model. Page "Bericht 2026" with the tabs "Ausgaben" and "Einnahmen", the chart of the tab, the empty states and the info callout "Noch kein Budget". | T0, T1 |
 | T3 | `MonthGrid` (PT-13) with a catalog page, in the tabs "Ausgaben" and "Einnahmen" with the views and the popover "Begriffe". | T2 |

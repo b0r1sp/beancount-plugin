@@ -1,4 +1,4 @@
-# ADR 0006: Rebuild the report in plugin/ui with TimeChart and MonthGrid
+# ADR 0007: Rebuild the report in plugin/ui with TimeChart and MonthGrid
 
 Status: accepted, 2026-12-12
 
@@ -64,7 +64,8 @@ against the budget, the balance forecast with the overdraft limit, and the grid 
   - D-29: the legend of `TimeChart` is under the chart at each width.
 - After the merge of T0 to T6, the branch `claude/wonderful-feynman-036dsc` is deleted (R2).
 - Two ADRs have the number 0005 (`0005-demo-books.md`, `0005-eui-component-library.md`). This ADR
-  takes 0006. T0 copies it to `dev/adr/0006-report-in-plugin-ui.md`.
+  takes 0007, because ADR 0006 (spec branch and coordinator) came to main with PR #72. T0 copies
+  it to `dev/adr/0007-report-in-plugin-ui.md`.
 
 ## Sources
 
