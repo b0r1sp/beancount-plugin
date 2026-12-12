@@ -53,7 +53,10 @@ export interface VariableMonth {
   budget: number;
   /** The booked expenses of the month ("Schon ausgegeben"). 0 after the running month. */
   spent: number;
-  /** The budget minus the booked expenses, 0 at minimum ("In der Prognose"). */
+  /**
+   * The budget minus the booked expenses, 0 at minimum ("In der Prognose"). 0 on the last day of
+   * the running month: no day remains.
+   */
   inForecast: number;
 }
 
@@ -171,8 +174,16 @@ export function variableBudget(book: Book, months: Horizon): VariableMonth[] {
   const result: VariableMonth[] = [];
   for (let year = book.year, month = running; isoDay(year, month, 1) <= end; month === 12 ? ((year += 1), (month = 1)) : (month += 1)) {
     const budget = cents(variable.reduce((total, category) => total + (category.budget[month - 1] ?? 0), 0));
-    const spent = year === book.year && month === running ? cents(spentRunning) : 0;
-    result.push({ month: `${year}-${pad(month)}`, budget, spent, inForecast: Math.max(cents(budget - spent), 0) });
+    const isRunning = year === book.year && month === running;
+    const spent = isRunning ? cents(spentRunning) : 0;
+    // On the last day of the running month, no day remains for the rest of its budget.
+    const noDayLeft = isRunning && book.today === isoDay(year, month, daysIn(year, month));
+    result.push({
+      month: `${year}-${pad(month)}`,
+      budget,
+      spent,
+      inForecast: noDayLeft ? 0 : Math.max(cents(budget - spent), 0),
+    });
   }
   return result;
 }
@@ -285,6 +296,22 @@ export function dailyBalance(book: Book, months: Horizon): BalanceDay[] {
     result.push({ date, value: cents(balance), expected: true });
   }
   return result;
+}
+
+/**
+ * The lowest day of the first time that the expected balance is below zero: from the first
+ * expected day below zero to the last day before the balance is at zero or above again. `null`
+ * when the expected balance stays at zero or above. Below zero means below in whole euros.
+ */
+export function firstLowBelowZero(days: BalanceDay[]): BalanceDay | null {
+  const expected = days.filter((day) => day.expected);
+  const start = expected.findIndex((day) => Math.round(day.value) < 0);
+  if (start < 0) return null;
+  let lowest = expected[start];
+  for (let index = start; index < expected.length && Math.round(expected[index].value) < 0; index += 1) {
+    if (expected[index].value < lowest.value) lowest = expected[index];
+  }
+  return lowest;
 }
 
 /** The first day with the lowest expected balance, or `null` without an expected day. */

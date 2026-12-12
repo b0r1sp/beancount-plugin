@@ -85,12 +85,30 @@ describe('balanceChartConfig', () => {
   });
 });
 
+describe('balanceChartConfig for a book before its year', () => {
+  it('gives a description without a value when the book has no booked day', () => {
+    const early = { ...demoHousehold(), today: '2025-12-31' };
+    expect(configOf(early, 6).description).toBe('Das Buch hat noch keinen gebuchten Kontostand im Jahr 2026.');
+  });
+});
+
 describe('balanceWarning (E-20)', () => {
   it('tells the fact with its value and date, the largest payment before it and the recommendation', () => {
     expect(warningOf(demoHousehold(), 6)).toEqual({
       title: `Kontostand sinkt im März 2027 auf −421${NBSP}€`,
       body: `Die größte Zahlung davor ist „Küche“ am 15.03.2027 mit 16.200,00${NBSP}€. Verschiebe eine Zahlung oder bring Geld auf das Girokonto.`,
     });
+  });
+
+  it('names the first time below zero when the balance falls in each month', () => {
+    const book = demoHousehold();
+    // Without income, the balance falls: the first time below zero has no end within the horizon.
+    const falling: Book = { ...book, openingBalance: book.openingBalance - 15000, schedules: book.schedules.filter((schedule) => !schedule.account.startsWith('Income:') && schedule.year === undefined) };
+    const first = warningOf(falling, 3)!;
+    expect(first.title).toMatch(/^Kontostand sinkt im März 2027 auf −/);
+    // A time below zero that ends: the title names its month, not the lower balance of März 2027.
+    const dip: Book = { ...book, openingBalance: book.openingBalance - 14000 };
+    expect(warningOf(dip, 6)!.title).toMatch(/^Kontostand sinkt im Dezember 2026 auf −/);
   });
 
   it('gives no warning when the expected balance stays at zero or above', () => {

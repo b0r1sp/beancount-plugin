@@ -3,6 +3,7 @@ import {
   addDays,
   balanceToday,
   dailyBalance,
+  firstLowBelowZero,
   hasForecast,
   horizonEnd,
   largestPaymentBefore,
@@ -205,6 +206,18 @@ describe('variableBudget', () => {
     expect(variableBudget(over, 3)[0]).toEqual({ month: '2026-12', budget: 600, spent: 720.5, inForecast: 0 });
   });
 
+  it('puts 0 into the forecast on the last day of the running month: no day remains', () => {
+    const lastDay = book({ today: '2026-12-31' });
+    expect(variableBudget(lastDay, 3)[0]).toEqual({ month: '2026-12', budget: 600, spent: 100, inForecast: 0 });
+    expect(variableBudget(lastDay, 3)[1]).toMatchObject({ month: '2027-01', inForecast: 600 });
+    // The daily balance agrees: the first expected day takes only the share of Jänner.
+    const days = dailyBalance(lastDay, 3);
+    const today = days.find((day) => day.date === '2026-12-31')!.value;
+    // 01.01.2027 takes the 3 overdue payments of Dezember (+3.000, −50, −100) and 600 / 31 of the
+    // variable budget of Jänner, not the rest of Dezember.
+    expect(days.find((day) => day.date === '2027-01-01')!.value).toBeCloseTo(today + 3000 - 50 - 100 - 600 / 31, 2);
+  });
+
   it('uses the budget of each month, also in the next year', () => {
     const seasonal = { ...food, budget: flat(600).map((value, index) => (index === 0 ? 900 : value)) };
     expect(variableBudget(book({ categories: [salary, rent, phone, energy, seasonal] }), 3)[1]).toMatchObject({ month: '2027-01', budget: 900 });
@@ -261,6 +274,23 @@ describe('lowestExpected and largestPaymentBefore', () => {
     // 27.03.2027, before the salary. End of Februar: 8.710. März: − 1.000 − 50 − 100 − 9.000 − 27 × 600 / 31.
     expect(lowestExpected(dailyBalance(low, 3))).toEqual({ date: '2027-03-27', value: -1962.58, expected: true });
     expect(lowestExpected(dailyBalance(book({ today: '2027-01-15' }), 3))).toBeNull();
+  });
+
+  it('gives the lowest day of the first time below zero, not a later and lower day', () => {
+    const day = (date: string, value: number, expected = true) => ({ date, value, expected });
+    const days = [
+      day('2026-12-07', -50, false),
+      day('2026-12-08', 20),
+      day('2026-12-09', -100),
+      day('2026-12-10', -300),
+      day('2026-12-11', -0.4),
+      day('2026-12-12', -900),
+    ];
+    // −0,40 € shows as "0 €": the first time below zero ends there.
+    expect(firstLowBelowZero(days)).toEqual(day('2026-12-10', -300));
+    expect(lowestExpected(days)).toEqual(day('2026-12-12', -900));
+    expect(firstLowBelowZero(dailyBalance(low, 3))).toMatchObject({ date: '2027-03-27', value: -1962.58 });
+    expect(firstLowBelowZero(dailyBalance(book(), 3))).toBeNull();
   });
 
   it('gives the largest payment that takes money from the account up to a date', () => {

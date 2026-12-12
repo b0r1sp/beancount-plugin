@@ -8,12 +8,14 @@
 // time axis; the line "Jahreswechsel" marks the new year), D-33 (description with the main
 // message), E-20, T-2 and CR-2 (warning: the fact with its value and date, the cause, the
 // recommendation), F-2, F-5, F-8 and F-13 (each value through format.ts: whole euros for the
-// balance of the chart, 2 decimal places for a single payment), V-11 and the glossary (Gebucht,
-// Erwartet, Girokonto, Überziehungsrahmen).
+// balance of the chart, 2 decimal places for a single payment), V-11 and the glossary (Gebucht).
+// The words "Erwartet", "Girokonto" and "Überziehungsrahmen" come from the plan of spec #73,
+// section 4.
 import type { TimeChartProps } from '../chart/TimeChart';
 import { formatAmount, formatDate, formatMonth, formatMonthRange, formatWholeAmount } from '../format';
 import {
   addDays,
+  firstLowBelowZero,
   hasForecast,
   horizonEnd,
   largestPaymentBefore,
@@ -62,6 +64,7 @@ export function balanceDomainOf(values: number[], overdraftLimit: number): { min
 function describe(book: Book, days: BalanceDay[], end: string): string {
   const low = lowestExpected(days);
   if (!low) {
+    if (days.length === 0) return `Das Buch hat noch keinen gebuchten Kontostand im Jahr ${book.year}.`;
     const lowest = days.reduce((min, day) => (day.value < min.value ? day : min));
     return `Gebuchter Kontostand des Girokontos im Jahr ${book.year}. Der tiefste Stand ist ${formatWholeAmount(lowest.value)} im ${formatMonth(lowest.date)}.`;
   }
@@ -130,10 +133,12 @@ export interface BalanceWarning {
 /**
  * The warning when the expected balance goes below zero within the horizon, or `null`. `days` and
  * `payments` are the results of `dailyBalance()` and `upcomingPayments()` for the same horizon.
+ * The title names the lowest day of the first time below zero, so the user sees when the problem
+ * starts. A later and lower balance is in the chart.
  */
 export function balanceWarning(days: BalanceDay[], payments: UpcomingPayment[]): BalanceWarning | null {
-  const low = lowestExpected(days);
-  if (!low || !isBelowZero(low.value)) return null;
+  const low = firstLowBelowZero(days);
+  if (!low) return null;
   const largest = largestPaymentBefore(payments, low.date);
   const cause = largest
     ? `Die größte Zahlung davor ist „${largest.category}“ am ${formatDate(largest.date)} mit ${formatAmount(Math.abs(largest.amount))}.`

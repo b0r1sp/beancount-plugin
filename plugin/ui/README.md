@@ -111,16 +111,8 @@ The tab "Prognose" also keeps its view and its horizon in the hash:
 `3`, `6` and `12` months. The defaults are `zahlungen` and `6`. The other tabs keep the last view
 and horizon while the page stays open.
 
-The forecast uses these rules:
-
-- A payment of a schedule is "Bezahlt" when a transaction of the same category is at most 2 days
-  and 7,5 % away. It is "Überfällig" when its date is before `today` and no transaction matches. It
-  is "Fällig" from `today` to 7 days after `today`. Each later payment is "Geplant".
-- The list shows the payments from the first day of the running month to the end of the horizon.
-  The horizon ends on the last day of the month 3, 6 or 12 months after the running month.
-- The expected balance takes an overdue payment on the day after `today`. It spreads the variable
-  budget of a month, minus the booked expenses, over the remaining days of the month.
-- The schedules and the budget of the year of the book apply to the next year too.
+The comments at the top of `forecast.ts` and at `PaymentStatus` define the rules of the forecast:
+the status of a payment, the range of the list and the expected balance.
 
 The page has these states:
 

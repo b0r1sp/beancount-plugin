@@ -6,7 +6,8 @@
 // components/display/tooltip/ (short plain text), components/display/badge/ and
 // components/display/health/ (status through ListTable), components/display/empty-prompt/.
 // Rules: PG-3 (the view and the horizon are in the hash), FL-8 and C-31 (the horizon is in the panel
-// of the chart, exception Q7 of spec #73), F-7 (no-break space in "3 Monate"), PG-4 and PG-9 (planned
+// of the chart, exception Q7 of spec #73; the ranges "Nächste 3 Monate", "Nächste 6 Monate" and
+// "Nächste 12 Monate"), F-7 (no-break space in "Nächste 3 Monate"), PG-4 and PG-9 (planned
 // payments by date, the soonest first), F-3 (a list of both directions: outflows with "−"), F-5
 // (2 decimal places for a payment and "Kontostand danach", whole euros for the sums of a month),
 // F-8 (date "07.12.2026"), F-10 (month with its year), CR-13 and HS-1 to HS-5 with HS-9 (statuses
@@ -30,8 +31,8 @@ export const FORECAST_VIEWS = [
 export type ForecastViewId = (typeof FORECAST_VIEWS)[number]['id'];
 export const DEFAULT_FORECAST_VIEW: ForecastViewId = 'zahlungen';
 
-/** "3 Monate" with a no-break space (F-7). */
-export const horizonLabel = (months: Horizon): string => `${months}${NBSP}Monate`;
+/** "Nächste 3 Monate" with a no-break space: the ranges of a forecast (FL-8, F-7). */
+export const horizonLabel = (months: Horizon): string => `Nächste ${months}${NBSP}Monate`;
 
 /**
  * The control of the horizon (FL-8). Put it into the panel of the balance chart: it sets the
@@ -60,7 +61,7 @@ function paymentsConfig(months: Horizon): ListConfig<PaymentRow> {
       searchPlaceholder: 'Zahlungen durchsuchen',
       firstUse: {
         title: 'Keine kommenden Zahlungen',
-        body: `In den nächsten ${horizonLabel(months).replace('Monate', 'Monaten')} ist keine Zahlung geplant.`,
+        body: `In den nächsten ${months}${NBSP}Monaten ist keine Zahlung geplant.`,
       },
       noResults: { title: 'Keine Zahlungen gefunden', body: 'Keine Zahlung passt zum Filter.' },
     },
@@ -110,7 +111,8 @@ const VARIABLE_CONFIG: ListConfig<VariableRow> = {
   itemId: 'month',
   texts: {
     singular: 'Monat',
-    plural: 'Monaten',
+    plural: 'Monate',
+    pluralDative: 'Monaten',
     searchPlaceholder: 'Monate durchsuchen',
     firstUse: {
       title: 'Keine variablen Ausgaben',
@@ -151,12 +153,13 @@ export function ForecastTab({ book, view, months, payments, variable, onViewChan
     [variable],
   );
 
-  // A year that is complete has no forecast: the control of the view has no content to switch.
+  // A book whose `today` is not in its year has no forecast: the control of the view has no
+  // content to switch.
   if (!hasForecast(book)) {
     return (
       <EuiEmptyPrompt
         title={<h2>Keine Prognose für {book.year}</h2>}
-        body={<p>Das Jahr {book.year} ist abgeschlossen. Die Prognose gibt es nur für das laufende Jahr.</p>}
+        body={<p>Die Prognose gibt es nur für das laufende Jahr.</p>}
       />
     );
   }

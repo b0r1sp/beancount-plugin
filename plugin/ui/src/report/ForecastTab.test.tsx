@@ -40,7 +40,7 @@ describe('tab "Prognose": hash, horizon and chart', () => {
   it('selects the horizon and the view of the hash, and names the period in the chart title (PG-3, D-7)', async () => {
     await renderReport('prognose/zahlungen/6');
     expect(screen.getByRole('tab', { name: 'Prognose' })).toHaveAttribute('aria-selected', 'true');
-    expect(pressed('Zeitraum der Prognose')).toEqual([`6${NBSP}Monate`]);
+    expect(pressed('Zeitraum der Prognose')).toEqual([`Nächste 6${NBSP}Monate`]);
     expect(pressed('Ansicht der Prognose')).toEqual(['Kommende Zahlungen']);
     expect(
       screen.getByRole('heading', {
@@ -51,12 +51,12 @@ describe('tab "Prognose": hash, horizon and chart', () => {
     expect(screen.getByRole('columnheader', { name: /Kontostand danach/ })).toBeInTheDocument();
   });
 
-  it('offers the horizons with a no-break space and the two views (F-7)', async () => {
+  it('offers the ranges of a forecast with a no-break space and the two views (FL-8, F-7)', async () => {
     await renderReport('prognose');
     expect(within(group('Zeitraum der Prognose')).getAllByRole('button').map((button) => button.textContent)).toEqual([
-      `3${NBSP}Monate`,
-      `6${NBSP}Monate`,
-      `12${NBSP}Monate`,
+      `Nächste 3${NBSP}Monate`,
+      `Nächste 6${NBSP}Monate`,
+      `Nächste 12${NBSP}Monate`,
     ]);
     expect(within(group('Ansicht der Prognose')).getAllByRole('button').map((button) => button.textContent)).toEqual([
       'Kommende Zahlungen',
@@ -66,7 +66,7 @@ describe('tab "Prognose": hash, horizon and chart', () => {
 
   it('follows another hash: 3 months and the variable budget', async () => {
     await renderReport('prognose/variabel/3');
-    expect(pressed('Zeitraum der Prognose')).toEqual([`3${NBSP}Monate`]);
+    expect(pressed('Zeitraum der Prognose')).toEqual([`Nächste 3${NBSP}Monate`]);
     expect(pressed('Ansicht der Prognose')).toEqual(['Variable Ausgaben laut Budget']);
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Jänner 2026–März 2027');
   });
@@ -74,7 +74,7 @@ describe('tab "Prognose": hash, horizon and chart', () => {
   it('writes a new horizon and a new view into the hash', async () => {
     const onNavigate = vi.fn();
     await renderReport('prognose/variabel/6', demoHousehold(), onNavigate);
-    await userEvent.click(within(group('Zeitraum der Prognose')).getByRole('button', { name: `3${NBSP}Monate` }));
+    await userEvent.click(within(group('Zeitraum der Prognose')).getByRole('button', { name: `Nächste 3${NBSP}Monate` }));
     expect(onNavigate).toHaveBeenLastCalledWith('#bericht/prognose/variabel/3');
     await userEvent.click(within(group('Ansicht der Prognose')).getByRole('button', { name: 'Kommende Zahlungen' }));
     expect(onNavigate).toHaveBeenLastCalledWith('#bericht/prognose/zahlungen/6');
@@ -203,13 +203,14 @@ describe('tab "Prognose": lists', () => {
     await renderReport('prognose/zahlungen/6', { ...demoHousehold(), today: '2027-02-01' });
     expect(screen.getByRole('heading', { level: 2, name: /Jänner–Dezember 2026: gebucht$/ })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Keine Prognose für 2026' })).toBeInTheDocument();
+    expect(screen.getByText('Die Prognose gibt es nur für das laufende Jahr.')).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Zeitraum der Prognose' })).not.toBeInTheDocument();
     expect(screen.queryByText('Heute')).not.toBeInTheDocument();
   });
 });
 
 describe('warning callout for a low balance (E-20, B-3)', () => {
-  it.each(['ausgaben', 'einnahmen', 'prognose/variabel/6'])('shows on the tab "%s" with the link to the payments', async (subPath) => {
+  it.each(['ausgaben', 'einnahmen', 'unterschiede', 'prognose/variabel/6'])('shows on the tab "%s" with the link to the payments', async (subPath) => {
     await renderReport(subPath);
     const callout = screen.getByText(WARNING_TITLE).closest('.euiCallOut') as HTMLElement;
     expect(callout.className).toMatch(/warning/);
@@ -239,7 +240,7 @@ describe('warning callout for a low balance (E-20, B-3)', () => {
     );
   });
 
-  it.each(['ausgaben', 'einnahmen', 'prognose/zahlungen/12'])(
+  it.each(['ausgaben', 'einnahmen', 'unterschiede', 'prognose/zahlungen/12'])(
     'does not show on the tab "%s" when the expected balance stays above zero',
     async (subPath) => {
       await renderReport(subPath, calmBook());
