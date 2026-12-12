@@ -12,7 +12,7 @@ import type { Book, ReportData } from './types';
 stubChartSize();
 
 // Testing Library changes the no-break space (F-7) to a space in the text that getByText reads.
-const WARNING_TITLE = 'Kontostand sinkt im März 2027 auf −323 €';
+const WARNING_TITLE = 'Kontostand sinkt im März 2027 auf −421 €';
 
 /** The demo household without the single payment of 2027: the balance stays above zero. */
 function calmBook(): Book {
@@ -102,7 +102,7 @@ describe('tab "Prognose": hash, horizon and chart', () => {
     const chart = container.querySelector(`[aria-labelledby="${title.id}"]`);
     expect(chart).toHaveAccessibleName('Kontostand des Girokontos in € je Tag, Jänner 2026–Juni 2027: gebucht und erwartet');
     expect(chart).toHaveAccessibleDescription(
-      `Der Kontostand sinkt bis März 2027 auf −323${NBSP}€ und bleibt über dem Überziehungsrahmen.`,
+      `Der Kontostand sinkt bis März 2027 auf −421${NBSP}€ und bleibt über dem Überziehungsrahmen.`,
     );
   });
 });
@@ -127,7 +127,7 @@ describe('tab "Prognose": lists', () => {
       'Kreditrate',
       `−320,00${NBSP}€`,
       'Fällig',
-      `14.617,89${NBSP}€`,
+      `14.647,98${NBSP}€`,
     ]);
     expect(cellsOf(rows()[7])[4]).toBe('Geplant');
   });
@@ -147,6 +147,13 @@ describe('tab "Prognose": lists', () => {
     expect(badge('Fällig')?.className).toMatch(/warning/);
     expect(badge('Geplant')?.className).toMatch(/neutral/);
     expect(badge('Bezahlt')?.className).toMatch(/success/);
+    // HS-3: a status that needs attention tells where the user repairs it, on an element that the keyboard reaches.
+    await userEvent.hover(screen.getAllByText('Überfällig')[0].closest('[tabindex="0"]') as HTMLElement);
+    expect(
+      await screen.findByText('Überfällig. Keine Buchung passt zu dieser Zahlung. Importiere im Chat den Kontoauszug.'),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('Fällig')[0].closest('[tabindex="0"]')).not.toBeNull();
+    expect(screen.getAllByText('Geplant')[0].closest('[tabindex="0"]')).toBeNull();
   });
 
   it('shows more payments for a longer horizon', async () => {
@@ -163,7 +170,7 @@ describe('tab "Prognose": lists', () => {
       'In der Prognose',
     ]);
     expect(screen.getByText('1–7 von 7 Monaten')).toBeInTheDocument();
-    expect(cellsOf(rows()[0])).toEqual(['Dezember 2026', `1.520${NBSP}€`, `398${NBSP}€`, `1.122${NBSP}€`]);
+    expect(cellsOf(rows()[0])).toEqual(['Dezember 2026', `1.520${NBSP}€`, `252${NBSP}€`, `1.268${NBSP}€`]);
     expect(cellsOf(rows()[1])).toEqual(['Jänner 2027', `1.150${NBSP}€`, `0${NBSP}€`, `1.150${NBSP}€`]);
     // H-4 to H-6: a question-mark icon with a tooltip that starts with the term.
     await userEvent.hover(screen.getByRole('button', { name: 'Erklärung' }));

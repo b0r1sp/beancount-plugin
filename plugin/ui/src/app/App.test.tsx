@@ -41,6 +41,15 @@ describe('App "Haushaltsbuch"', () => {
     expect(title).toMatch(/^Einnahmen/);
   });
 
+  it('shows the view "Unterschied" of the year grid at #bericht/ausgaben/unterschied after a load (PG-3)', async () => {
+    renderApp('#bericht/ausgaben/unterschied');
+    expect(
+      await screen.findByRole('table', { name: 'Ausgaben 2026 je Kategorie und Monat in €: Unterschied' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Unterschied' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('link', { name: 'Bericht' })).toHaveAttribute('aria-current', 'page');
+  });
+
   it('follows a change of the hash to the other tab', async () => {
     renderApp('#bericht/ausgaben');
     expect(await screen.findByRole('tab', { name: 'Ausgaben' })).toHaveAttribute('aria-selected', 'true');
@@ -49,6 +58,24 @@ describe('App "Haushaltsbuch"', () => {
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
     expect(screen.getByRole('tab', { name: 'Einnahmen' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('shows the event page of a difference with a breadcrumb back to the open row (PT-9, PG-2)', async () => {
+    renderApp('#bericht/unterschiede/Expenses:Auto-04/verlauf');
+    expect(await screen.findByRole('heading', { name: /^Auto: 108\s€ unter Budget im April 2026$/, level: 1 })).toBeInTheDocument();
+    expect(breadcrumbs()).toEqual(['Haushaltsbuch', 'Bericht', 'Verlauf']);
+    const path = screen.getByRole('navigation', { name: 'Seitenpfad' });
+    expect(within(path).getByRole('link', { name: 'Bericht' })).toHaveAttribute(
+      'href',
+      '#bericht/unterschiede/Expenses:Auto-04',
+    );
+    // Back to the report: the tab "Unterschiede" with the details of the row.
+    act(() => {
+      window.location.hash = '#bericht/unterschiede/Expenses:Auto-04';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(screen.getByRole('heading', { name: 'Auto im April 2026', level: 2 })).toBeInTheDocument();
+    expect(breadcrumbs()).toEqual(['Haushaltsbuch', 'Bericht']);
   });
 
   it('shows the lists "Buchungen" and "Regeln" without the control of the catalog', () => {
@@ -68,6 +95,7 @@ describe('App "Haushaltsbuch"', () => {
   it('splits the hash into the page and the rest, also with a year and no tab', () => {
     expect(splitHash('#bericht')).toEqual({ page: '#bericht', subPath: undefined });
     expect(splitHash('#bericht/einnahmen?jahr=2025')).toEqual({ page: '#bericht', subPath: 'einnahmen?jahr=2025' });
+    expect(splitHash('#bericht/ausgaben/unterschied')).toEqual({ page: '#bericht', subPath: 'ausgaben/unterschied' });
     expect(splitHash('#bericht?jahr=2025')).toEqual({ page: '#bericht', subPath: '?jahr=2025' });
     expect(splitHash('#buchungen/b-60/verlauf')).toEqual({ page: '#buchungen', subPath: 'b-60/verlauf' });
   });

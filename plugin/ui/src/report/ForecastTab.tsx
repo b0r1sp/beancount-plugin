@@ -10,7 +10,7 @@
 // payments by date, the soonest first), F-3 (a list of both directions: outflows with "−"), F-5
 // (2 decimal places for a payment and "Kontostand danach", whole euros for the sums of a month),
 // F-8 (date "07.12.2026"), F-10 (month with its year), CR-13 and HS-1 to HS-5 with HS-9 (statuses
-// through StatusConfig as badges), H-4 to H-6 (help of "In der Prognose"), ST-1 and ST-2 (empty
+// through StatusConfig as badges; HS-3: a tooltip on "Fällig" and "Überfällig"), H-4 to H-6 (help of "In der Prognose"), ST-1 and ST-2 (empty
 // states without a button: the schedules change only in the chat), V-11 and the glossary
 // (Empfänger, Kategorie, Budget).
 import { useMemo } from 'react';
@@ -79,8 +79,17 @@ function paymentsConfig(months: Horizon): ListConfig<PaymentRow> {
       field: 'status',
       display: 'badge',
       values: {
-        overdue: { label: 'Überfällig', severity: 'danger' },
-        due: { label: 'Fällig', severity: 'warning' },
+        // HS-3: the tooltip tells where the user repairs the object.
+        overdue: {
+          label: 'Überfällig',
+          severity: 'danger',
+          tooltip: 'Überfällig. Keine Buchung passt zu dieser Zahlung. Importiere im Chat den Kontoauszug.',
+        },
+        due: {
+          label: 'Fällig',
+          severity: 'warning',
+          tooltip: 'Fällig. Die Zahlung kommt in den nächsten 7 Tagen. Prüfe den Kontostand danach.',
+        },
         planned: { label: 'Geplant', severity: 'neutral' },
         paid: { label: 'Bezahlt', severity: 'good' },
       },
@@ -111,13 +120,12 @@ const VARIABLE_CONFIG: ListConfig<VariableRow> = {
   },
   columns: [
     { field: 'label', name: 'Monat', type: 'text', widthEm: 10, sortable: false },
-    { field: 'budget', name: 'Budget', type: 'amount', digits: 0, sortable: false },
-    { field: 'spent', name: 'Schon ausgegeben', type: 'amount', digits: 0, sortable: false },
+    { field: 'budget', name: 'Budget', type: 'wholeAmount', sortable: false },
+    { field: 'spent', name: 'Schon ausgegeben', type: 'wholeAmount', sortable: false },
     {
       field: 'inForecast',
       name: 'In der Prognose',
-      type: 'amount',
-      digits: 0,
+      type: 'wholeAmount',
       sortable: false,
       help: 'In der Prognose: das Budget minus die schon gebuchten Ausgaben des Monats. Die Prognose verteilt den Betrag gleichmäßig auf die restlichen Tage.',
     },

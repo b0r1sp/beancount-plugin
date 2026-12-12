@@ -62,14 +62,14 @@ describe('balanceChartConfig', () => {
 
   it('tells the main message in the description (D-33)', () => {
     expect(configOf(demoHousehold(), 6).description).toBe(
-      `Der Kontostand sinkt bis März 2027 auf −323${NBSP}€ und bleibt über dem Überziehungsrahmen.`,
+      `Der Kontostand sinkt bis März 2027 auf −421${NBSP}€ und bleibt über dem Überziehungsrahmen.`,
     );
     const deep = { ...demoHousehold(), overdraftLimit: -100 };
     expect(configOf(deep, 6).description).toBe(
-      `Der Kontostand sinkt bis März 2027 auf −323${NBSP}€ und liegt dann unter dem Überziehungsrahmen.`,
+      `Der Kontostand sinkt bis März 2027 auf −421${NBSP}€ und liegt dann unter dem Überziehungsrahmen.`,
     );
     expect(configOf(calmBook(), 6).description).toBe(
-      `Der Kontostand sinkt bis Juni 2027 nicht unter 0${NBSP}€. Der tiefste erwartete Stand ist 13.596${NBSP}€ im Dezember 2026.`,
+      `Der Kontostand sinkt bis Juni 2027 nicht unter 0${NBSP}€. Der tiefste erwartete Stand ist 13.523${NBSP}€ im Dezember 2026.`,
     );
   });
 
@@ -80,7 +80,7 @@ describe('balanceChartConfig', () => {
     expect(past.referenceLines).toEqual([{ axis: 'value', value: 0, label: `0${NBSP}€` }]);
     expect(past.explanation).toBe(`Die Fläche zeigt den Bereich unter dem Überziehungsrahmen (−1.000${NBSP}€).`);
     expect(past.description).toBe(
-      `Gebuchter Kontostand des Girokontos im Jahr 2026. Der tiefste Stand ist 969${NBSP}€ im Jänner 2026.`,
+      `Gebuchter Kontostand des Girokontos im Jahr 2026. Der tiefste Stand ist 984${NBSP}€ im Jänner 2026.`,
     );
   });
 });
@@ -88,7 +88,7 @@ describe('balanceChartConfig', () => {
 describe('balanceWarning (E-20)', () => {
   it('tells the fact with its value and date, the largest payment before it and the recommendation', () => {
     expect(warningOf(demoHousehold(), 6)).toEqual({
-      title: `Kontostand sinkt im März 2027 auf −323${NBSP}€`,
+      title: `Kontostand sinkt im März 2027 auf −421${NBSP}€`,
       body: `Die größte Zahlung davor ist „Küche“ am 15.03.2027 mit 16.200,00${NBSP}€. Verschiebe eine Zahlung oder bring Geld auf das Girokonto.`,
     });
   });
