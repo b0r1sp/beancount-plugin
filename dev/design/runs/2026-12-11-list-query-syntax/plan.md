@@ -33,8 +33,9 @@ Toolbar of `ListTable`, one row, from left to right (Q2):
 
 Under the bar:
 
-- A link "Suchsyntax" with a documentation icon (H-21). It opens the `hint` popover: the fields of
-  this list with their type, the operators and 3 examples (H-22, BU-11).
+- A link "Suchsyntax anzeigen" with a documentation icon (H-21). It opens a pushed flyout
+  (review R15, H-11): the fields of this list with their type, the operators and 3 examples (H-22,
+  BU-11). Focus on the title, Escape and "Schließen" close it (H-24).
 - When the query has an error: one line in the danger color under the bar, connected with
   `aria-describedby` (E-17, REF-E9). The table keeps the last valid result.
 
@@ -42,20 +43,24 @@ The count line, the table, the pagination and the empty states do not change (TB
 
 ## 4. UI text
 
+State after the review (2026-12-12). "du" as in V-1. Each message ends with a period (L-11).
+
 | Element | Text (German) | Rule |
 | --- | --- | --- |
-| Placeholder | empfaenger:billa betrag>100 | H-18, H-20b |
-| Accessible name of the field | Buchungen durchsuchen (today the placeholder of `ListTable`) | H-18, A-4 |
-| Link to the help | Suchsyntax | H-21 |
-| Title of the help popover | Suchsyntax der Buchungen | H-22 |
-| Unknown field | „foo“ ist kein Feld dieser Liste. Felder: datum, empfaenger, konto, betrag, status. | E-12 to E-14 |
-| Wrong value | „12,5x“ ist kein Betrag. Beispiel: betrag>12,50 | E-12 to E-14, P-8 |
-| Wrong date | „32.01.2026“ ist kein Datum. Beispiel: datum>=01.01.2026 | E-12 to E-14, F-8 |
-| Syntax error | Die Suche ist unvollständig. Eine Klammer oder ein Anführungszeichen fehlt. | E-12 to E-14 |
-| No results | Keine Buchungen gefunden / Keine Buchung passt zur Suche. / Filter zurücksetzen | ST-2 |
-
-The texts do not address the end user. The language standard has no rule for "Sie" or "du"
-(gap, section 7). `plugin/ui/src/i18n.ts` uses "du" ("Du bist in einem Dialog.").
+| Placeholder | an example from the fields and the first item of the list: "empfänger:supermarkt" | H-20b, EUI `EuiFieldSearch` page |
+| Accessible name of the field | Buchungen durchsuchen (`texts.searchPlaceholder`) | H-18, A-4 |
+| Link to the help, under the field | Suchsyntax anzeigen (with a documentation icon) | H-21, CR-2 |
+| Title of the help flyout | Suchsyntax der Buchungen | H-22 |
+| Unknown field | „foo“ ist kein Feld dieser Liste. Verwende eines dieser Felder: datum, empfänger, kategorie, notiz, schlagwörter, status, betrag. | E-12 to E-14 |
+| Wrong number | „12x“ ist keine Zahl. Gib eine Zahl ein, zum Beispiel betrag>12,50. | E-12 to E-14, P-8 |
+| Wrong date | „32.01.2026“ ist kein Datum. Gib ein Datum ein, zum Beispiel datum>=01.01.2026. | E-12 to E-14, F-8 |
+| Open quote | Ein Anführungszeichen ist nicht geschlossen. Setz am Ende des Textes ein zweites Anführungszeichen. | E-12 to E-14 |
+| Open parenthesis | Eine Klammer ist nicht geschlossen. Ergänze die fehlende Klammer. | E-12 to E-14 |
+| "ODER" outside a group | „ODER“ steht nur in einer Klammer. Schreib zum Beispiel ( … ODER … ). | E-12 to E-14 |
+| Value missing at the end | Nach „status:“ fehlt ein Wert. Gib einen Wert ein oder lösch „status:“. | E-12 to E-14 |
+| Other parse error | „>“ passt an dieser Stelle nicht. Sieh in der Suchsyntax nach. / Die Suche passt nicht zur Suchsyntax. Sieh in der Suchsyntax nach. | E-8, E-14 |
+| Count line during an error | 1–3 von 3 Buchungen, Ergebnis der letzten gültigen Suche | FL-9, TB-2 |
+| No results | Keine Buchungen gefunden / Keine Buchung passt zur Suche oder zum Filter. / Filter zurücksetzen | ST-2 |
 
 ## 5. Rules that apply
 
@@ -86,7 +91,9 @@ The texts do not address the end user. The language standard has no rule for "Si
 | Gap | No rule for a query syntax in a search field: field keys, operators, error at the field. | Q3 to Q6: the ticket adds the rules to PT-10 and `help.md` |
 | REF-E9 | The EUI page sends a generic search to `EuiFieldSearch`. This design uses `EuiSearchBar` for a generic list, because it has a syntax. IM table: "`EuiSearchBar` only for a query syntax". | no conflict: the list has a syntax now |
 | F-12, AP-6 | The value of `konto:` is the short name or the path? | Q3: both |
-| Gap | No rule for the form of address ("Sie" or "du") in `text.md`. `src/i18n.ts` uses "du". | the texts avoid it |
+| V-1 | The first draft said that no rule sets "Sie" or "du". V-1 sets "du" (review R6). | no conflict: the messages use "du" |
+| Q3, V-11 | Q3 set ASCII keys; the column titles have umlauts (review R8). | the help shows `empfänger`; `empfaenger` also works (confirm) |
+| Q6, CR-1 | Q6 listed the operator `OR`; CR-1 wants German text (review R7). | `ODER` is shown and accepted; `OR` also works (confirm) |
 
 ## 8. Prototype
 
@@ -139,16 +146,31 @@ Filled in step 5 (grilling) and step 6 (selected variant).
 | Q7 | Search in the URL; out of scope | The query is in the hash (`#buchungen?q=betrag>100`). Out of scope: saved filters, `ORDER BY`, autocomplete, BQL. | PG-3 |
 | Q8 | Connection of the UI to the book | A separate spec, #71. The UI runs in the browser. Not in this spec. | — |
 | Q9 | Next step | Prototype of variant A in `#buchungen` (step 6). Result: section 8. | — |
+| P1 | `EuiSearchBar` cannot take German values | `EuiFieldSearch` with `EuiSearchBar.Query`; no `EuiSearchBar` component. Developer: "go on" (2026-12-12). | P-6, CR-15 |
+| P2 | Count on the filter buttons | Keep the own filter buttons of `ListTable`; they write their clause into the query text. | FL-9 |
+| P3 | Sign of an expense | The query uses the sign of the column: `betrag<-50`. The help says it. | F-3 |
+| P4 | German values after a filter click | Accepted, then removed by review R3: a click changes only its own clause. | CR-6, F-8 |
+| P5 | Parentheses form in the help | `status:(offen ODER neu)`, shown in the help as `( )` and `ODER`. | H-22 |
+| P6 | Alignment of the empty buttons | Repaired in the prototype (`minHeight` with `euiTheme.size.xxl`). | AP-15 |
 
 ## 10. EUI pages
 
+Read 2026-12-11 and 2026-12-12. P1: `EuiSearchBar` is not used as a component; its `Query` is.
+
 | Component | EUI page | Props used | "Do" and "Don't" items |
 | --- | --- | --- | --- |
-| `EuiSearchBar` | `components/forms/search-and-filter/search-bar/` | `query`, `onChange`, `box` (`schema`, `incremental`, `placeholder`, `aria-label`), `filters` (`field_value_selection`), `toolsRight`, `hint`, `showErrorTooltip={false}` | Be specific about what users can enter. Don't use an ellipsis. With `showErrorTooltip={false}`, show and announce the error yourself (`aria-describedby`). |
-| `EuiFilterButton` (inside the filters) | `components/navigation/buttons/filter-group/` | through `field_value_selection` | read (spec #41) |
-| `EuiButtonEmpty` | `components/navigation/buttons/button/` | "Filter zurücksetzen", "Suchsyntax" | read (spec #41) |
+| `EuiSearchBar.Query` | `components/forms/search-and-filter/search-bar/` | `Query.parse` with `schema` (`strict`, `fields`), `Query.execute` with `defaultFields`, `ast.getFieldClauses` | With an own error display, show and announce the error yourself. |
+| `EuiFieldSearch` | `components/forms/search-and-filter/search/` | `value`, `placeholder`, `aria-label`, `isInvalid`, `isClearable`, `fullWidth` | Do: the placeholder is a simple example of the syntax. Don't: start with "zum Beispiel"; use an ellipsis. |
+| `EuiFormRow` | `components/forms/layouts/row/`, `components/forms/layouts/validation/` | `isInvalid`, `error`, `helpText`, `fullWidth` | Do: tell what happened and how to fix it; be precise. |
+| `EuiLink` | `components/navigation/link/` | `onClick` | — |
+| `EuiFlyout`, `EuiFlyoutHeader`, `EuiFlyoutBody`, `EuiFlyoutFooter` | `components/containers/flyout/` | `type="push"`, `size="s"`, `ownFocus={false}`, `paddingSize="m"`, `aria-labelledby`, `onClose`; `hasBorder` | A push flyout has no focus trap, no Escape and no dialog role: manage focus and the screen reader output yourself. Use `aria-labelledby` with the heading id. Below `pushMinBreakpoint` (`l`) it is an overlay. |
+| `EuiPopover` | `components/containers/popover/` | filter buttons only (spec #41) | — |
+| `EuiDescriptionList` | `components/display/description-list/` | `listItems`, `type="column"`, `columnWidths`, `compressed` | — |
+| `EuiCode` | `components/display/code/` | children; `whiteSpace: nowrap` by style | For static code in read-only contexts. |
+| `EuiTitle` | `components/display/title/` | `size="xxs"` | — |
+| `EuiScreenReaderLive` | `utilities/accessibility/` | children, default `role="status"`, `aria-live="polite"` | Present from the first page load, not in a conditional wrapper. |
+| `EuiFilterGroup`, `EuiFilterButton`, `EuiSelectable` | `components/navigation/buttons/filter-group/` | `numFilters`, `hasActiveFilters`, `numActiveFilters` (P2) | read (spec #41) |
 | `EuiBasicTable` via `ListTable` | `components/tables/basic/` | unchanged | read (spec #41) |
-| `EuiFormRow` | `components/forms/layouts/row/`, `components/forms/layouts/validation/` | `isInvalid`, `error` for the error line | to read in step 6 |
 
 ## 11. Open question outside this spec: connection of the UI to the book
 
