@@ -7,8 +7,9 @@ that reverts the old one. The old change stays in the history, and you can see i
 
 ## When to reach for it
 
-Type `/beancount:undo [change]`. Use this when an import or an entry was wrong. Without the id
-of a change, Claude shows the recent changes and asks which change to undo.
+Type `/beancount:undo [commit id]`. The commit id is the id of a change. Use this when an import
+or an entry was wrong. Without an id, Claude shows the recent changes and asks which change to
+undo.
 
 ## Prerequisites
 
@@ -32,7 +33,8 @@ of a change, Claude shows the recent changes and asks which change to undo.
 
 A command for any time, usually after a wrong [`/beancount:ingest`](ingest.md).
 
-Details for the curious (MCP tools): [`history`](../mcp-tools.md#history), [`revert`](../mcp-tools.md#revert),
+Details for the curious (MCP tools): [`history`](../mcp-tools.md#history),
+[`revert`](../mcp-tools.md#revert),
 [`book_status`](../mcp-tools.md#book_status).
 
 Concept: [Git history and undo](../../learn.md#git-history-and-undo).

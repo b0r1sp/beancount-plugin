@@ -26,7 +26,7 @@ Claude shows:
 - the net income from 1 January to today,
 - the last five changes.
 
-For a question, Claude asks the book with a query. Beancount calculates the numbers, not Claude.
+For a question about the book, Beancount calculates the numbers, not Claude.
 
 ## It's working if
 
@@ -37,7 +37,8 @@ For a question, Claude asks the book with a query. Beancount calculates the numb
 
 A check that runs often, for example after each [`/beancount:ingest`](ingest.md).
 
-Details for the curious (MCP tools): [`book_status`](../mcp-tools.md#book_status), [`run_query`](../mcp-tools.md#run_query),
+Details for the curious (MCP tools): [`book_status`](../mcp-tools.md#book_status),
+[`run_query`](../mcp-tools.md#run_query),
 [`balances`](../mcp-tools.md#balances).
 
 Concept: [Beancount does the bookkeeping, not the LLM](../../learn.md#beancount-does-the-bookkeeping-not-the-llm).

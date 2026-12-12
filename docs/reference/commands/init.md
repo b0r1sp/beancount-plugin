@@ -29,8 +29,8 @@ folder, use [`/beancount:location`](location.md).
    [Location of your data](../../learn.md#location-of-your-data).
 3. The plugin creates the book: a folder of `.beancount` files with a history. If you gave a
    folder, the plugin saves it as the location of the book.
-4. You select the language of the starter chart: German (Austria) (`de-AT`, Austrian terms) or
-   English (`en`).
+4. You select the language of the starter chart: German (Austria), code `de-AT`, with German
+   account names and Austrian terms, or English, code `en`.
    Claude shows the accounts. You remove the accounts that you do not want. Then Claude opens
    the other accounts. You can decline the chart.
 

@@ -67,8 +67,10 @@ A step of a chain: [`/beancount:init`](init.md) once, then `/beancount:ingest` f
 statement, then [`/beancount:report`](report.md) or [`/beancount:assess`](assess.md) to see the
 numbers. To undo an import, use [`/beancount:undo`](undo.md).
 
-Details for the curious (MCP tools): [`propose_transactions`](../mcp-tools.md#propose_transactions),
-[`commit_proposal`](../mcp-tools.md#commit_proposal), [`stage_receipt`](../mcp-tools.md#stage_receipt),
+Details for the curious (MCP tools):
+[`propose_transactions`](../mcp-tools.md#propose_transactions),
+[`commit_proposal`](../mcp-tools.md#commit_proposal),
+[`stage_receipt`](../mcp-tools.md#stage_receipt),
 [`propose_receipt_transaction`](../mcp-tools.md#propose_receipt_transaction).
 
 Concepts: [Beancount does the bookkeeping, not the LLM](../../learn.md#beancount-does-the-bookkeeping-not-the-llm),

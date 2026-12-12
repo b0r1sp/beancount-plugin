@@ -14,7 +14,7 @@ the book in a different folder. To create a new book, use [`/beancount:init`](in
 | Argument | Result |
 | --- | --- |
 | None | Claude shows the folder, the source of the setting and whether a book exists there. |
-| A full path, for example `/Users/<you>/Documents/books` or `D:\finance\books` | The plugin saves the folder. Each command uses it from now on. |
+| A full path, for example `/Users/<you>/Documents/books` or `D:\finance\books` | The plugin saves the folder. The plugin uses it from now on. |
 | `default` | The plugin removes the saved folder. The book is again in `~/.beancount/main`. |
 
 ## The setting
