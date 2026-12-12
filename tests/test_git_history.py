@@ -95,6 +95,22 @@ def test_a_failed_commit_rolls_back(ledger, monkeypatch):
     assert gitbook.head(ledger.root) == head
 
 
+def test_a_failed_revert_commit_rolls_back(ledger, monkeypatch):
+    added = ledger.add_directives(COFFEE, "Add coffee")
+    before = files(ledger.root)
+    head = gitbook.head(ledger.root)
+
+    def broken(*args, **kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(ledger_module.porcelain, "commit", broken)
+    with pytest.raises(LedgerError, match="git revert failed: disk full"):
+        ledger.revert(added.commit)
+    assert files(ledger.root) == before
+    assert gitbook.head(ledger.root) == head
+    assert gitbook.is_clean(ledger.root)
+
+
 def test_a_revert_that_breaks_the_book_is_undone(ledger):
     # Reverting the commit that opened the accounts leaves a transaction on an
     # account that is not open: bean-check fails, the revert commit goes away.
@@ -160,8 +176,13 @@ def test_a_stalled_git_operation_times_out(ledger, monkeypatch):
     try:
         with pytest.raises(LedgerTimeoutError, match="`git log` did not finish within 0.2s"):
             ledger._git(lambda repo: release.wait(5), "log")
+        # While the stalled operation runs, the next one on the book is refused.
+        with pytest.raises(LedgerTimeoutError, match="`git log` did not finish"):
+            ledger.history()
     finally:
         release.set()
+    ledger_module._STALLED[ledger.root].join(5)
+    assert ledger.history(1)[0]["message"] == "Open accounts"
 
 
 def test_the_book_works_without_git_on_path(tmp_path, monkeypatch):

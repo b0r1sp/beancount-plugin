@@ -29,7 +29,7 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ### Changed
 
-- You do not install git any more. The plugin keeps the history of the book itself, in the same
+- You do not install the git program any more. The plugin keeps the history of the book itself, in the same
   hidden `.git` folder. Books that you made before keep their history and their undo. See
   [The book](learn.md#the-book).
 - The [quick start](quick-start/claude-desktop.md) needs no terminal: Claude installs uv

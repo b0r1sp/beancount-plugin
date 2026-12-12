@@ -82,9 +82,9 @@ The **book** is a folder of plain text files on your computer. The files have th
 `.beancount`. The file `main.beancount` is the start file. It includes the other files. You can
 open each file in a text editor. You select the folder of the book.
 
-The plugin also keeps a history of the book with **git**. git is a free system that saves each
-version of a set of files. git is part of the plugin: you do not install it. Thus, the book has a
-[history](#git-history-and-undo).
+The plugin also keeps a history of the book with **git**. git is a free format that saves each
+version of a set of files. The plugin reads and writes this format itself: you do not install
+the git program. Thus, the book has a [history](#git-history-and-undo).
 
 You create the book with [`/beancount:init`](reference/commands/init.md):
 

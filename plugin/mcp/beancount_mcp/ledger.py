@@ -1513,7 +1513,13 @@ class Ledger:
         message = (
             f'Revert "{subject}"\n\nThis reverts commit {target.id.decode("ascii")}.\n'
         )
-        porcelain.commit(repo, message=message.encode("utf-8"), sign=False)
+        try:
+            porcelain.commit(repo, message=message.encode("utf-8"), sign=False)
+        except BaseException:
+            # The revert is in the working tree and the index. Without this
+            # reset the next write would commit it under its own message.
+            porcelain.reset(repo, "hard", head)
+            raise
 
     # ---- plumbing --------------------------------------------------------
     def _commit(self, message: str, paths: list[str]) -> CommitResult:
@@ -1571,6 +1577,11 @@ class Ledger:
         ``LedgerError``: the callers roll back on every exception, so "the book
         is unchanged" is true when one reaches the user.
         """
+        stalled = _STALLED.get(self.root)
+        if stalled is not None and stalled.is_alive():
+            # An earlier operation on this book passed its budget and still
+            # runs. A second one now could commit beside it.
+            raise _git_timeout(stalled.name.removeprefix("beancount-git-"), GIT_TIMEOUT)
         outcome: dict[str, object] = {}
 
         def run() -> None:
@@ -1585,15 +1596,12 @@ class Ledger:
         worker.start()
         worker.join(budget)
         if worker.is_alive():
+            _STALLED[self.root] = worker
             # git is the only tool here that writes to the book. A stalled git
             # operation can leave a commit that did complete, or a stale
             # .git/index.lock that `flock` cannot clear because it is not a
             # lock this code holds, so the caller is told to look first.
-            raise LedgerTimeoutError(
-                f"`git {what}` did not finish within {budget:g}s and the call gave "
-                "up. The repository may be left mid-operation: check the history "
-                "of the book, and clear a stale .git/index.lock, before writing again."
-            )
+            raise _git_timeout(what, budget)
         error = outcome.get("error")
         if isinstance(error, (LedgerError, LedgerStateError)):
             raise error
@@ -1656,12 +1664,25 @@ class Ledger:
 
 
 # ---- git helpers (dulwich) ----------------------------------------------------
+# The worker of a git operation that passed GIT_TIMEOUT, for each book. A thread
+# cannot be killed as the git process was, so the next git operation on the book
+# waits for nothing and refuses while this worker still runs.
+_STALLED: dict[Path, threading.Thread] = {}
+
 # Hashes are shown with 7 digits, git's default for a repository of this size.
 _SHORT = 7
 
 # `<commit>` followed by `~N` and `^N` steps, as `git rev-parse` reads them.
 _REF_RE = re.compile(r"(?P<base>.+?)(?P<steps>(?:[~^]\d*)*)")
 _STEP_RE = re.compile(r"([~^])(\d*)")
+
+
+def _git_timeout(what: str, budget: float) -> LedgerTimeoutError:
+    return LedgerTimeoutError(
+        f"`git {what}` did not finish within {budget:g}s and the call gave up. The "
+        "repository may be left mid-operation: check the history of the book, and "
+        "clear a stale .git/index.lock, before writing again."
+    )
 
 
 def _head(repo: Repo) -> bytes | None:
