@@ -243,7 +243,40 @@ describe('ReportPage: year grid of the tabs "Ausgaben" and "Einnahmen" (PT-13)',
     expect(screen.queryByLabelText('Über Budget')).not.toBeInTheDocument();
   });
 
-  it('puts the selected view into the hash and keeps the year (PG-3)', async () => {
+  it('keeps the year and the view together in the hash (PG-3, FL-8)', async () => {
+    const user = userEvent.setup();
+    const lastYear: Book = {
+      ...demoHousehold(),
+      year: 2025,
+      transactions: demoHousehold().transactions.map((transaction) => ({
+        ...transaction,
+        date: transaction.date.replace('2026', '2025'),
+      })),
+    };
+    const data: ReportData = { books: [lastYear, demoHousehold()], isDemo: true };
+    const onNavigate = vi.fn();
+    await renderReport(data, 'einnahmen?jahr=2025', onNavigate);
+    await user.click(screen.getByRole('button', { name: 'Unterschied' }));
+    expect(onNavigate).toHaveBeenLastCalledWith('#bericht/einnahmen/unterschied?jahr=2025');
+  });
+
+  it('keeps the view when the user selects a year, and drops an unknown view (PG-3)', async () => {
+    const user = userEvent.setup();
+    const lastYear: Book = { ...demoHousehold(), year: 2025 };
+    const data: ReportData = { books: [lastYear, demoHousehold()], isDemo: true };
+    const onNavigate = vi.fn();
+    const { unmount } = renderWithEui(
+      <ReportPage subPath="ausgaben/budget" load={() => Promise.resolve(data)} onNavigate={onNavigate} />,
+    );
+    await user.selectOptions(await screen.findByLabelText('Jahr'), '2025');
+    expect(onNavigate).toHaveBeenLastCalledWith('#bericht/ausgaben/budget?jahr=2025');
+    unmount();
+    renderWithEui(<ReportPage subPath="ausgaben/xyz" load={() => Promise.resolve(data)} onNavigate={onNavigate} />);
+    await user.selectOptions(await screen.findByLabelText('Jahr'), '2025');
+    expect(onNavigate).toHaveBeenLastCalledWith('#bericht/ausgaben?jahr=2025');
+  });
+
+  it('puts the selected view into the hash (PG-3)', async () => {
     const user = userEvent.setup();
     const onNavigate = vi.fn();
     await renderReport(demo(), 'einnahmen', onNavigate);

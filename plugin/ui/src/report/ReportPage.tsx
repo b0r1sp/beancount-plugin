@@ -149,6 +149,9 @@ export function ReportPage({
   }
 
   const newestYear = books[0].year;
+  // An unknown view of the hash does not stay in the hash after a change of the year.
+  const { kind } = TABS.find((item) => item.id === tab)!;
+  const viewPath = gridViewPath(kind, parseGridView(view));
   const hashOf = (tabId: ReportTabId, ofYear: number = book.year, ofView?: string) =>
     reportHash(tabId, ofYear === newestYear ? undefined : ofYear, ofView);
 
@@ -161,7 +164,7 @@ export function ReportPage({
               compressed
               options={books.map((item) => ({ value: String(item.year), text: String(item.year) }))}
               value={String(book.year)}
-              onChange={(event) => onNavigate(hashOf(tab, Number(event.target.value), view))}
+              onChange={(event) => onNavigate(hashOf(tab, Number(event.target.value), viewPath))}
             />
           </EuiFormRow>,
         ]

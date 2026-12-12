@@ -267,7 +267,7 @@ shows all rows on one page: pagination cuts the groups apart (PG-13, an exceptio
   with the text "Über Budget". A month with a note has a comment icon with the text "Mit Notiz";
   the note is its tooltip. No mark uses color alone (CR-4, A-10).
 - **Base:** `MonthGrid` in `plugin/ui/src/grid/`, on a custom `EuiTable`. Not `EuiDataGrid`: it
-  cuts amounts and has no group rows
+  cuts amounts
   ([ADR 0007](../adr/0007-report-in-plugin-ui.md), Q3b). Use it as
   [`plugin/ui/README.md`](../../plugin/ui/README.md#use-monthgrid) tells. Layout reference:
   `YearGrid.tsx` of the prototype. Demo: `#monatsraster` on the catalog page.

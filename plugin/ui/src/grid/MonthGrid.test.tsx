@@ -156,16 +156,27 @@ describe('MonthGrid (PT-13)', () => {
 
   it('aligns amounts right, with tabular numerals and without a line break (PG-4, PG-5, PG-7)', () => {
     renderWithEui(<MonthGrid config={config()} />);
-    const row = screen.getByRole('rowheader', { name: 'Miete' }).closest('tr')!;
-    const cells = within(row).getAllByRole('cell');
-    expect(cells).toHaveLength(16);
-    for (const cell of cells) {
-      expect(cell.innerHTML).toContain('right');
-      const amount = within(cell).getByText(/€/);
-      expect(amount.style.fontVariantNumeric).toBe('tabular-nums');
-      expect(amount.style.whiteSpace).toBe('nowrap');
+    /** EUI writes the alignment of a cell into the class of its content element. */
+    const isRight = (cell: HTMLElement) => /-right/.test(cell.querySelector('.euiTableCellContent')!.className);
+    const footer = document.querySelector('tfoot') as HTMLElement;
+    // A category row, a group row and the footer row.
+    const rows = [
+      screen.getByRole('rowheader', { name: 'Miete' }).closest('tr')!,
+      screen.getByRole('rowheader', { name: 'Fixkosten' }).closest('tr')!,
+      footer.querySelector('tr')!,
+    ];
+    for (const row of rows) {
+      const cells = within(row).getAllByRole('cell').filter((cell) => cell.textContent !== 'Summe');
+      expect(cells).toHaveLength(16);
+      for (const cell of cells) {
+        expect(isRight(cell)).toBe(true);
+        const amount = within(cell).getByText(/€/);
+        expect(amount.style.fontVariantNumeric).toBe('tabular-nums');
+        expect(amount.style.whiteSpace).toBe('nowrap');
+      }
     }
-    expect(screen.getByRole('rowheader', { name: 'Miete' }).innerHTML).not.toContain('right');
+    expect(isRight(screen.getByRole('rowheader', { name: 'Miete' }))).toBe(false);
+    expect(isRight(within(footer).getByText('Summe').closest('td')!)).toBe(false);
   });
 
   it('formats a signed column and signed months with formatSignedAmount (F-4)', () => {

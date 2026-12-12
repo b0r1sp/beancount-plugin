@@ -2,11 +2,11 @@
 // and a footer row (pattern PT-13). One configuration object sets the content.
 // EUI pages (read December 2026, CR-15, IM-1):
 //   components/tables/custom/ (EuiTable from the low-level parts; `mobileOptions.header` on each
-//     EuiTableRowCell; `textOnly={false}` for a cell with elements; EuiTableFooter),
+//     EuiTableRowCell; EuiTableFooter),
 //   components/tables/layout-guidelines/ (`scrollableInline` with `tableLayout="auto"`,
 //     `responsiveBreakpoint={false}`, widths in em, numbers right, no wrap of amounts),
 //   components/display/tooltip/ (EuiIconTip: a focusable icon with plain text; the tooltip adds to
-//     the accessible name of the icon),
+//     the accessible name of the icon; `repositionOnScroll` in a container that scrolls),
 //   components/containers/popover/ (opened by a click on a focusable element, EuiPopoverTitle),
 //   components/display/description-list/ (`listItems` with title and description),
 //   components/display/empty-prompt/, components/navigation/buttons/button/ (EuiButtonEmpty).
@@ -127,7 +127,7 @@ export interface MonthGridProps {
 }
 
 const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
-// Widths in em (PG-6): the row name, a month ("−12.345 €" with two icons) and a year column.
+// Widths in em (PG-6): the row name (a longer name wraps and does not widen its column), a month ("−12.345 €" with two icons) and a year column.
 const NAME_WIDTH = '14em';
 const MONTH_WIDTH = '6.5em';
 const YEAR_MIN_WIDTH = '8em';
@@ -223,7 +223,7 @@ export function MonthGrid({ config, controls }: MonthGridProps) {
               <span style={textStyle}>
                 {cell.note !== undefined && (
                   <>
-                    <EuiIconTip type="comment" size="s" color="subdued" aria-label={texts.withNote} content={cell.note} />{' '}
+                    <EuiIconTip type="comment" size="s" color="subdued" aria-label={texts.withNote} content={cell.note} repositionOnScroll />{' '}
                   </>
                 )}
                 {cell.overBudget && (
@@ -236,6 +236,7 @@ export function MonthGrid({ config, controls }: MonthGridProps) {
                       aria-label={texts.overBudget}
                       content={texts.overBudget}
                       disableScreenReaderOutput
+                      repositionOnScroll
                     />{' '}
                   </>
                 )}
@@ -293,7 +294,12 @@ export function MonthGrid({ config, controls }: MonthGridProps) {
               <caption>{config.title}</caption>
             </EuiScreenReaderOnly>
             <EuiTableHeader>
-              <EuiTableHeaderCell scope="col" minWidth={NAME_WIDTH} sticky={{ side: 'start' }} style={ABOVE_ICONS}>
+              <EuiTableHeaderCell
+                scope="col"
+                width={NAME_WIDTH}
+                minWidth={NAME_WIDTH}
+                maxWidth={NAME_WIDTH}
+                sticky={{ side: 'start' }} style={ABOVE_ICONS}>
                 {config.rowColumnName}
               </EuiTableHeaderCell>
               {MONTHS.map((month) => (
