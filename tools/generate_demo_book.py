@@ -12,6 +12,10 @@ Usage (in the root directory of the repository):
 The generator uses a fixed seed. Run it again and git shows no change. Change
 the generator, run it, and commit the generator and the new files together.
 
+A payee or a narration names no month, no quarter and no year:
+create_demo_book shifts the dates by whole months, so the text would name
+another month or year than the date (Q40, Q41).
+
 One function for each target group. Each function returns the transactions;
 write() makes the files. Only fictional names: no real company, no real person.
 The public bodies (SVS, Finanzamt Österreich, Wirtschaftskammer) are not companies; the
@@ -37,12 +41,6 @@ DEMO_DIR = ROOT / "plugin" / "mcp" / "beancount_mcp" / "demo"
 START = date(2025, 1, 1)
 END = date(2026, 11, 30)
 CURRENCY = "EUR"
-
-MONTHS = (
-    "Jänner", "Februar", "März", "April", "Mai", "Juni",
-    "Juli", "August", "September", "Oktober", "November", "Dezember",
-)  # L-1: "Jänner", not "Januar"
-
 
 @dataclass
 class Txn:
@@ -138,7 +136,7 @@ def small_business(rng: random.Random) -> list[Txn]:
     def pay(day, payee, narration, account, amount, source=BANK):
         txns.append(Txn(day, payee, narration, [(account, amount), (source, -amount)]))
 
-    invoice_no = {2025: 0, 2026: 0}
+    invoice_no = 0  # running over the whole period, without a year (Q41)
     revenue = {2025: Decimal(0), 2026: Decimal(0)}
     bank = Decimal("6500.00")
     count_months = len(list(months()))
@@ -146,7 +144,6 @@ def small_business(rng: random.Random) -> list[Txn]:
     ad_months = set(rng.sample(range(count_months), 5))
 
     for index, (year, month) in enumerate(months()):
-        name = f"{MONTHS[month - 1]} {year}"
         last = calendar.monthrange(year, month)[1]
         first_new = len(txns)
 
@@ -171,30 +168,30 @@ def small_business(rng: random.Random) -> list[Txn]:
             else:
                 amount = Decimal(rng.randint(8, 18) * 50)
                 text = SERVICE_TEXT[kind]
-            invoice_no[year] += 1
+            invoice_no += 1
             revenue[year] += amount
             txns.append(Txn(paid, customer,
-                            f"Rechnung {year}-{invoice_no[year]:03d} {text}",
+                            f"Rechnung {invoice_no:03d} {text}",
                             [(BANK, amount), ("Income:Leistungen", -amount)]))
 
         # Fixed costs from the business account.
         rent = Decimal("480.00") if year == 2025 else Decimal("495.00")
         pay(workday(year, month, 1), "Bürogemeinschaft Beispielgasse",
-            f"Büromiete {name}", "Expenses:Raum:Miete", rent)
-        pay(workday(year, month, 5), "Mobilfunk Beispiel", f"Handy {name}",
+            "Büromiete", "Expenses:Raum:Miete", rent)
+        pay(workday(year, month, 5), "Mobilfunk Beispiel", "Handy",
             "Expenses:Buero:Telefon-Internet", Decimal("25.90"))
-        pay(workday(year, month, 5), "Glasfaser Muster", f"Internet {name}",
+        pay(workday(year, month, 5), "Glasfaser Muster", "Internet",
             "Expenses:Buero:Telefon-Internet", Decimal("39.90"))
         pay(workday(year, month, 10), "Versicherung Beispiel AG",
-            f"Betriebshaftpflicht {name}", "Expenses:Versicherungen:Betrieblich", Decimal("18.40"))
-        pay(workday(year, month, last), "Hausbank Beispiel", f"Kontoführung {name}",
+            "Betriebshaftpflicht", "Expenses:Versicherungen:Betrieblich", Decimal("18.40"))
+        pay(workday(year, month, last), "Hausbank Beispiel", "Kontoführung",
             "Expenses:Finanzen:Bankspesen", Decimal("9.80"))
 
         # Software subscriptions on the credit card.
         for i, (payee, text, amount) in enumerate(SOFTWARE):
             if i == 4 and index < 6:
                 continue  # the online storage starts in July 2025
-            pay(workday(year, month, 2 + i), payee, f"{text} {name}",
+            pay(workday(year, month, 2 + i), payee, text,
                 "Expenses:Buero:Software-Abos", amount, CARD)
 
         # Cash from the business account: more when the cash box is low.
@@ -262,11 +259,11 @@ def small_business(rng: random.Random) -> list[Txn]:
             pay(day(), "Akademie Beispiel", "Fortbildung",
                 "Expenses:Fortbildung-Fachliteratur", cents(rng, 290, 690))
         if month == 3:
-            pay(day(), "Wirtschaftskammer", f"Grundumlage {year}",
+            pay(day(), "Wirtschaftskammer", "Grundumlage",
                 "Expenses:Beitraege:WKO", Decimal("120.00") if year == 2025 else Decimal("124.00"))
         if month == 4:
             pay(day(), "Steuerberatung Muster",
-                f"Steuererklärung {year - 1}", "Expenses:Beratung:Steuerberatung",
+                "Steuererklärung", "Expenses:Beratung:Steuerberatung",
                 cents(rng, 600, 900))
 
         # Quarterly payments: SVS contributions, income tax prepayment, interest.
@@ -277,11 +274,11 @@ def small_business(rng: random.Random) -> list[Txn]:
             # prepayments fit the low profit of the book.
             svs = Decimal("1286.40") if year == 2025 else Decimal("1238.75")
             pay(workday(year, month, last), "SVS",
-                f"Beiträge {month // 3 + 1}. Quartal {year}",
+                "Beiträge",
                 "Expenses:Sozialversicherung:SVS", svs)
             tax = Decimal("150.00") if year == 2025 else Decimal("180.00")
             pay(workday(year, month, 15), "Finanzamt Österreich",
-                f"Einkommensteuer-Vorauszahlung {month // 3 + 1}. Quartal {year}",
+                "Einkommensteuer-Vorauszahlung",
                 "Equity:Privat:Entnahmen", tax)
         if month in (3, 6, 9, 12):
             interest = cents(rng, 0.12, 2.4)
@@ -297,7 +294,7 @@ def small_business(rng: random.Random) -> list[Txn]:
                 Decimal(0),
             )
             txns.append(Txn(workday(year, month, 20), "Hausbank Beispiel",
-                            f"Kreditkartenabrechnung {MONTHS[prev_month - 1]} {prev_year}",
+                            "Kreditkartenabrechnung",
                             [(CARD, bill), (BANK, -bill)]))
 
         # Private withdrawals: what the month left above a reserve of 4.000 €.
