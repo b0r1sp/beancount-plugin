@@ -1,6 +1,10 @@
 // PROTOTYPE (proto/2026-12-11-list-query-syntax): the search field has the query syntax feld:wert.
-// EUI pages read 2026-12-11: components/forms/search-and-filter/search-bar/ (EuiSearchBarFilters,
-// Query), components/navigation/buttons/filter-group/, components/forms/layouts/row/ (EuiFormRow error), components/containers/popover/.
+// EUI pages read 2026-12-11 and 2026-12-12 (CR-15, IM-1): components/forms/search-and-filter/search-bar/
+// (Query), components/forms/search-and-filter/search/ (EuiFieldSearch: the placeholder is an example
+// of the syntax), components/forms/layouts/row/ and components/forms/layouts/validation/ (EuiFormRow
+// with helpText and error), components/navigation/link/ (EuiLink), components/display/description-list/,
+// components/display/code/ (EuiCode), components/display/title/, components/containers/popover/,
+// utilities/accessibility/ (EuiScreenReaderLive), components/navigation/buttons/filter-group/.
 // ListTable: toolbar, count line, table, pagination and empty state of a list (pattern PT-10).
 // A tab of a page uses it without a page header; ListPage adds the page header.
 // EUI pages (read December 2026, CR-15, IM-1):
@@ -22,7 +26,7 @@
 // count line need the state of the selection outside the table. EuiBasicTable keeps only the
 // selection of the current page, so ListTable keeps the ids of all selected rows. EuiBasicTable
 // clears the selection on a change of the page, of the page size and of the sort order.
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   EuiBasicTable,
   EuiButton,
@@ -36,6 +40,13 @@ import {
   EuiFieldSearch,
   EuiFlexGroup,
   EuiFlexItem,
+  EuiFlyout,
+  EuiFlyoutBody,
+  EuiFlyoutFooter,
+  EuiFlyoutHeader,
+  EuiDescriptionList,
+  EuiIcon,
+  EuiScreenReaderLive,
   EuiFormRow,
   EuiLink,
   EuiPopover,
@@ -55,7 +66,7 @@ import {
   type EuiTableSortingType,
   type EuiSelectableOption,
 } from '@elastic/eui';
-import { executeQuery, parseQuery, queryFields, type ParsedQuery } from './querySyntax';
+import { executeQuery, formatHint, parseQuery, queryExamples, queryFields, replaceFieldClause, type ParsedQuery } from './querySyntax';
 import { formatCount, formatCountRange } from '../format';
 import { toEuiColumn } from './columns';
 import { PAGE_SIZE_OPTIONS, loadPageSize, savePageSize } from './pageSize';
@@ -133,6 +144,21 @@ export function ListTable<T extends object>({
   });
   const [queryError, setQueryError] = useState<string | null>(null);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
+  // R15: the help is a pushed flyout (H-11, H-21), so it does not cover the field. A push flyout
+  // does not move the focus and has no dialog role (EuiFlyout, components/containers/flyout/):
+  // the title gets the focus on open, EuiFlyout gives it back to the link on close.
+  const helpTitleId = useId();
+  const helpTitleRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!isHelpOpen) return undefined;
+    helpTitleRef.current?.focus();
+    // H-24 and EuiFlyout page: a push flyout does not close on Escape by itself.
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsHelpOpen(false);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [isHelpOpen]);
   const [openFilter, setOpenFilter] = useState<string | null>(null);
   const [pageIndex, setPageIndex] = useState(0);
   const [pageSize, setPageSize] = useState(loadPageSize);
@@ -349,54 +375,69 @@ export function ListTable<T extends object>({
   const keyOf = (field: string) => fields.find((candidate) => candidate.column.field === field)?.key;
   const activeValues = (field: string): string[] => {
     const key = keyOf(field);
-    const clause = key ? lastValid.getOrFieldClause(key) : undefined;
-    if (!clause) return [];
-    const values = Array.isArray(clause.value) ? clause.value : [clause.value];
-    return values.map((value) => String(value).toLocaleLowerCase('de'));
+    if (!key) return [];
+    // Both forms count: "status:offen" and "status:(offen ODER neu)". A negated clause does not.
+    return (lastValid.ast.getFieldClauses(key) ?? [])
+      .filter((clause) => clause.match === 'must')
+      .flatMap((clause) => (Array.isArray(clause.value) ? clause.value : [clause.value]))
+      .map((value) => String(value).toLocaleLowerCase('de'));
   };
+  // Review 3: the button changes only its own clause; the German values of the end user stay.
   const changeFilter = (field: string, values: string[]) => {
-    const key = keyOf(field);
-    if (!key) return;
-    let next = lastValid.removeOrFieldClauses(key);
-    values.forEach((value) => {
-      next = next.addOrFieldValue(key, value, true, 'eq');
-    });
-    applyQuery(next.text, next);
+    const queryField = fields.find((candidate) => candidate.column.field === field);
+    if (!queryField) return;
+    changeSearch(replaceFieldClause(queryText, queryField, values));
   };
 
-  // Q6: the help names the fields of this list, the operators and 3 examples (H-21, H-22, BU-11).
+  // Q6: the help names the fields of this list with type and format, the operators and examples
+  // from the data of the list (H-21, H-22, P-8, BU-11: 3 sections). Review 9: one operator per row,
+  // code does not wrap (EuiDescriptionList, components/display/description-list/; EuiCode,
+  // components/display/code/; EuiTitle, components/display/title/).
+  const code = (text: string) => <EuiCode style={{ whiteSpace: 'nowrap' }}>{text}</EuiCode>;
+  const examples = queryExamples(fields, items);
   const syntaxHelp = (
-    <div style={{ maxWidth: '28em' }}>
-      <EuiTitle size="xxs">
-        <h3>Suchsyntax der {texts.plural}</h3>
-      </EuiTitle>
-      <EuiSpacer size="s" />
+    <>
+      <EuiDescriptionList
+        compressed
+        type="column"
+        columnWidths={[1, 2]}
+        listItems={fields.map((field) => ({ title: code(field.label), description: formatHint(field) }))}
+      />
+      <EuiSpacer size="m" />
+      <EuiDescriptionList
+        compressed
+        type="column"
+        columnWidths={[1, 2]}
+        listItems={[
+          { title: code(':'), description: 'enthält' },
+          { title: code('='), description: 'ist genau' },
+          { title: code('>'), description: 'größer als' },
+          { title: code('>='), description: 'größer oder gleich' },
+          { title: code('<'), description: 'kleiner als' },
+          { title: code('<='), description: 'kleiner oder gleich' },
+          { title: code('-'), description: 'nicht, vor einem Feld' },
+          { title: code('ODER'), description: 'eine der Bedingungen' },
+          { title: code('( )'), description: 'gruppiert Bedingungen' },
+        ]}
+      />
+      <EuiSpacer size="m" />
       <EuiText size="s">
         <p>
-          Felder:{' '}
-          {fields.map((field, index) => (
-            <span key={field.key}>
-              {index > 0 && ', '}
-              <EuiCode>{field.key}</EuiCode>
-            </span>
-          ))}
-        </p>
-        <p>
-          <EuiCode>:</EuiCode> enthält, <EuiCode>=</EuiCode> genau, <EuiCode>&gt;</EuiCode> <EuiCode>&gt;=</EuiCode>{' '}
-          <EuiCode>&lt;</EuiCode> <EuiCode>&lt;=</EuiCode> größer und kleiner, <EuiCode>-</EuiCode> nicht,{' '}
-          <EuiCode>OR</EuiCode> oder, Klammern gruppieren: <EuiCode>status:(offen OR neu)</EuiCode>. Text ohne Feld sucht in{' '}
+          Text ohne Feld sucht in{' '}
           {fields
             .filter((field) => config.searchFields.includes(field.column.field))
             .map((field) => field.column.name)
             .join(', ')}
+          . Beispiele: {examples.map((example, index) => (
+            <span key={example}>
+              {index > 0 && ', '}
+              {code(example)}
+            </span>
+          ))}
           .
         </p>
-        <p>
-          Beispiele: <EuiCode>empfaenger:supermarkt</EuiCode>, <EuiCode>betrag&lt;-100 datum:11.2026</EuiCode> (Ausgaben sind negativ),{' '}
-          <EuiCode>-status:gebucht (kategorie:miete OR kategorie:energie)</EuiCode>
-        </p>
       </EuiText>
-    </div>
+    </>
   );
 
   // ---- Toolbar: search, filters, "Filter zurücksetzen", "Spalten auswählen" (FL-9, TB-2) ----
@@ -408,11 +449,23 @@ export function ListTable<T extends object>({
     <EuiFlexGroup gutterSize="s" alignItems="flexStart" wrap>
       <EuiFlexItem grow style={{ minWidth: '16em' }}>
         {/* Q5: the error is under the field and EuiFormRow connects it with aria-describedby (E-17). */}
-        <EuiFormRow fullWidth isInvalid={queryError !== null} error={queryError ?? undefined}>
+        {/* Review 11, 12: the help link is under the field (H-21), with a verb (CR-2). Review 4: the
+            error tells that the table shows the last valid search (FL-9). Review 14: a live region
+            announces the error (EuiScreenReaderLive, utilities/accessibility/). */}
+        <EuiFormRow
+          fullWidth
+          isInvalid={queryError !== null}
+          error={queryError ?? undefined}
+          helpText={
+            <EuiLink onClick={() => setIsHelpOpen((open) => !open)} aria-expanded={isHelpOpen}>
+              <EuiIcon type={ICON_DOCS} size="s" color="primary" aria-hidden /> Suchsyntax anzeigen
+            </EuiLink>
+          }
+        >
           <EuiFieldSearch
             fullWidth
             value={queryText}
-            placeholder="empfaenger:supermarkt betrag<-50"
+            placeholder={examples[0]}
             aria-label={texts.searchPlaceholder}
             isInvalid={queryError !== null}
             onChange={(event) => changeSearch(event.target.value)}
@@ -477,20 +530,6 @@ export function ListTable<T extends object>({
           </EuiFilterGroup>
         </EuiFlexItem>
       )}
-      <EuiFlexItem grow={false} style={buttonItemStyle}>
-        <EuiPopover
-          isOpen={isHelpOpen}
-          closePopover={() => setIsHelpOpen(false)}
-          anchorPosition="downRight"
-          button={
-            <EuiButtonEmpty size="s" iconType={ICON_DOCS} onClick={() => setIsHelpOpen((open) => !open)}>
-              Suchsyntax
-            </EuiButtonEmpty>
-          }
-        >
-          {syntaxHelp}
-        </EuiPopover>
-      </EuiFlexItem>
       {hasFilter && (
         <EuiFlexItem grow={false} style={buttonItemStyle}>
           <EuiButtonEmpty size="s" onClick={resetFilters}>
@@ -541,7 +580,9 @@ export function ListTable<T extends object>({
   const countLine =
     selectedCount === 0 ? (
       <EuiText size="s" color="subdued">
-        <p>{countText}</p>
+        {/* Review 4 (FL-9): during an error, the count line tells that the rows are of the last
+            valid search. In the count line, not under the field: 2 lines at maximum there (BU-10). */}
+        <p>{queryError ? `${countText}, Ergebnis der letzten gültigen Suche` : countText}</p>
       </EuiText>
     ) : (
       <EuiFlexGroup gutterSize="m" alignItems="center" responsive={false} wrap>
@@ -660,6 +701,30 @@ export function ListTable<T extends object>({
 
   return (
     <>
+      {/* Review 14: present from the first render, announces each new error (polite). */}
+      <EuiScreenReaderLive>{queryError ?? ''}</EuiScreenReaderLive>
+      {isHelpOpen && (
+        <EuiFlyout
+          type="push"
+          size="s"
+          ownFocus={false}
+          paddingSize="m"
+          aria-labelledby={helpTitleId}
+          onClose={() => setIsHelpOpen(false)}
+        >
+          <EuiFlyoutHeader hasBorder>
+            <EuiTitle size="s">
+              <h2 id={helpTitleId} ref={helpTitleRef} tabIndex={-1}>
+                Suchsyntax der {texts.plural}
+              </h2>
+            </EuiTitle>
+          </EuiFlyoutHeader>
+          <EuiFlyoutBody>{syntaxHelp}</EuiFlyoutBody>
+          <EuiFlyoutFooter>
+            <EuiButtonEmpty onClick={() => setIsHelpOpen(false)}>Schließen</EuiButtonEmpty>
+          </EuiFlyoutFooter>
+        </EuiFlyout>
+      )}
       <EuiSkeletonLoading
         isLoading={isLoading}
         contentAriaLabel={texts.plural}

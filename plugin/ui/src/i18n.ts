@@ -74,8 +74,6 @@ export const euiI18nMapping: Mapping = {
   // Filter buttons (ListTable, FL-9)
   'euiFilterButton.filterBadgeActiveAriaLabel': '{count} aktive Filter',
   'euiFilterButton.filterBadgeAvailableAriaLabel': '{count} Filter verfügbar',
-  // PROTOTYPE: filter buttons of EuiSearchBarFilters (ListTable, query syntax)
-  'euiFieldValueSelectionFilter.buttonLabelHint': 'Auswahl',
   // Popovers, dialogs and toasts (ListTable, ListPage)
   'euiPopover.screenReaderAnnouncement': 'Du bist in einem Dialog. Escape schließt ihn.',
   'euiModal.closeModal': 'Dialog schließen',
