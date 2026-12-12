@@ -150,7 +150,7 @@ export interface TimeChartProps {
   panel?: boolean;
 }
 
-/** The ids of the series as the legend shows them: each series and each projected part. */
+/** The labels of the legend entries: each series and each projected part. */
 export function legendEntries(series: TimeSeries[]): string[] {
   return series.flatMap((item) => (item.projected ? [item.label, item.projected.label] : [item.label]));
 }
@@ -259,6 +259,9 @@ export function TimeChart({
           <BarSeries
             key={part.id}
             {...common}
+            // The actual and the projected part share one slot of the time axis: they have no
+            // common date, so the stack puts each bar at its full width on its date.
+            stackAccessors={['x']}
             // D-35, D-37: the projected bars have a light fill with a texture in the same hue.
             barSeriesStyle={
               part.projected
@@ -435,7 +438,7 @@ function TimeLegend({ entries }: { entries: LegendItem[] }) {
       <EuiSpacer size="s" />
       <EuiFlexGroup gutterSize="m" responsive={false} wrap component="ul" aria-label="Legende">
         {entries.map((entry, index) => (
-          <EuiFlexItem key={entry.label} grow={false} component="li">
+          <EuiFlexItem key={index} grow={false} component="li">
             <EuiText size="xs">
               <span>
                 <svg width="16" height="10" aria-hidden="true" style={{ marginRight: 4, verticalAlign: 'middle' }}>

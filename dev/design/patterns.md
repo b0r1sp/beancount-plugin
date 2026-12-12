@@ -28,8 +28,7 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 `src/…` paths are in `plugin/report-ui-prototype/` on branch `claude/wonderful-feynman-036dsc`.
 PT-7 to PT-12 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
 (spec #41, [ADR 0005](../adr/0005-eui-component-library.md); PT-12: spec #73). PT-7 to PT-12 are
-built. The lists
-of PT-2, PT-4, PT-5 and PT-6 use PT-10.
+built. The lists of PT-2, PT-4, PT-5 and PT-6 use PT-10.
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 

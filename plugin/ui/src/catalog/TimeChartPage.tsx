@@ -110,7 +110,7 @@ export function TimeChartPage(_: { subPath?: string }) {
         </EuiFlexGroup>
         <EuiSpacer size="l" />
         <TimeChart
-          title="Ausgaben 2026 je Monat in €: ausgegeben, erwartet und Budget"
+          title="Ausgaben in € je Monat, 2026: ausgegeben, erwartet und Budget"
           subtitle={booked}
           link={{ label: 'Unterschiede ansehen', href: '#ereignis' }}
           description={`Ausgaben je Monat 2026 gegen das Budget von ${formatWholeAmount(DEMO_MONTH_BUDGET)}. ${formatCount(

@@ -165,7 +165,7 @@ error without `ariaLabel` or `ariaDescription`.
 1. Import the CSS file of `@elastic/charts` for the color mode, as step 1 of
    [Use EventDetailPage and ThresholdChart](#use-eventdetailpage-and-thresholdchart) tells.
 2. Write a `title` with the measure, the unit, the period and the split (D-7), for example
-   "Ausgaben 2026 je Monat in €: ausgegeben, erwartet und Budget". The axes have no title. Give a
+   "Ausgaben in € je Monat, 2026: ausgegeben, erwartet und Budget". The axes have no title. Give a
    `description` with the main message in one or two sentences (D-33). Set `titleLevel` when the
    page needs a level other than 2 (D-32).
 3. Set `unit`: `day` for one value per day (ISO date "2026-11-18"), `month` for one value per

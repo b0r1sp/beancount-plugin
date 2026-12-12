@@ -25,7 +25,7 @@ describe('Catalog page #zeitverlauf (PT-12)', () => {
       'Kontostand des Girokontos in € je Tag, Oktober 2026–März 2027: gebucht und erwartet',
       'Ausgaben für Lebensmittel in € je Tag, November 2026: Tageswert und Durchschnitt',
       'Ausgaben für Freizeit in € je Monat, Jänner–November 2026',
-      'Ausgaben 2026 je Monat in €: ausgegeben, erwartet und Budget',
+      'Ausgaben in € je Monat, 2026: ausgegeben, erwartet und Budget',
     ]);
     expect(screen.getByText(/Der Kontostand sinkt bis März 2027 auf −786/)).toBeInTheDocument();
     expect(screen.getByText(/am meisten der Oktober 2026 mit \+412/)).toBeInTheDocument();
