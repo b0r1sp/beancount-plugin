@@ -12,8 +12,11 @@ The changes of the plugin that you can see, for each release. The newest release
 - The [Guides](README.md#guides): one page for each task, for example
   [Import a bank statement](guides/import-a-bank-statement.md) and
   [Undo a change](guides/undo-a-change.md).
-- The [Reference](README.md#reference): one page for each command, one entry for each
-  MCP tool and each environment variable.
+- The [Reference](README.md#reference): one page for each command.
+- Two sections "Advanced" in the [index](README.md): "Advanced (needs a terminal)" has the
+  guide [Examine the book in Fava](guides/examine-the-book-in-fava.md). "Advanced: how the
+  plugin works" has one entry for each [MCP tool](reference/mcp-tools.md) and each
+  [environment variable](reference/environment.md).
 - The guide [Use the plugin from your phone](guides/use-the-plugin-from-your-phone.md): give a
   task to the Claude desktop app from the Claude app on your phone (not tested).
 - A starter chart of accounts for a small business: an Einnahmen-Ausgaben-Rechnung with the
@@ -26,6 +29,8 @@ The changes of the plugin that you can see, for each release. The newest release
 
 - The [quick start](quick-start/claude-desktop.md) needs no terminal: Claude installs uv and git
   from the **Code** tab. The commands to install them yourself are in a closed block.
+- [Learn](learn.md) and the command pages use plain words. Learn tells how to make a backup of
+  the book and how to show hidden folders.
 - The documentation for end users moved to `docs/`. The [index](README.md) links to each page.
 - The [README of the repository](https://github.com/b0r1sp/beancount-plugin#readme) is a landing
   page with a section for users and a section for developers.
