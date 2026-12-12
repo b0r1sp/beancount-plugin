@@ -53,6 +53,13 @@ describe('parseLocalBook', () => {
     expect(parseLocalBook(lines.join('\n'))).toEqual({ error: { line: 5 } });
   });
 
+  it('gives the line of a wrong character', () => {
+    // Line 5 gets a second comma.
+    const lines = fileText().split('\n');
+    lines[4] = `${lines[4]},`;
+    expect(parseLocalBook(lines.join('\n'))).toEqual({ error: { line: 5 } });
+  });
+
   it('gives the last line for a file that ends too early', () => {
     const text = fileText().split('\n').slice(0, 12).join('\n');
     expect(parseLocalBook(text)).toEqual({ error: { line: 12 } });
@@ -95,6 +102,7 @@ describe('errorLine', () => {
     expect(errorLine(text, 'JSON.parse: expected property name at line 3 column 2 of the JSON data')).toBe(3);
     expect(errorLine(text, 'Unexpected string in JSON at position 16')).toBe(3);
     expect(errorLine(text, 'Unexpected end of JSON input')).toBe(4);
+    expect(errorLine(text, `Unexpected token '"', ..."r": 2025\n "today": "x"... is not valid JSON`)).toBe(3);
   });
 
   it('gives null for a message without a place', () => {

@@ -13,7 +13,8 @@ not ignore.
 The file has the shape of the type `Book` in plugin/ui/src/report/types.ts:
 
 - year, today: `--year` and `--today`. Default for today: the date of the last transaction of the
-  bank account that is not after the current date. Default for the year: the year of today.
+  bank account that is not after the current date. Default for the year: the year of today. For a
+  past year, today is after the year, so each month of the year is complete.
 - transactions: one item for each posting on another account in a transaction of the bank account,
   from 1 January of the year to today. The tool cuts each account to `--depth` levels (default 3:
   Expenses:Wohnen:Miete). The amount is positive in the direction of the category: an expense for
@@ -29,7 +30,8 @@ The file has the shape of the type `Book` in plugin/ui/src/report/types.ts:
   no such entry, each month gets the monthly average of the year before.
 - schedules: the entries `2026-01-01 custom "schedule" Expenses:Wohnen:Miete 1150.00 EUR` with the
   metadata `payee:`, `day:`, `months: "1,4,7,10"` and `year:` (a single payment). Defaults: the
-  last part of the account, the day of the entry, each month. If the book has no such entry, the
+  last part of the account, the day of the entry, each month. A later entry for the same account
+  and payee replaces the earlier entry. If the book has no such entry, the
   tool finds monthly payments: one payment of the same category and payee in each of the last 4
   complete months, each amount within 10 % of their median.
 - notes: the entries
@@ -182,7 +184,9 @@ def bank_flows(entries, bank: str, depth: int, currency: str, notes: list[str]) 
         if others and rounding:
             max(others, key=lambda item: abs(item[1]))[1] += rounding
         for account, number in others:
-            flows.append(Flow(entry.date, cut(account, depth), payee, -number))
+            # A sub-account of the bank account keeps one level more than the bank account.
+            levels = max(depth, len(bank.split(":")) + 1) if account.startswith(bank + ":") else depth
+            flows.append(Flow(entry.date, cut(account, levels), payee, -number))
     return flows
 
 
@@ -275,6 +279,11 @@ def read_custom(entries, year: int, depth: int, notes: list[str]):
                 only_year = _meta(entry, "year", "jahr")
                 if only_year is not None:
                     schedule["year"] = int(only_year)
+                # A later entry for the same account and payee replaces the earlier entry.
+                schedules = [
+                    item for item in schedules
+                    if (item["account"], item["payee"]) != (schedule["account"], schedule["payee"])
+                ]
                 schedules.append(schedule)
             else:
                 month = parse_month(values[1], year)
@@ -322,7 +331,8 @@ def export(path: str | Path, bank: str, *, year: int | None = None, today: dt.da
     opening_flows, flows = split_opening(bank_flows(entries, bank, depth, currency, notes))
     if today is None:
         current = dt.date.today()
-        booked = [flow.date for flow in flows if flow.date <= current and (year is None or flow.date.year <= year)]
+        # For a past year, today is after the year: each month of the year is complete.
+        booked = [flow.date for flow in flows if flow.date <= current]
         today = max(booked, default=current)
     if year is None:
         year = today.year

@@ -76,8 +76,9 @@ function firstWrongEntry(value: Record<string, unknown>): string | null {
 
 /**
  * The line of a syntax error of `JSON.parse`, from 1. The browsers tell the place in different
- * ways: "(line 5 column 3)", "at line 5 column 3" or "at position 123". A text that ends too early
- * has its error in the last line. `null` when the message has no place.
+ * ways: "(line 5 column 3)", "at line 5 column 3", "at position 123" or a part of the text around
+ * the error ("Unexpected token ',', ...\"1,2,,3],\"... is not valid JSON"). A text that ends too
+ * early has its error in the last line. `null` when the message has no place.
  */
 export function errorLine(text: string, message: string): number | null {
   const line = /line (\d+)/.exec(message);
@@ -85,6 +86,11 @@ export function errorLine(text: string, message: string): number | null {
   const position = /position (\d+)/.exec(message);
   if (position) return text.slice(0, Number(position[1])).split('\n').length;
   if (/end of/i.test(message)) return text.trimEnd().split('\n').length;
+  // The quoted part has the error near its middle. Use it only when the text has it once.
+  const part = /, (?:\.\.\.)?"([\s\S]+)"(?:\.\.\.)? is not valid JSON$/.exec(message)?.[1];
+  if (part && text.indexOf(part) >= 0 && text.indexOf(part) === text.lastIndexOf(part)) {
+    return text.slice(0, text.indexOf(part) + Math.floor(part.length / 2)).split('\n').length;
+  }
   return null;
 }
 

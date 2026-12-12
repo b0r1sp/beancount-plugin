@@ -337,6 +337,32 @@ def test_today_defaults_to_the_last_transaction_of_the_bank_account(write_book):
     assert (book["year"], book["today"]) == (2025, "2025-04-07")
 
 
+def test_past_year_keeps_today_after_the_year(write_book):
+    """Each month of a past year is complete: today is not in the year."""
+    book = tool.export(write_book(household()), BANK, year=2025).book
+    assert book["year"] == 2025
+    assert book["today"] > "2025-12-31"
+    dates = [item["date"] for item in book["transactions"]]
+    assert dates[0] == "2025-01-03" and dates[-1] == "2025-12-28"
+
+
+def test_sub_account_of_the_bank_account_is_not_the_bank_account(write_book):
+    extra = "2024-01-01 open Assets:Bank:Giro:Unterkonto EUR\n" + txn(
+        "2026-05-05", "Unterkonto", "Assets:Bank:Giro:Unterkonto", "200.00"
+    )
+    book = run(write_book(household(extra))).book
+    assert category(book, "Assets:Bank:Giro:Unterkonto")["label"] == "Unterkonto"
+    assert all(item["account"] != BANK for item in book["categories"])
+
+
+def test_later_schedule_replaces_the_earlier_schedule(write_book):
+    later = '2026-06-03 custom "schedule" Expenses:Wohnen:Miete 990.00 EUR\n  payee: "Hausverwaltung"\n'
+    schedules = run(write_book(household(SCHEDULES + later))).book["schedules"]
+    rent = [item for item in schedules if item["account"] == "Expenses:Wohnen:Miete"]
+    assert [item["amount"] for item in rent] == [990.0]
+    assert len(schedules) == 3
+
+
 def test_unknown_bank_account_is_an_error(write_book):
     with pytest.raises(tool.ExportError, match="Assets:Bank:Andere"):
         tool.export(write_book(household()), "Assets:Bank:Andere", today=TODAY)
