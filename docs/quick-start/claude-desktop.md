@@ -50,9 +50,7 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 ```
 
 You can also use `brew install uv`, `winget install --id astral-sh.uv -e` or `pipx install uv`.
-
-[uv](https://docs.astral.sh/uv/) starts the MCP server of the plugin. On the first start, uv
-downloads Python 3.11+ and the dependencies.
+The site of [uv](https://docs.astral.sh/uv/) has more ways to install it.
 
 ### Install git
 
@@ -81,9 +79,9 @@ Use Cowork for your book: start a new Cowork task. The concept is in
 |---|---|
 | Cowork | Start a new Cowork task. |
 | The **Code** tab | Open a local session in the **Code** tab. |
-| A conversation in the new Claude experience | Start a new conversation. |
 
-The new Claude experience comes to the accounts in stages. The plugin is not tested there yet.
+You can also start a conversation in the new Claude experience. The plugin is not tested there
+yet. The new Claude experience comes to the accounts in stages.
 
 ## Steps
 
@@ -106,11 +104,11 @@ The new Claude experience comes to the accounts in stages. The plugin is not tes
    /beancount:init Household EUR
    ```
 
-8. Claude asks where to keep the book. Give a folder that you can see, for example
-   `Documents/Beancount`. The default folder `~/.beancount/main` is a hidden folder. See
+8. Claude asks where to keep the book. Give a folder that you can see, for example a folder
+   `Beancount` in your `Documents` folder. Claude makes the full path from it. The default folder `~/.beancount/main` is a hidden folder. See
    [Location of your data](../learn.md#location-of-your-data).
-9. Claude offers a starter list of accounts. Select the language of the account names:
-   German (Austria) or English. You can also decline the list.
+9. Claude offers a starter chart of accounts. Select the language of the account names:
+   German (Austria) or English. You can also decline the chart of accounts.
 
 The plugin is saved to your account. Thus, it is also available in the **Code** tab.
 
@@ -130,8 +128,7 @@ The [Reference](../README.md#reference) has all commands.
 
 1. If the message box shows "Chat" and "Cowork", select Cowork.
 2. Open the plugin in **Customize** > **Plugins**. Make sure that the plugin is enabled.
-3. Make sure that uv is installed. See [Before you start](#before-you-start). After the install,
-   quit the desktop app and start it again.
+3. Make sure that uv is installed. See [Before you start](#before-you-start).
 4. Make sure that the computer has a network connection for the first start.
 
 ## Get a new version
