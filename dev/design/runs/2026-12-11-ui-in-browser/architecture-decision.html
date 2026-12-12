@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Architecture decision: chat and browser on one MCP server</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #f5f5f5; --color-ink: #2d3142; --color-muted: #4f5d75; --color-accent: #bf4520;
+      --font-sans: 'Geist', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', 'Noto Serif', serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink); padding: 3rem 2rem; }
+    .frame { max-width: 1320px; margin: 0 auto; }
+    .diagram-container { width: 100%; overflow-x: auto; margin: 1rem 0 0.5rem; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 1rem; }
+    h2 { font-family: var(--font-serif); font-size: 1.5rem; font-weight: 400; letter-spacing: -0.01em; margin: 3rem 0 0.5rem; }
+    p, li { font-size: 0.9rem; line-height: 1.55; max-width: 84ch; }
+    p { margin-top: 0.5rem; }
+    ol, ul { margin: 0.5rem 0 0 1.25rem; }
+    code { font-family: var(--font-mono); font-size: 0.82em; }
+    table { border-collapse: collapse; margin-top: 1rem; font-size: 0.82rem; }
+    th, td { text-align: left; vertical-align: top; padding: 0.4rem 1rem 0.4rem 0; border-bottom: 1px solid rgba(45,49,66,0.12); max-width: 44ch; }
+    th { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-muted); font-weight: 500; }
+    .status { color: var(--color-muted); }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture decision · beancount-plugin · spec #71 · proposal</p>
+    <h1>Chat and browser on one MCP server</h1>
+    <p class="status">Status: proposal of the design run <code>2026-12-11-ui-in-browser</code>. The developer has decided Q1 to Q3, Q5 and Q6. All other questions are open. The tool names <code>open_ui</code>, <code>book_version</code>, <code>list_transactions</code>, <code>request_claude_task</code>, <code>list_claude_tasks</code> and <code>complete_claude_task</code> are proposals.</p>
+
+<h2>1. Components and interfaces</h2>
+<p>Two entry points, one process, one contract. The Claude desktop app and the browser page call the same MCP tools (I1). Only the Claude desktop app holds your Claude login (I2). The browser page holds only a token for the local page. Each write goes through the ledger (I4). A task for Claude goes through the inbox (I3).</p>
+<div class="diagram-container">
+<svg viewBox="0 0 1280 700" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="components-title components-desc">
+<title id="components-title">Components and interfaces</title>
+<desc id="components-desc">You use two entry points, the Claude desktop app and a browser page; both call the same MCP tools of one beancount-mcp process, which writes the book through the ledger and keeps tasks for Claude in an inbox; only the Claude desktop app holds the Claude login.</desc>
+<defs>
+<marker id="components-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+<marker id="components-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+<marker id="components-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+<marker id="components-arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#f5f5f5"/>
+<rect x="232" y="32" width="240" height="120" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<rect x="248" y="36" width="96" height="12" rx="2" fill="#f5f5f5"/>
+<text x="296" y="45" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">ANTHROPIC CLOUD</text>
+<rect x="232" y="168" width="1008" height="440" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<rect x="248" y="172" width="88" height="12" rx="2" fill="#f5f5f5"/>
+<text x="292" y="181" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">YOUR COMPUTER</text>
+<rect x="520" y="200" width="456" height="384" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<rect x="536" y="204" width="160" height="12" rx="2" fill="#f5f5f5"/>
+<text x="616" y="213" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">ONE PROCESS · beancount-mcp</text>
+<path d="M 152,376 H 176 Q 184,376 184,368 V 288 Q 184,280 192,280 H 246" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#components-arrow)"/>
+<path d="M 152,408 H 176 Q 184,408 184,416 V 512 Q 184,520 192,520 H 246" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#components-arrow)"/>
+<line x1="352" y1="240" x2="352" y2="138" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#components-arrow-link)"/>
+<line x1="456" y1="280" x2="550" y2="280" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#components-arrow)"/>
+<line x1="456" y1="520" x2="550" y2="520" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#components-arrow)"/>
+<line x1="640" y1="480" x2="640" y2="322" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#components-arrow)"/>
+<line x1="728" y1="280" x2="766" y2="280" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#components-arrow)"/>
+<path d="M 728,300 H 740 Q 748,300 748,308 V 512 Q 748,520 756,520 H 766" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#components-arrow)"/>
+<line x1="944" y1="280" x2="1038" y2="280" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#components-arrow)"/>
+<rect x="192" y="322" width="36" height="12" rx="2" fill="#f5f5f5"/>
+<text x="210" y="331" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CHAT</text>
+<rect x="192" y="458" width="40" height="12" rx="2" fill="#f5f5f5"/>
+<text x="212" y="467" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CLICK</text>
+<rect x="362" y="196" width="96" height="12" rx="2" fill="#f5f5f5"/>
+<text x="410" y="205" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">I2 · YOUR LOGIN</text>
+<rect x="469" y="262" width="68" height="12" rx="2" fill="#f5f5f5"/>
+<text x="503" y="271" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">I1 · STDIO</text>
+<rect x="471" y="502" width="64" height="12" rx="2" fill="#f5f5f5"/>
+<text x="503" y="511" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">I1 · HTTP</text>
+<rect x="650" y="394" width="68" height="12" rx="2" fill="#f5f5f5"/>
+<text x="684" y="403" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SAME TOOLS</text>
+<rect x="758" y="394" width="68" height="12" rx="2" fill="#f5f5f5"/>
+<text x="792" y="403" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">I3 · TASKS</text>
+<rect x="953" y="262" width="76" height="12" rx="2" fill="#f5f5f5"/>
+<text x="991" y="271" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">I4 · COMMIT</text>
+<rect x="248" y="72" width="208" height="64" rx="6" fill="#f5f5f5"/>
+<rect x="248" y="72" width="208" height="64" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+<rect x="256" y="78" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="270" y="87" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">LLM</text>
+<text x="352" y="112" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Anthropic API</text>
+<text x="352" y="127" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Claude models</text>
+<rect x="32" y="360" width="120" height="64" rx="6" fill="#f5f5f5"/>
+<rect x="32" y="360" width="120" height="64" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="40" y="366" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="56" y="375" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">USER</text>
+<text x="92" y="400" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">You</text>
+<text x="92" y="415" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">end user</text>
+<rect x="248" y="240" width="208" height="80" rx="6" fill="#f5f5f5"/>
+<rect x="248" y="240" width="208" height="80" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+<rect x="256" y="246" width="48" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="280" y="255" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ENTRY 1</text>
+<text x="352" y="278" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Claude desktop app</text>
+<text x="352" y="293" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">chat · commands · skill</text>
+<text x="352" y="306" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">holds your Claude login</text>
+<rect x="248" y="480" width="208" height="80" rx="6" fill="#f5f5f5"/>
+<rect x="248" y="480" width="208" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="256" y="486" width="76" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="294" y="495" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ENTRY 2 · NEW</text>
+<text x="352" y="518" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Browser page</text>
+<text x="352" y="533" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">plugin/ui · EUI</text>
+<text x="352" y="546" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">holds only a page token</text>
+<rect x="552" y="240" width="176" height="80" rx="6" fill="#f5f5f5"/>
+<rect x="552" y="240" width="176" height="80" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="560" y="246" width="20" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="570" y="255" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">I1</text>
+<text x="640" y="288" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">MCP tools</text>
+<text x="640" y="303" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">one contract · JSON</text>
+<rect x="552" y="480" width="176" height="80" rx="6" fill="#f5f5f5"/>
+<rect x="552" y="480" width="176" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="560" y="486" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="574" y="495" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">NEW</text>
+<text x="640" y="518" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">HTTP endpoint</text>
+<text x="640" y="533" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">127.0.0.1 · token</text>
+<text x="640" y="546" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Host · Origin check</text>
+<rect x="768" y="240" width="176" height="80" rx="6" fill="#f5f5f5"/>
+<rect x="768" y="240" width="176" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="776" y="246" width="20" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="786" y="255" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">I4</text>
+<text x="856" y="278" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Ledger</text>
+<text x="856" y="293" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">write lock · bean-check</text>
+<text x="856" y="306" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">git commit</text>
+<rect x="768" y="480" width="176" height="80" rx="6" fill="#f5f5f5"/>
+<rect x="768" y="480" width="176" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="776" y="486" width="52" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="802" y="495" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">I3 · NEW</text>
+<text x="856" y="518" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Claude task inbox</text>
+<text x="856" y="533" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">tasks for Claude</text>
+<text x="856" y="546" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">status for the page</text>
+<rect x="1040" y="240" width="168" height="80" rx="6" fill="#f5f5f5"/>
+<rect x="1040" y="240" width="168" height="80" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="1048" y="246" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="1066" y="255" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FILES</text>
+<text x="1124" y="288" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Book directory</text>
+<text x="1124" y="303" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">*.beancount · .git</text>
+<line x1="40" y1="636" x2="1240" y2="636" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="664" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+<rect x="120" y="654" width="20" height="14" rx="3" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="148" y="664" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">The one interface</text>
+<rect x="264" y="654" width="20" height="14" rx="3" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="292" y="664" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">From this plugin</text>
+<rect x="403" y="654" width="20" height="14" rx="3" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+<text x="431" y="664" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Claude: app or model</text>
+<rect x="563" y="654" width="20" height="14" rx="3" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<text x="591" y="664" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Data on disk</text>
+<line x1="681" y1="661" x2="709" y2="661" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#components-arrow)"/>
+<text x="717" y="664" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Local call</text>
+<line x1="797" y1="661" x2="825" y2="661" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#components-arrow-link)"/>
+<text x="833" y="664" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Call to the cloud</text>
+</svg>
+</div>
+
+    <table>
+      <tr><th>Interface</th><th>Contract</th><th>Who calls it</th><th>Credentials</th></tr>
+      <tr><td>I1 · MCP tools</td><td>The tools of <code>beancount-mcp</code> with JSON results. The one contract for both entry points.</td><td>The Claude desktop app over stdio. The browser page over HTTP on <code>127.0.0.1</code>.</td><td>stdio: none, a local child process. HTTP: a token in the URL, then a session cookie; local Host and Origin only.</td></tr>
+      <tr><td>I2 · Claude login</td><td>The connection of the Claude desktop app to the Anthropic API.</td><td>Only the Claude desktop app.</td><td>Your Claude login. The plugin never sees it.</td></tr>
+      <tr><td>I3 · Claude tasks</td><td>Create a task for Claude, read its status, complete it. Three tools of I1.</td><td>The browser page creates and reads. Claude lists and completes.</td><td>The same as I1.</td></tr>
+      <tr><td>I4 · Book</td><td>Each write: write lock, bean-check, one git commit. Each undo: <code>revert</code>.</td><td>Only the ledger of <code>beancount-mcp</code>.</td><td>Local files.</td></tr>
+    </table>
+
+<h2>2. Use case 1: open the view and read the book</h2>
+<p>Decided: <code>/beancount:report</code> opens the view (Q5), and a live server gives the data (Q6). Open: the same tools over HTTP (Q11), the server in the MCP process (Q12).</p>
+<div class="diagram-container">
+<svg viewBox="0 0 1280 660" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="uc1-title uc1-desc">
+<title id="uc1-title">Use case 1: open the view and read the book</title>
+<desc id="uc1-desc">You run the report command in the chat, the Claude desktop app gets a local URL from beancount-mcp and opens it, and the browser page loads the list of transactions with the same MCP tools.</desc>
+<defs>
+<marker id="uc1-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+<marker id="uc1-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+<marker id="uc1-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+<marker id="uc1-arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#f5f5f5"/>
+<line x1="128" y1="96" x2="128" y2="584" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="384" y1="96" x2="384" y2="584" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="640" y1="96" x2="640" y2="584" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="896" y1="96" x2="896" y2="584" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="1152" y1="96" x2="1152" y2="584" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<rect x="892" y="192" width="8" height="40" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
+<rect x="892" y="312" width="8" height="40" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
+<rect x="892" y="392" width="8" height="120" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
+<line x1="128" y1="152" x2="384" y2="152" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc1-arrow)"/>
+<line x1="384" y1="192" x2="892" y2="192" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc1-arrow)"/>
+<line x1="892" y1="232" x2="384" y2="232" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc1-arrow)"/>
+<line x1="384" y1="272" x2="640" y2="272" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc1-arrow-open)"/>
+<line x1="640" y1="312" x2="892" y2="312" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc1-arrow)"/>
+<line x1="892" y1="352" x2="640" y2="352" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc1-arrow)"/>
+<line x1="640" y1="392" x2="892" y2="392" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc1-arrow)"/>
+<line x1="900" y1="432" x2="1152" y2="432" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc1-arrow)"/>
+<line x1="1152" y1="472" x2="900" y2="472" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc1-arrow)"/>
+<line x1="892" y1="512" x2="640" y2="512" stroke="#bf4520" stroke-width="1.4" marker-end="url(#uc1-arrow-accent)"/>
+<line x1="640" y1="552" x2="128" y2="552" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc1-arrow)"/>
+<rect x="202" y="136" width="108" height="12" rx="2" fill="#f5f5f5"/>
+<text x="256" y="145" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">/BEANCOUNT:REPORT</text>
+<rect x="458" y="176" width="108" height="12" rx="2" fill="#f5f5f5"/>
+<text x="512" y="185" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">OPEN_UI() · STDIO</text>
+<rect x="722" y="216" width="92" height="12" rx="2" fill="#f5f5f5"/>
+<text x="768" y="225" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">URL WITH TOKEN</text>
+<rect x="470" y="256" width="84" height="12" rx="2" fill="#f5f5f5"/>
+<text x="512" y="265" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">OPENS THE URL</text>
+<rect x="718" y="296" width="100" height="12" rx="2" fill="#f5f5f5"/>
+<text x="768" y="305" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">GET PAGE · TOKEN</text>
+<rect x="704" y="336" width="128" height="12" rx="2" fill="#f5f5f5"/>
+<text x="768" y="345" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">PAGE · SESSION COOKIE</text>
+<rect x="690" y="376" width="156" height="12" rx="2" fill="#f5f5f5"/>
+<text x="768" y="385" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LIST_TRANSACTIONS() · HTTP</text>
+<rect x="984" y="416" width="80" height="12" rx="2" fill="#f5f5f5"/>
+<text x="1024" y="425" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">READ · PARSE</text>
+<rect x="998" y="456" width="52" height="12" rx="2" fill="#f5f5f5"/>
+<text x="1024" y="465" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ENTRIES</text>
+<rect x="728" y="496" width="80" height="12" rx="2" fill="#f5f5f5"/>
+<text x="768" y="505" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ROWS AS JSON</text>
+<rect x="466" y="536" width="92" height="12" rx="2" fill="#f5f5f5"/>
+<text x="512" y="545" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LIST BUCHUNGEN</text>
+<rect x="40" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="40" y="40" width="176" height="56" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="48" y="46" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="64" y="55" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">USER</text>
+<text x="128" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">You</text>
+<text x="128" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">end user</text>
+<rect x="296" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="296" y="40" width="176" height="56" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+<rect x="304" y="46" width="48" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="328" y="55" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ENTRY 1</text>
+<text x="384" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Claude desktop app</text>
+<text x="384" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">chat · your login</text>
+<rect x="552" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="552" y="40" width="176" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="560" y="46" width="48" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="584" y="55" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ENTRY 2</text>
+<text x="640" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Browser page</text>
+<text x="640" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">plugin/ui</text>
+<rect x="808" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="808" y="40" width="176" height="56" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="816" y="46" width="20" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="826" y="55" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">I1</text>
+<text x="896" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">beancount-mcp</text>
+<text x="896" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">MCP tools</text>
+<rect x="1064" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="1064" y="40" width="176" height="56" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="1072" y="46" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="1090" y="55" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FILES</text>
+<text x="1152" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Book directory</text>
+<text x="1152" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">*.beancount · git</text>
+<line x1="40" y1="608" x2="1240" y2="608" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="636" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+<line x1="120" y1="633" x2="148" y2="633" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc1-arrow)"/>
+<text x="156" y="636" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Call</text>
+<line x1="204" y1="633" x2="232" y2="633" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc1-arrow)"/>
+<text x="240" y="636" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Answer</text>
+<line x1="299" y1="633" x2="327" y2="633" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc1-arrow-open)"/>
+<text x="335" y="636" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">No answer expected</text>
+<line x1="456" y1="633" x2="484" y2="633" stroke="#bf4520" stroke-width="1.4" marker-end="url(#uc1-arrow-accent)"/>
+<text x="492" y="636" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">The result that counts</text>
+</svg>
+</div>
+<h2>3. Use case 2: a change in the chat, and the page stays current</h2>
+<p>The chat rule stays: Claude shows the change and waits for a yes. The page asks for the version of the book and loads the data again after a change. Open: polling or a push, and the interval.</p>
+<div class="diagram-container">
+<svg viewBox="0 0 1280 764" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="uc2-title uc2-desc">
+<title id="uc2-title">Use case 2: a change in the chat, and the page stays current</title>
+<desc id="uc2-desc">You add a rule in the chat, beancount-mcp commits it to the book, and the open browser page finds the new version of the book and loads the list again.</desc>
+<defs>
+<marker id="uc2-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+<marker id="uc2-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+<marker id="uc2-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+<marker id="uc2-arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#f5f5f5"/>
+<line x1="128" y1="96" x2="128" y2="688" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="384" y1="96" x2="384" y2="688" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="640" y1="96" x2="640" y2="688" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="896" y1="96" x2="896" y2="688" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="1152" y1="96" x2="1152" y2="688" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<rect x="528" y="424" width="408" height="196" rx="4" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+<rect x="528" y="424" width="40" height="16" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+<text x="548" y="436" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">LOOP</text>
+<text x="536" y="454" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.04em">[poll · reload if new]</text>
+<rect x="892" y="272" width="8" height="120" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
+<line x1="128" y1="152" x2="384" y2="152" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc2-arrow)"/>
+<line x1="384" y1="192" x2="128" y2="192" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc2-arrow)"/>
+<line x1="128" y1="232" x2="384" y2="232" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc2-arrow)"/>
+<line x1="384" y1="272" x2="892" y2="272" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc2-arrow)"/>
+<line x1="900" y1="312" x2="1152" y2="312" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc2-arrow)"/>
+<line x1="1152" y1="352" x2="900" y2="352" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc2-arrow)"/>
+<line x1="892" y1="392" x2="384" y2="392" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc2-arrow)"/>
+<line x1="640" y1="480" x2="896" y2="480" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc2-arrow)"/>
+<line x1="896" y1="520" x2="640" y2="520" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc2-arrow)"/>
+<line x1="640" y1="560" x2="896" y2="560" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc2-arrow)"/>
+<line x1="896" y1="600" x2="640" y2="600" stroke="#bf4520" stroke-width="1.4" marker-end="url(#uc2-arrow-accent)"/>
+<line x1="640" y1="656" x2="128" y2="656" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc2-arrow)"/>
+<rect x="206" y="136" width="100" height="12" rx="2" fill="#f5f5f5"/>
+<text x="256" y="145" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ADD A RULE FOR …</text>
+<rect x="194" y="176" width="124" height="12" rx="2" fill="#f5f5f5"/>
+<text x="256" y="185" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SHOWS THE RULE, ASKS</text>
+<rect x="244" y="216" width="24" height="12" rx="2" fill="#f5f5f5"/>
+<text x="256" y="225" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">JA</text>
+<rect x="456" y="256" width="112" height="12" rx="2" fill="#f5f5f5"/>
+<text x="512" y="265" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ADD_RULE() · STDIO</text>
+<rect x="960" y="296" width="128" height="12" rx="2" fill="#f5f5f5"/>
+<text x="1024" y="305" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LOCK · CHECK · COMMIT</text>
+<rect x="992" y="336" width="64" height="12" rx="2" fill="#f5f5f5"/>
+<text x="1024" y="345" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">COMMIT ID</text>
+<rect x="744" y="376" width="48" height="12" rx="2" fill="#f5f5f5"/>
+<text x="768" y="385" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">RESULT</text>
+<rect x="704" y="464" width="128" height="12" rx="2" fill="#f5f5f5"/>
+<text x="768" y="473" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">BOOK_VERSION() · HTTP</text>
+<rect x="726" y="504" width="84" height="12" rx="2" fill="#f5f5f5"/>
+<text x="768" y="513" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">NEW COMMIT ID</text>
+<rect x="708" y="544" width="120" height="12" rx="2" fill="#f5f5f5"/>
+<text x="768" y="553" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LIST_RULES() · HTTP</text>
+<rect x="728" y="584" width="80" height="12" rx="2" fill="#f5f5f5"/>
+<text x="768" y="593" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ROWS AS JSON</text>
+<rect x="450" y="640" width="124" height="12" rx="2" fill="#f5f5f5"/>
+<text x="512" y="649" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LIST REGELN, UPDATED</text>
+<rect x="40" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="40" y="40" width="176" height="56" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="48" y="46" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="64" y="55" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">USER</text>
+<text x="128" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">You</text>
+<text x="128" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">end user</text>
+<rect x="296" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="296" y="40" width="176" height="56" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+<rect x="304" y="46" width="48" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="328" y="55" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ENTRY 1</text>
+<text x="384" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Claude desktop app</text>
+<text x="384" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">chat · your login</text>
+<rect x="552" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="552" y="40" width="176" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="560" y="46" width="48" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="584" y="55" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ENTRY 2</text>
+<text x="640" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Browser page</text>
+<text x="640" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">plugin/ui</text>
+<rect x="808" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="808" y="40" width="176" height="56" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="816" y="46" width="20" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="826" y="55" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">I1</text>
+<text x="896" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">beancount-mcp</text>
+<text x="896" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">MCP tools</text>
+<rect x="1064" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="1064" y="40" width="176" height="56" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="1072" y="46" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="1090" y="55" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FILES</text>
+<text x="1152" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Book directory</text>
+<text x="1152" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">*.beancount · git</text>
+<line x1="40" y1="712" x2="1240" y2="712" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="740" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+<line x1="120" y1="737" x2="148" y2="737" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc2-arrow)"/>
+<text x="156" y="740" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Call</text>
+<line x1="204" y1="737" x2="232" y2="737" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc2-arrow)"/>
+<text x="240" y="740" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Answer</text>
+<line x1="299" y1="737" x2="327" y2="737" stroke="#bf4520" stroke-width="1.4" marker-end="url(#uc2-arrow-accent)"/>
+<text x="335" y="740" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">The result that counts</text>
+</svg>
+</div>
+<h2>4. Use case 3: write from the browser, with undo</h2>
+<p>Target state for a later spec (Q7). The click is the yes. The change is one git commit, so the toast offers the undo (FL-1, ST-6). A write over HTTP needs a check against requests from other sites.</p>
+<div class="diagram-container">
+<svg viewBox="0 0 1280 740" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="uc3-title uc3-desc">
+<title id="uc3-title">Use case 3: write from the browser, with undo</title>
+<desc id="uc3-desc">You delete a rule in the browser page, beancount-mcp checks the request and commits the change, and the page offers an undo that reverts the commit.</desc>
+<defs>
+<marker id="uc3-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+<marker id="uc3-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+<marker id="uc3-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+<marker id="uc3-arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#f5f5f5"/>
+<line x1="160" y1="96" x2="160" y2="664" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="480" y1="96" x2="480" y2="664" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="800" y1="96" x2="800" y2="664" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="1120" y1="96" x2="1120" y2="664" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<rect x="48" y="440" width="1112" height="196" rx="4" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+<rect x="48" y="440" width="40" height="16" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+<text x="68" y="452" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">OPT</text>
+<text x="56" y="470" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.04em">[undo]</text>
+<rect x="796" y="192" width="8" height="176" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
+<line x1="160" y1="152" x2="480" y2="152" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc3-arrow)"/>
+<line x1="480" y1="192" x2="796" y2="192" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc3-arrow)"/>
+<path d="M 804 232 L 836 232 L 836 256 L 804 256" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc3-arrow)"/>
+<line x1="804" y1="288" x2="1120" y2="288" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc3-arrow)"/>
+<line x1="1120" y1="328" x2="804" y2="328" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc3-arrow)"/>
+<line x1="796" y1="368" x2="480" y2="368" stroke="#bf4520" stroke-width="1.4" marker-end="url(#uc3-arrow-accent)"/>
+<line x1="480" y1="408" x2="160" y2="408" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc3-arrow)"/>
+<line x1="160" y1="496" x2="480" y2="496" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc3-arrow)"/>
+<line x1="480" y1="536" x2="800" y2="536" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc3-arrow)"/>
+<line x1="800" y1="576" x2="1120" y2="576" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc3-arrow)"/>
+<line x1="800" y1="616" x2="480" y2="616" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc3-arrow)"/>
+<rect x="260" y="136" width="120" height="12" rx="2" fill="#f5f5f5"/>
+<text x="320" y="145" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CLICK REGEL LÖSCHEN</text>
+<rect x="578" y="176" width="124" height="12" rx="2" fill="#f5f5f5"/>
+<text x="640" y="185" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">REMOVE_RULE() · HTTP</text>
+<rect x="846" y="238" width="164" height="12" rx="2" fill="#f5f5f5"/>
+<text x="928" y="247" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CHECK TOKEN · ORIGIN · XSRF</text>
+<rect x="896" y="272" width="128" height="12" rx="2" fill="#f5f5f5"/>
+<text x="960" y="281" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LOCK · CHECK · COMMIT</text>
+<rect x="928" y="312" width="64" height="12" rx="2" fill="#f5f5f5"/>
+<text x="960" y="321" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">COMMIT ID</text>
+<rect x="590" y="352" width="100" height="12" rx="2" fill="#f5f5f5"/>
+<text x="640" y="361" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">DONE · COMMIT ID</text>
+<rect x="258" y="392" width="124" height="12" rx="2" fill="#f5f5f5"/>
+<text x="320" y="401" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">TOAST REGEL GELÖSCHT</text>
+<rect x="250" y="480" width="140" height="12" rx="2" fill="#f5f5f5"/>
+<text x="320" y="489" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CLICK RÜCKGÄNGIG MACHEN</text>
+<rect x="568" y="520" width="144" height="12" rx="2" fill="#f5f5f5"/>
+<text x="640" y="529" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">REVERT(COMMIT ID) · HTTP</text>
+<rect x="926" y="560" width="68" height="12" rx="2" fill="#f5f5f5"/>
+<text x="960" y="569" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">GIT REVERT</text>
+<rect x="622" y="600" width="36" height="12" rx="2" fill="#f5f5f5"/>
+<text x="640" y="609" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">DONE</text>
+<rect x="72" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="72" y="40" width="176" height="56" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="80" y="46" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="96" y="55" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">USER</text>
+<text x="160" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">You</text>
+<text x="160" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">end user</text>
+<rect x="392" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="392" y="40" width="176" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="400" y="46" width="48" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="424" y="55" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ENTRY 2</text>
+<text x="480" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Browser page</text>
+<text x="480" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">plugin/ui</text>
+<rect x="712" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="712" y="40" width="176" height="56" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="720" y="46" width="20" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="730" y="55" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">I1</text>
+<text x="800" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">beancount-mcp</text>
+<text x="800" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">MCP tools</text>
+<rect x="1032" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="1032" y="40" width="176" height="56" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="1040" y="46" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="1058" y="55" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FILES</text>
+<text x="1120" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Book directory</text>
+<text x="1120" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">*.beancount · git</text>
+<line x1="40" y1="688" x2="1240" y2="688" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="716" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+<line x1="120" y1="713" x2="148" y2="713" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc3-arrow)"/>
+<text x="156" y="716" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Call</text>
+<line x1="204" y1="713" x2="232" y2="713" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc3-arrow)"/>
+<text x="240" y="716" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Answer</text>
+<line x1="299" y1="713" x2="327" y2="713" stroke="#bf4520" stroke-width="1.4" marker-end="url(#uc3-arrow-accent)"/>
+<text x="335" y="716" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">The result that counts</text>
+</svg>
+</div>
+<h2>5. Use case 4: an action in the browser that needs Claude</h2>
+<p>Example: read a receipt. The plugin has no Claude login, so the page cannot call a model itself. The options differ in who calls the model and with which credentials.</p>
+
+    <table>
+      <tr><th>Option</th><th>You leave the browser</th><th>Credentials</th><th>New parts</th><th>Verified</th></tr>
+      <tr><td>A · Handover: the page shows a prompt, you paste it into the chat</td><td>Yes, with copy and paste</td><td>Your Claude login, in the app</td><td>None</td><td>Yes</td></tr>
+      <tr><td>B · Task inbox (recommended)</td><td>Yes, for one command in the chat</td><td>Your Claude login, in the app</td><td>Three tools and the command <code>/beancount:inbox</code></td><td>Yes: only existing mechanisms</td></tr>
+      <tr><td>C · MCP sampling</td><td>Only to allow the request in the app</td><td>Your Claude login, in the app</td><td>A sampling request in the server</td><td>No: support in the Claude desktop app not found</td></tr>
+      <tr><td>D · API key</td><td>No</td><td>A key of the Anthropic Console, stored by the plugin, with its own cost</td><td>An agent loop in the server, storage for the key</td><td>The API: yes. Cost and storage: open</td></tr>
+      <tr><td>E · Claude Code CLI</td><td>No</td><td>The login of Claude Code</td><td>A child process <code>claude -p</code></td><td>No: desktop users do not have the CLI (#35)</td></tr>
+    </table>
+
+<p><strong>Option B, task inbox.</strong> The model runs in the Claude desktop app with your login. The chat rule stays. You write one command in the chat.</p>
+<div class="diagram-container">
+<svg viewBox="0 0 1280 716" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="uc4b-title uc4b-desc">
+<title id="uc4b-title">Use case 4, option B: an action that needs Claude, through the task inbox</title>
+<desc id="uc4b-desc">You ask in the browser page for Claude to read a receipt, the page stores a task in beancount-mcp, you start the inbox command in the chat, Claude reads the receipt with your login, asks you, writes the entry and completes the task.</desc>
+<defs>
+<marker id="uc4b-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+<marker id="uc4b-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+<marker id="uc4b-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+<marker id="uc4b-arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#f5f5f5"/>
+<line x1="128" y1="96" x2="128" y2="640" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="384" y1="96" x2="384" y2="640" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="640" y1="96" x2="640" y2="640" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="896" y1="96" x2="896" y2="640" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="1152" y1="96" x2="1152" y2="640" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<rect x="380" y="232" width="8" height="336" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
+<line x1="128" y1="152" x2="640" y2="152" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc4b-arrow)"/>
+<line x1="640" y1="192" x2="896" y2="192" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc4b-arrow)"/>
+<line x1="128" y1="232" x2="380" y2="232" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc4b-arrow)"/>
+<line x1="388" y1="272" x2="896" y2="272" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc4b-arrow)"/>
+<line x1="896" y1="312" x2="388" y2="312" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc4b-arrow)"/>
+<path d="M 388 352 L 420 352 L 420 376 L 388 376" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc4b-arrow)"/>
+<line x1="380" y1="408" x2="128" y2="408" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc4b-arrow)"/>
+<line x1="128" y1="448" x2="380" y2="448" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc4b-arrow)"/>
+<line x1="388" y1="488" x2="896" y2="488" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc4b-arrow)"/>
+<line x1="896" y1="528" x2="1152" y2="528" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc4b-arrow)"/>
+<line x1="388" y1="568" x2="896" y2="568" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc4b-arrow)"/>
+<line x1="896" y1="608" x2="640" y2="608" stroke="#bf4520" stroke-width="1.4" marker-end="url(#uc4b-arrow-accent)"/>
+<rect x="172" y="136" width="168" height="12" rx="2" fill="#f5f5f5"/>
+<text x="256" y="145" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CLICK BELEG MIT CLAUDE LESEN</text>
+<rect x="684" y="176" width="168" height="12" rx="2" fill="#f5f5f5"/>
+<text x="768" y="185" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">REQUEST_CLAUDE_TASK() · HTTP</text>
+<rect x="206" y="216" width="100" height="12" rx="2" fill="#f5f5f5"/>
+<text x="256" y="225" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">/BEANCOUNT:INBOX</text>
+<rect x="430" y="256" width="164" height="12" rx="2" fill="#f5f5f5"/>
+<text x="512" y="265" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LIST_CLAUDE_TASKS() · STDIO</text>
+<rect x="722" y="296" width="92" height="12" rx="2" fill="#f5f5f5"/>
+<text x="768" y="305" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">TASK · RECEIPT</text>
+<rect x="430" y="358" width="140" height="12" rx="2" fill="#f5f5f5"/>
+<text x="500" y="367" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">MODEL READS THE RECEIPT</text>
+<rect x="192" y="392" width="128" height="12" rx="2" fill="#f5f5f5"/>
+<text x="256" y="401" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SHOWS THE ENTRY, ASKS</text>
+<rect x="244" y="432" width="24" height="12" rx="2" fill="#f5f5f5"/>
+<text x="256" y="441" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">JA</text>
+<rect x="456" y="472" width="112" height="12" rx="2" fill="#f5f5f5"/>
+<text x="512" y="481" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ADD_TRANSACTIONS()</text>
+<rect x="960" y="512" width="128" height="12" rx="2" fill="#f5f5f5"/>
+<text x="1024" y="521" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LOCK · CHECK · COMMIT</text>
+<rect x="444" y="552" width="136" height="12" rx="2" fill="#f5f5f5"/>
+<text x="512" y="561" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">COMPLETE_CLAUDE_TASK()</text>
+<rect x="704" y="592" width="128" height="12" rx="2" fill="#f5f5f5"/>
+<text x="768" y="601" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">TASK DONE · COMMIT ID</text>
+<rect x="40" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="40" y="40" width="176" height="56" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="48" y="46" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="64" y="55" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">USER</text>
+<text x="128" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">You</text>
+<text x="128" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">end user</text>
+<rect x="296" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="296" y="40" width="176" height="56" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+<rect x="304" y="46" width="48" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="328" y="55" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ENTRY 1</text>
+<text x="384" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Claude desktop app</text>
+<text x="384" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">chat · your login</text>
+<rect x="552" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="552" y="40" width="176" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="560" y="46" width="48" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="584" y="55" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ENTRY 2</text>
+<text x="640" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Browser page</text>
+<text x="640" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">plugin/ui</text>
+<rect x="808" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="808" y="40" width="176" height="56" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="816" y="46" width="20" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="826" y="55" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">I1</text>
+<text x="896" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">beancount-mcp</text>
+<text x="896" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">MCP tools</text>
+<rect x="1064" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="1064" y="40" width="176" height="56" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="1072" y="46" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="1090" y="55" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FILES</text>
+<text x="1152" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Book directory</text>
+<text x="1152" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">*.beancount · git</text>
+<line x1="40" y1="664" x2="1240" y2="664" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="692" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+<line x1="120" y1="689" x2="148" y2="689" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc4b-arrow)"/>
+<text x="156" y="692" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Call</text>
+<line x1="204" y1="689" x2="232" y2="689" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc4b-arrow)"/>
+<text x="240" y="692" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Answer</text>
+<line x1="299" y1="689" x2="327" y2="689" stroke="#bf4520" stroke-width="1.4" marker-end="url(#uc4b-arrow-accent)"/>
+<text x="335" y="692" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">The result that counts</text>
+</svg>
+</div>
+<p><strong>Option C, MCP sampling.</strong> The server asks the Claude desktop app for a model answer. You allow the request in the app. Not verified: the Claude desktop app must support sampling.</p>
+<div class="diagram-container">
+<svg viewBox="0 0 1280 716" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="uc4c-title uc4c-desc">
+<title id="uc4c-title">Use case 4, option C: the same action through MCP sampling (not verified)</title>
+<desc id="uc4c-desc">You ask in the browser page for Claude to read a receipt, beancount-mcp sends a sampling request to the Claude desktop app, you allow it in the app, the app calls the model with your login, and the page shows the proposed entry for your confirmation.</desc>
+<defs>
+<marker id="uc4c-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+<marker id="uc4c-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+<marker id="uc4c-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+<marker id="uc4c-arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#f5f5f5"/>
+<line x1="128" y1="96" x2="128" y2="640" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="384" y1="96" x2="384" y2="640" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="640" y1="96" x2="640" y2="640" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="896" y1="96" x2="896" y2="640" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="1152" y1="96" x2="1152" y2="640" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<rect x="380" y="232" width="8" height="176" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
+<rect x="892" y="192" width="8" height="256" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
+<line x1="128" y1="152" x2="640" y2="152" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc4c-arrow)"/>
+<line x1="640" y1="192" x2="892" y2="192" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc4c-arrow)"/>
+<line x1="892" y1="232" x2="388" y2="232" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc4c-arrow)"/>
+<line x1="380" y1="272" x2="128" y2="272" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc4c-arrow)"/>
+<line x1="128" y1="312" x2="380" y2="312" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc4c-arrow)"/>
+<path d="M 388 352 L 420 352 L 420 376 L 388 376" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc4c-arrow)"/>
+<line x1="388" y1="408" x2="892" y2="408" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc4c-arrow)"/>
+<line x1="892" y1="448" x2="640" y2="448" stroke="#bf4520" stroke-width="1.4" marker-end="url(#uc4c-arrow-accent)"/>
+<line x1="640" y1="488" x2="128" y2="488" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc4c-arrow)"/>
+<line x1="128" y1="528" x2="640" y2="528" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc4c-arrow)"/>
+<line x1="640" y1="568" x2="896" y2="568" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc4c-arrow)"/>
+<line x1="896" y1="608" x2="1152" y2="608" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc4c-arrow)"/>
+<rect x="172" y="136" width="168" height="12" rx="2" fill="#f5f5f5"/>
+<text x="256" y="145" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CLICK BELEG MIT CLAUDE LESEN</text>
+<rect x="684" y="176" width="168" height="12" rx="2" fill="#f5f5f5"/>
+<text x="768" y="185" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">REQUEST_CLAUDE_TASK() · HTTP</text>
+<rect x="700" y="216" width="136" height="12" rx="2" fill="#f5f5f5"/>
+<text x="768" y="225" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SAMPLING/CREATEMESSAGE</text>
+<rect x="196" y="256" width="120" height="12" rx="2" fill="#f5f5f5"/>
+<text x="256" y="265" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ALLOW THIS REQUEST?</text>
+<rect x="236" y="296" width="40" height="12" rx="2" fill="#f5f5f5"/>
+<text x="256" y="305" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ALLOW</text>
+<rect x="430" y="358" width="140" height="12" rx="2" fill="#f5f5f5"/>
+<text x="500" y="367" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">MODEL READS THE RECEIPT</text>
+<rect x="472" y="392" width="80" height="12" rx="2" fill="#f5f5f5"/>
+<text x="512" y="401" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">MODEL ANSWER</text>
+<rect x="722" y="432" width="92" height="12" rx="2" fill="#f5f5f5"/>
+<text x="768" y="441" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">PROPOSED ENTRY</text>
+<rect x="470" y="472" width="84" height="12" rx="2" fill="#f5f5f5"/>
+<text x="512" y="481" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">PREVIEW, ASKS</text>
+<rect x="184" y="512" width="144" height="12" rx="2" fill="#f5f5f5"/>
+<text x="256" y="521" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CLICK BUCHUNG ÜBERNEHMEN</text>
+<rect x="692" y="552" width="152" height="12" rx="2" fill="#f5f5f5"/>
+<text x="768" y="561" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ADD_TRANSACTIONS() · HTTP</text>
+<rect x="960" y="592" width="128" height="12" rx="2" fill="#f5f5f5"/>
+<text x="1024" y="601" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LOCK · CHECK · COMMIT</text>
+<rect x="40" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="40" y="40" width="176" height="56" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="48" y="46" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="64" y="55" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">USER</text>
+<text x="128" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">You</text>
+<text x="128" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">end user</text>
+<rect x="296" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="296" y="40" width="176" height="56" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+<rect x="304" y="46" width="48" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="328" y="55" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ENTRY 1</text>
+<text x="384" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Claude desktop app</text>
+<text x="384" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">chat · your login</text>
+<rect x="552" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="552" y="40" width="176" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="560" y="46" width="48" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="584" y="55" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ENTRY 2</text>
+<text x="640" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Browser page</text>
+<text x="640" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">plugin/ui</text>
+<rect x="808" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="808" y="40" width="176" height="56" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="816" y="46" width="20" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="826" y="55" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">I1</text>
+<text x="896" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">beancount-mcp</text>
+<text x="896" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">MCP tools</text>
+<rect x="1064" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="1064" y="40" width="176" height="56" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="1072" y="46" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="1090" y="55" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FILES</text>
+<text x="1152" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Book directory</text>
+<text x="1152" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">*.beancount · git</text>
+<line x1="40" y1="664" x2="1240" y2="664" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="692" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+<line x1="120" y1="689" x2="148" y2="689" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc4c-arrow)"/>
+<text x="156" y="692" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Call</text>
+<line x1="204" y1="689" x2="232" y2="689" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc4c-arrow)"/>
+<text x="240" y="692" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Answer</text>
+<line x1="299" y1="689" x2="327" y2="689" stroke="#bf4520" stroke-width="1.4" marker-end="url(#uc4c-arrow-accent)"/>
+<text x="335" y="692" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">The result that counts</text>
+</svg>
+</div>
+<p><strong>Option D, API key.</strong> The server calls the Anthropic API itself. You stay in the browser. The plugin stores a second secret, and each call has a cost on a second account.</p>
+<div class="diagram-container">
+<svg viewBox="0 0 1280 644" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="uc4d-title uc4d-desc">
+<title id="uc4d-title">Use case 4, option D: the same action with an API key</title>
+<desc id="uc4d-desc">You ask in the browser page for Claude to read a receipt, beancount-mcp calls the Anthropic API itself with a stored API key in a loop, and the page shows the proposed entry for your confirmation.</desc>
+<defs>
+<marker id="uc4d-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+<marker id="uc4d-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+<marker id="uc4d-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+<marker id="uc4d-arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#f5f5f5"/>
+<line x1="128" y1="96" x2="128" y2="568" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="384" y1="96" x2="384" y2="568" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="640" y1="96" x2="640" y2="568" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="896" y1="96" x2="896" y2="568" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="1152" y1="96" x2="1152" y2="568" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<rect x="528" y="224" width="408" height="116" rx="4" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+<rect x="528" y="224" width="40" height="16" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+<text x="548" y="236" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">LOOP</text>
+<text x="536" y="254" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.04em">[until answer]</text>
+<rect x="636" y="192" width="8" height="184" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
+<line x1="128" y1="152" x2="384" y2="152" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc4d-arrow)"/>
+<line x1="384" y1="192" x2="636" y2="192" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc4d-arrow)"/>
+<line x1="644" y1="280" x2="896" y2="280" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#uc4d-arrow-link)"/>
+<line x1="896" y1="320" x2="644" y2="320" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc4d-arrow)"/>
+<line x1="636" y1="376" x2="384" y2="376" stroke="#bf4520" stroke-width="1.4" marker-end="url(#uc4d-arrow-accent)"/>
+<line x1="384" y1="416" x2="128" y2="416" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc4d-arrow)"/>
+<line x1="128" y1="456" x2="384" y2="456" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc4d-arrow)"/>
+<line x1="384" y1="496" x2="640" y2="496" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc4d-arrow)"/>
+<line x1="640" y1="536" x2="1152" y2="536" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc4d-arrow)"/>
+<rect x="172" y="136" width="168" height="12" rx="2" fill="#f5f5f5"/>
+<text x="256" y="145" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CLICK BELEG MIT CLAUDE LESEN</text>
+<rect x="428" y="176" width="168" height="12" rx="2" fill="#f5f5f5"/>
+<text x="512" y="185" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">REQUEST_CLAUDE_TASK() · HTTP</text>
+<rect x="712" y="264" width="112" height="12" rx="2" fill="#f5f5f5"/>
+<text x="768" y="273" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">MESSAGES · API KEY</text>
+<rect x="712" y="304" width="112" height="12" rx="2" fill="#f5f5f5"/>
+<text x="768" y="313" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">TOOL USE OR ANSWER</text>
+<rect x="466" y="360" width="92" height="12" rx="2" fill="#f5f5f5"/>
+<text x="512" y="369" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">PROPOSED ENTRY</text>
+<rect x="214" y="400" width="84" height="12" rx="2" fill="#f5f5f5"/>
+<text x="256" y="409" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">PREVIEW, ASKS</text>
+<rect x="184" y="440" width="144" height="12" rx="2" fill="#f5f5f5"/>
+<text x="256" y="449" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CLICK BUCHUNG ÜBERNEHMEN</text>
+<rect x="436" y="480" width="152" height="12" rx="2" fill="#f5f5f5"/>
+<text x="512" y="489" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ADD_TRANSACTIONS() · HTTP</text>
+<rect x="704" y="520" width="128" height="12" rx="2" fill="#f5f5f5"/>
+<text x="768" y="529" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LOCK · CHECK · COMMIT</text>
+<rect x="40" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="40" y="40" width="176" height="56" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="48" y="46" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="64" y="55" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">USER</text>
+<text x="128" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">You</text>
+<text x="128" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">end user</text>
+<rect x="296" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="296" y="40" width="176" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="304" y="46" width="48" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="328" y="55" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ENTRY 2</text>
+<text x="384" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Browser page</text>
+<text x="384" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">plugin/ui</text>
+<rect x="552" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="552" y="40" width="176" height="56" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="560" y="46" width="20" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="570" y="55" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">I1</text>
+<text x="640" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">beancount-mcp</text>
+<text x="640" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">MCP tools</text>
+<rect x="808" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="808" y="40" width="176" height="56" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+<rect x="816" y="46" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="830" y="55" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">LLM</text>
+<text x="896" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Anthropic API</text>
+<text x="896" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Claude models</text>
+<rect x="1064" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
+<rect x="1064" y="40" width="176" height="56" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="1072" y="46" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="1090" y="55" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FILES</text>
+<text x="1152" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Book directory</text>
+<text x="1152" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">*.beancount · git</text>
+<line x1="40" y1="592" x2="1240" y2="592" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="620" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+<line x1="120" y1="617" x2="148" y2="617" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc4d-arrow)"/>
+<text x="156" y="620" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Call</text>
+<line x1="204" y1="617" x2="232" y2="617" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#uc4d-arrow-link)"/>
+<text x="240" y="620" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Call to the cloud</text>
+<line x1="356" y1="617" x2="384" y2="617" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc4d-arrow)"/>
+<text x="392" y="620" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Answer</text>
+<line x1="451" y1="617" x2="479" y2="617" stroke="#bf4520" stroke-width="1.4" marker-end="url(#uc4d-arrow-accent)"/>
+<text x="487" y="620" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">The result that counts</text>
+</svg>
+</div>
+<h2>6. Recommendation</h2>
+<ol><li>Select one contract for tasks (I3). The page does not know who runs a task.</li><li>Start with option B as the executor, with the prompt of option A as a fallback in each task.</li><li>Test option C in one spike ticket. If the Claude desktop app supports sampling, C replaces the executor and the page does not change.</li><li>Keep option D out, until the page must work without the Claude desktop app (Q12).</li></ol>
+</div>
+</body>
+</html>
