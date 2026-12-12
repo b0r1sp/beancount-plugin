@@ -1,6 +1,6 @@
 // PROTOTYPE (proto/2026-12-11-list-query-syntax): the search field has the query syntax feld:wert.
 // EUI pages read 2026-12-11: components/forms/search-and-filter/search-bar/ (EuiSearchBarFilters,
-// Query), components/forms/layouts/row/ (EuiFormRow error), components/containers/popover/.
+// Query), components/navigation/buttons/filter-group/, components/forms/layouts/row/ (EuiFormRow error), components/containers/popover/.
 // ListTable: toolbar, count line, table, pagination and empty state of a list (pattern PT-10).
 // A tab of a page uses it without a page header; ListPage adds the page header.
 // EUI pages (read December 2026, CR-15, IM-1):
@@ -40,7 +40,8 @@ import {
   EuiLink,
   EuiPopover,
   EuiScreenReaderOnly,
-  EuiSearchBarFilters,
+  EuiFilterButton,
+  EuiFilterGroup,
   EuiSelectable,
   EuiSkeletonLoading,
   EuiSkeletonText,
@@ -52,7 +53,7 @@ import {
   type Criteria,
   type EuiBasicTableColumn,
   type EuiTableSortingType,
-  type SearchFilterConfig,
+  type EuiSelectableOption,
 } from '@elastic/eui';
 import { executeQuery, parseQuery, queryFields, type ParsedQuery } from './querySyntax';
 import { formatCount, formatCountRange } from '../format';
@@ -132,6 +133,7 @@ export function ListTable<T extends object>({
   });
   const [queryError, setQueryError] = useState<string | null>(null);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const [openFilter, setOpenFilter] = useState<string | null>(null);
   const [pageIndex, setPageIndex] = useState(0);
   const [pageSize, setPageSize] = useState(loadPageSize);
   const [sort, setSort] = useState<SortState<T> | undefined>(config.defaultSort);
@@ -214,8 +216,6 @@ export function ListTable<T extends object>({
     const result = parseQuery(value, fields);
     applyQuery(value, result.ok ? result.query : null);
   };
-  // A filter button changes the query; its text goes into the field (Q2: one state).
-  const changeFilterQuery = (next: ParsedQuery) => applyQuery(next.text, next);
   const resetFilters = () => {
     applyQuery('', (emptyQuery as { ok: true; query: ParsedQuery }).query);
     setQueryError(null);
@@ -344,20 +344,25 @@ export function ListTable<T extends object>({
         }
       : undefined;
 
-  // The filter buttons of the list as filters of the query (Q2). A click writes "status:(offen)".
-  const filterConfigs: SearchFilterConfig[] = (config.filters ?? []).flatMap((filter) => {
-    const field = fields.find((candidate) => candidate.column.field === filter.field);
-    if (!field) return [];
-    return [
-      {
-        type: 'field_value_selection' as const,
-        field: field.key,
-        name: filter.label,
-        multiSelect: 'or' as const,
-        options: filterValues(config, filter, items).map(({ value, label }) => ({ value, name: label })),
-      },
-    ];
-  });
+  // P2: the own filter buttons keep the count of the options (FL-9). They read and write the
+  // clause "feld:(a OR b)" of the query, so buttons and text are one state (Q2).
+  const keyOf = (field: string) => fields.find((candidate) => candidate.column.field === field)?.key;
+  const activeValues = (field: string): string[] => {
+    const key = keyOf(field);
+    const clause = key ? lastValid.getOrFieldClause(key) : undefined;
+    if (!clause) return [];
+    const values = Array.isArray(clause.value) ? clause.value : [clause.value];
+    return values.map((value) => String(value).toLocaleLowerCase('de'));
+  };
+  const changeFilter = (field: string, values: string[]) => {
+    const key = keyOf(field);
+    if (!key) return;
+    let next = lastValid.removeOrFieldClauses(key);
+    values.forEach((value) => {
+      next = next.addOrFieldValue(key, value, true, 'eq');
+    });
+    applyQuery(next.text, next);
+  };
 
   // Q6: the help names the fields of this list, the operators and 3 examples (H-21, H-22, BU-11).
   const syntaxHelp = (
@@ -379,7 +384,7 @@ export function ListTable<T extends object>({
         <p>
           <EuiCode>:</EuiCode> enthält, <EuiCode>=</EuiCode> genau, <EuiCode>&gt;</EuiCode> <EuiCode>&gt;=</EuiCode>{' '}
           <EuiCode>&lt;</EuiCode> <EuiCode>&lt;=</EuiCode> größer und kleiner, <EuiCode>-</EuiCode> nicht,{' '}
-          <EuiCode>OR</EuiCode> oder, Klammern gruppieren. Text ohne Feld sucht in{' '}
+          <EuiCode>OR</EuiCode> oder, Klammern gruppieren: <EuiCode>status:(offen OR neu)</EuiCode>. Text ohne Feld sucht in{' '}
           {fields
             .filter((field) => config.searchFields.includes(field.column.field))
             .map((field) => field.column.name)
@@ -387,7 +392,7 @@ export function ListTable<T extends object>({
           .
         </p>
         <p>
-          Beispiele: <EuiCode>empfaenger:supermarkt</EuiCode>, <EuiCode>betrag&lt;-100 datum:11.2026</EuiCode>,{' '}
+          Beispiele: <EuiCode>empfaenger:supermarkt</EuiCode>, <EuiCode>betrag&lt;-100 datum:11.2026</EuiCode> (Ausgaben sind negativ),{' '}
           <EuiCode>-status:gebucht (kategorie:miete OR kategorie:energie)</EuiCode>
         </p>
       </EuiText>
@@ -396,6 +401,9 @@ export function ListTable<T extends object>({
 
   // ---- Toolbar: search, filters, "Filter zurücksetzen", "Spalten auswählen" (FL-9, TB-2) ----
   // flexStart: the error line under the field does not move the buttons (defect of the first look).
+  // P6: the empty buttons have the height of the field, so they stay in line with the field and
+  // the filter group when the error line opens under the field.
+  const buttonItemStyle = { minHeight: euiTheme.size.xxl, justifyContent: 'center' } as const;
   const toolbar = (
     <EuiFlexGroup gutterSize="s" alignItems="flexStart" wrap>
       <EuiFlexItem grow style={{ minWidth: '16em' }}>
@@ -412,12 +420,64 @@ export function ListTable<T extends object>({
           />
         </EuiFormRow>
       </EuiFlexItem>
-      {filterConfigs.length > 0 && (
+      {(config.filters ?? []).length > 0 && (
         <EuiFlexItem grow={false}>
-          <EuiSearchBarFilters filters={filterConfigs} query={lastValid} onChange={changeFilterQuery} />
+          <EuiFilterGroup>
+            {(config.filters ?? []).map((filter) => {
+              const values = filterValues(config, filter, items);
+              const active = activeValues(filter.field);
+              const options: EuiSelectableOption[] = values.map(({ value, label }) => ({
+                key: value,
+                label,
+                checked: active.includes(value.toLocaleLowerCase('de')) ? 'on' : undefined,
+              }));
+              return (
+                <EuiPopover
+                  key={filter.field}
+                  isOpen={openFilter === filter.field}
+                  closePopover={() => setOpenFilter(null)}
+                  panelPaddingSize="none"
+                  button={
+                    <EuiFilterButton
+                      iconType={ICON_MENU}
+                      iconSide="right"
+                      onClick={() => setOpenFilter(openFilter === filter.field ? null : filter.field)}
+                      isSelected={openFilter === filter.field}
+                      numFilters={values.length}
+                      hasActiveFilters={active.length > 0}
+                      numActiveFilters={active.length}
+                    >
+                      {filter.label}
+                    </EuiFilterButton>
+                  }
+                >
+                  <EuiSelectable
+                    aria-label={filter.label}
+                    listProps={{ isVirtualized: false }}
+                    searchable
+                    searchProps={{ placeholder: `${filter.label} durchsuchen`, compressed: true }}
+                    options={options}
+                    onChange={(next) =>
+                      changeFilter(
+                        filter.field,
+                        next.filter((option) => option.checked === 'on').map((option) => String(option.key)),
+                      )
+                    }
+                  >
+                    {(list, search) => (
+                      <div style={{ minWidth: '14em' }}>
+                        {search}
+                        {list}
+                      </div>
+                    )}
+                  </EuiSelectable>
+                </EuiPopover>
+              );
+            })}
+          </EuiFilterGroup>
         </EuiFlexItem>
       )}
-      <EuiFlexItem grow={false}>
+      <EuiFlexItem grow={false} style={buttonItemStyle}>
         <EuiPopover
           isOpen={isHelpOpen}
           closePopover={() => setIsHelpOpen(false)}
@@ -432,13 +492,13 @@ export function ListTable<T extends object>({
         </EuiPopover>
       </EuiFlexItem>
       {hasFilter && (
-        <EuiFlexItem grow={false}>
+        <EuiFlexItem grow={false} style={buttonItemStyle}>
           <EuiButtonEmpty size="s" onClick={resetFilters}>
             Filter zurücksetzen
           </EuiButtonEmpty>
         </EuiFlexItem>
       )}
-      <EuiFlexItem grow={false}>
+      <EuiFlexItem grow={false} style={buttonItemStyle}>
         <EuiPopover
           isOpen={isColumnsOpen}
           closePopover={() => setIsColumnsOpen(false)}
