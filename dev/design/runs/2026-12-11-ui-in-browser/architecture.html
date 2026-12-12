@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Two entry points, one MCP server</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1320px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    .note {
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: var(--color-muted);
+      margin-top: 1rem;
+      max-width: 72ch;
+    }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture · Spec #71 · Proposal</p>
+    <h1>Two entry points, one MCP server</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ui-in-browser-architecture-title ui-in-browser-architecture-desc">
+        <title id="ui-in-browser-architecture-title">Two entry points, one MCP server</title>
+        <desc id="ui-in-browser-architecture-desc">The Claude desktop app and a browser page call the same MCP tools of the beancount server, over stdio and over HTTP on 127.0.0.1, and the tools read and commit the book through the ledger.</desc>
+        <defs>
+          <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
+          </pattern>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <rect width="100%" height="100%" fill="url(#dots)" opacity="0.55"/>
+
+        <!-- Zone: the computer of the end user -->
+        <rect x="40" y="72" width="1200" height="544" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="76" y="76" width="172" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="162" y="85" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">YOUR COMPUTER · ONLY 127.0.0.1</text>
+
+        <!-- Zone: the MCP server process -->
+        <rect x="312" y="120" width="736" height="472" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="366" y="124" width="172" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="452" y="133" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">MCP SERVER PROCESS · beancount-mcp</text>
+
+        <!-- Arrows first (behind boxes) -->
+        <!-- E1 Claude app -> MCP tools (stdio) -->
+        <path d="M 264,212 H 580 Q 588,212 588,220 V 284 Q 588,292 596,292 H 612" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <!-- E2 Browser -> HTTP endpoint -->
+        <line x1="264" y1="432" x2="352" y2="432" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <!-- E2b HTTP endpoint -> Browser (page and JSON) -->
+        <line x1="352" y1="456" x2="264" y2="456" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <!-- E3 HTTP endpoint -> MCP tools -->
+        <path d="M 560,444 H 708 Q 716,444 716,436 V 352" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <!-- E4 HTTP endpoint -> Built page -->
+        <line x1="456" y1="480" x2="456" y2="512" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- E5 MCP tools -> Ledger -->
+        <line x1="820" y1="308" x2="868" y2="308" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- E6 Ledger -> Book folder -->
+        <line x1="1020" y1="308" x2="1072" y2="308" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- E7 Claude app opens the URL in the browser -->
+        <line x1="176" y1="248" x2="176" y2="408" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <!-- E8 Other website -> blocked before the server process -->
+        <line x1="232" y1="548" x2="300" y2="548" stroke="#2d3142" stroke-width="1.2"/>
+        <line x1="304" y1="538" x2="304" y2="558" stroke="#2d3142" stroke-width="2.4"/>
+
+        <!-- Arrow labels -->
+        <rect x="392" y="194" width="68" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="426" y="203" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">MCP · STDIO</text>
+
+        <rect x="276" y="414" width="64" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="308" y="423" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">MCP · HTTP</text>
+
+        <rect x="276" y="462" width="64" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="308" y="471" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">PAGE + JSON</text>
+
+        <rect x="724" y="388" width="64" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="756" y="397" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">SAME TOOLS</text>
+
+        <rect x="464" y="490" width="40" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="484" y="499" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">READS</text>
+
+        <rect x="184" y="322" width="64" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="216" y="331" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">OPENS URL</text>
+
+        <rect x="236" y="530" width="64" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="268" y="539" fill="#2d3142" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">403 BLOCK</text>
+
+        <!-- Node: Claude desktop app (input) -->
+        <rect x="88" y="176" width="176" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="88" y="176" width="176" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+        <rect x="96" y="184" width="32" height="12" rx="2" fill="transparent" stroke="rgba(90,101,128,0.40)" stroke-width="0.8"/>
+        <text x="112" y="193" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CHAT</text>
+        <text x="176" y="216" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Claude desktop app</text>
+        <text x="176" y="232" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">/beancount:report</text>
+
+        <!-- Node: Browser page (input) -->
+        <rect x="88" y="408" width="176" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="88" y="408" width="176" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+        <rect x="96" y="416" width="24" height="12" rx="2" fill="transparent" stroke="rgba(90,101,128,0.40)" stroke-width="0.8"/>
+        <text x="108" y="425" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">UI</text>
+        <text x="176" y="448" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Browser page</text>
+        <text x="176" y="464" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">plugin/ui · EUI</text>
+
+        <!-- Node: Other website (external, blocked) -->
+        <rect x="88" y="520" width="144" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="88" y="520" width="144" height="56" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <rect x="96" y="528" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+        <text x="110" y="537" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">EXT</text>
+        <text x="160" y="552" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Other website</text>
+        <text x="160" y="566" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">foreign Origin</text>
+
+        <!-- Node: HTTP endpoint (security, new) -->
+        <rect x="352" y="408" width="208" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="352" y="408" width="208" height="72" rx="6" fill="rgba(191,69,32,0.05)" stroke="rgba(191,69,32,0.50)" stroke-width="1" stroke-dasharray="4,4"/>
+        <rect x="360" y="416" width="28" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.50)" stroke-width="0.8"/>
+        <text x="374" y="425" fill="#bf4520" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">NEW</text>
+        <text x="456" y="440" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">HTTP endpoint</text>
+        <text x="456" y="455" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">127.0.0.1 · random port</text>
+        <text x="456" y="468" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">token · Host · Origin</text>
+
+        <!-- Node: Built page (store) -->
+        <rect x="352" y="512" width="208" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="352" y="512" width="208" height="56" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="360" y="520" width="36" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.50)" stroke-width="0.8"/>
+        <text x="378" y="529" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">FILES</text>
+        <text x="456" y="544" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Built page</text>
+        <text x="456" y="558" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">beancount_mcp/webui/</text>
+
+        <!-- Node: MCP tools (focal) -->
+        <rect x="612" y="264" width="208" height="88" rx="6" fill="#f5f5f5"/>
+        <rect x="612" y="264" width="208" height="88" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <rect x="620" y="272" width="28" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.50)" stroke-width="0.8"/>
+        <text x="634" y="281" fill="#bf4520" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">MCP</text>
+        <text x="716" y="304" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">One set of MCP tools</text>
+        <text x="716" y="322" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">list_transactions · list_rules</text>
+        <text x="716" y="336" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">run_query · add_rule · …</text>
+
+        <!-- Node: Ledger (backend) -->
+        <rect x="868" y="272" width="152" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="868" y="272" width="152" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="876" y="280" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="892" y="289" fill="#2d3142" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CORE</text>
+        <text x="944" y="304" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Ledger</text>
+        <text x="944" y="319" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">ledger.py · rules.py</text>
+        <text x="944" y="332" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">bean-check · git</text>
+
+        <!-- Node: Book folder (store) -->
+        <rect x="1072" y="272" width="144" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="1072" y="272" width="144" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="1080" y="280" width="32" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.50)" stroke-width="0.8"/>
+        <text x="1096" y="289" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">BOOK</text>
+        <text x="1144" y="312" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Book folder</text>
+        <text x="1144" y="328" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">main.beancount · .git</text>
+
+        <!-- Legend strip -->
+        <line x1="40" y1="640" x2="1240" y2="640" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="40" y="656" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+
+        <rect x="40" y="672" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <text x="60" y="680" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Shared tool set (focal)</text>
+
+        <rect x="184" y="672" width="14" height="10" rx="2" fill="rgba(191,69,32,0.05)" stroke="rgba(191,69,32,0.50)" stroke-width="1" stroke-dasharray="3,2"/>
+        <text x="204" y="680" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">New, security checks</text>
+
+        <rect x="320" y="672" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+        <text x="340" y="680" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Entry point</text>
+
+        <rect x="412" y="672" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="432" y="680" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Code</text>
+
+        <rect x="480" y="672" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <text x="500" y="680" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Files</text>
+
+        <rect x="548" y="672" width="14" height="10" rx="2" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <text x="568" y="680" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Not trusted</text>
+
+        <line x1="648" y1="677" x2="676" y2="677" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <text x="684" y="680" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">MCP call</text>
+
+        <line x1="760" y1="677" x2="788" y2="677" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="796" y="680" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Internal call</text>
+
+        <line x1="880" y1="677" x2="908" y2="677" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <text x="916" y="680" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Answer or link</text>
+
+        <line x1="1012" y1="677" x2="1036" y2="677" stroke="#2d3142" stroke-width="1.2"/>
+        <line x1="1040" y1="671" x2="1040" y2="683" stroke="#2d3142" stroke-width="2.4"/>
+        <text x="1048" y="680" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Blocked request</text>
+      </svg>
+    </div>
+    <p class="note">Proposal for the open questions Q11 (the browser calls the same MCP tools over Streamable HTTP) and Q12 (the HTTP endpoint lives in the MCP server process that the Claude desktop app starts). Nothing is decided yet. Each write goes through the ledger: bean-check, then a git commit.</p>
+  </div>
+</body>
+</html>
