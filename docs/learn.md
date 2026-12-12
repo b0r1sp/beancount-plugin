@@ -125,7 +125,8 @@ Beancount needs exact entries in its own syntax. You want to write "I paid 54.20
 groceries", or give a bank statement as it is.
 
 Claude is a translator between you and the MCP tools of the plugin. An MCP tool is a function
-that Claude can call. The [MCP tools](reference/mcp-tools.md) are in the Reference.
+that Claude can call. The [MCP tools](reference/mcp-tools.md) are in the section
+"Advanced: how the plugin works".
 
 1. Claude reads your request, for example "I paid 54.20 EUR for groceries" or a bank statement.
 2. Claude changes the request into a call to an MCP tool.

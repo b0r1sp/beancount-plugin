@@ -37,5 +37,5 @@ Fava shows the book, with the pending entries (see
 [Proposal and preview](../learn.md#proposal-and-preview)).
 
 If you change the ledger in Fava, commit the change yourself. In the book directory, type
-`git commit -am "<message>"`. Then the plugin can undo the change. The plugin commits only the
-files that it writes.
+`git commit -am "<message>"`. Then the plugin can undo the change. The plugin saves only the
+changes of the files that it writes.
