@@ -36,6 +36,7 @@ import {
 import { TimeChart } from '../chart/TimeChart';
 import { formatLongDate, formatWholeAmount } from '../format';
 import { euiI18nMapping } from '../i18n';
+import { LoadErrorBanner } from './LoadErrorBanner';
 import { loadReportData } from './loadBook';
 import { bookedUntil, categoryRows, hasBooked, hasBudget, hasTransactions, monthTotals } from './model';
 import { monthChartConfig } from './monthChart';
@@ -180,6 +181,7 @@ export function ReportPage({
         rightSideItems={rightSideItems}
       />
       <EuiPageTemplate.Section>
+        {data.loadError && <LoadErrorBanner error={data.loadError} />}
         <ReportContent
           book={book}
           tab={tab}
