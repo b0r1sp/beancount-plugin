@@ -59,18 +59,19 @@ and `plugins/manifest-reference` of code.claude.com.
   the manifest version 0.4. In [anthropics/claude-code#38266](https://github.com/anthropics/claude-code/issues/38266)
   the desktop app runs a `uv` that the user installed. Places searched: support.claude.com,
   claude.com/docs/connectors/building/mcpb, code.claude.com.
-- A plugin and an MCPB extension can share one server: the `mcpServers` field of a plugin accepts
-  an `.mcpb` bundle ([manifest reference](https://code.claude.com/docs/en/plugins/manifest-reference),
-  Claude Code 2.1.324 or later). Which server types Claude Code runs from a bundle is not
-  documented.
+- A plugin and an MCPB extension can share one server. The `mcpServers` field of a plugin
+  accepts an `.mcpb` bundle ([manifest reference](https://code.claude.com/docs/en/plugins/manifest-reference)).
+  [Plugin loading](https://code.claude.com/docs/en/plugins/loading) names the version of Claude
+  Code for this. Which server types Claude Code runs from a bundle is not documented.
 - [Platform support](https://claude.com/docs/plugins/platform-support): a local MCP server,
   also an `.mcpb` bundle, loads in Cowork only when the Cowork session runs on the computer of
   the user. A plugin with a top-level `bin/` folder is refused by Cowork.
 
 ### R4. A private install of uv
 
-- The installer reads `UV_INSTALL_DIR`, `UV_NO_MODIFY_PATH` (alias `INSTALLER_NO_MODIFY_PATH`)
-  and `UV_UNMANAGED_INSTALL` ([installer reference](https://docs.astral.sh/uv/reference/installer/)).
+- The installer reads `UV_INSTALL_DIR`, `UV_NO_MODIFY_PATH` and `UV_UNMANAGED_INSTALL`
+  ([installer reference](https://docs.astral.sh/uv/reference/installer/)). The alias
+  `INSTALLER_NO_MODIFY_PATH` is in the [environment reference](https://docs.astral.sh/uv/reference/environment/).
   `UV_UNMANAGED_INSTALL` changes no shell profile and turns off self-update.
 - Each release on [GitHub](https://github.com/astral-sh/uv/releases) has one archive for each
   platform, a `<archive>.sha256` file and one `sha256.sum` file. Names: `uv-aarch64-apple-darwin.tar.gz`,
@@ -113,7 +114,8 @@ Branch `proto/2026-12-12-uv-launcher`. Do not copy it into `main` (`AGENTS.md`).
 Both launchers do the same steps:
 
 1. If `BEANCOUNT_UV` is set, use that uv.
-2. Else, if uv 0.11.32 is in `${CLAUDE_PLUGIN_DATA}/uv/0.11.32/bin/`, use it.
+2. Else, if uv 0.11.32 is in `${CLAUDE_PLUGIN_DATA}/uv/0.11.32/bin/`, use it. Without
+   `CLAUDE_PLUGIN_DATA`, the launcher uses the plugin folder.
 3. Else, if uv is on `PATH`, use it. `BEANCOUNT_UV_DOWNLOAD=always` skips this step.
 4. Else, download the archive of uv 0.11.32 from GitHub. Compare its SHA-256 with the value in
    the launcher. Unpack it into `${CLAUDE_PLUGIN_DATA}/uv/0.11.32/`.
@@ -128,6 +130,7 @@ Results in the cloud container (Linux x86-64, uv not on `PATH`):
   (24 tools). With a download of Python by uv: 6.4 s.
 - Second start: the launcher uses the downloaded uv, no download.
 - Wrong checksum: the launcher stops with exit code 1 and leaves no uv folder.
+- Two starts at the same time: both download, one folder stays, no temporary folder stays.
 - Claude Code 2.1.346 (CLI) with `--plugin-dir`: the server starts through `.mcp.json`. The tool
   `book_location` answers.
 
@@ -141,7 +144,8 @@ At each step, record the time, each message of the app and each error. Make a sc
 each error.
 
 1. Write down the operating system, its version and the processor (Apple silicon, Intel, x86-64,
-   ARM).
+   ARM). On Apple silicon, the launcher log must name `uv-aarch64-apple-darwin.tar.gz`. Under
+   Rosetta, it names the x86-64 archive.
 2. Check that the programs are not there. macOS, in Terminal: `which uv python3 git node`.
    Windows, in PowerShell: `Get-Command uv, python, git, node`. Record the output.
 3. Install the Claude desktop app from claude.com/download. Sign in. Record the version of the
@@ -152,7 +156,9 @@ each error.
    confirm. Record whether the app accepts a branch after `#`.
 6. Select **Discover**. Find the plugin `beancount` and select **Add** (or **Install**). Record
    the time.
-7. Start a new Cowork task. Record the time until the plugin is available.
+7. Start a new Cowork task. Record where the task runs: on this computer or in the cloud. A local
+   MCP server loads in Cowork only on this computer (R3). Record the time until the plugin is
+   available.
 8. Type `/beancount:init Testbuch EUR`. Record each message and the time until the answer.
 9. Expected result: the MCP server starts. On a computer without git, the server gives the
    "`git` not found" message of ticket #93. This message shows that the server runs. Record the
@@ -168,18 +174,23 @@ each error.
 14. If step 7 or step 8 fails with "ENOENT", "EACCES" or "not recognized", record the full error.
     These errors mean that the command without extension does not work (Windows) or that the
     launcher lost its execute permission (macOS).
+15. Windows: close the app. In the Task Manager, look for `uv.exe` and `python.exe`. Record each
+    process that stays after the app closes.
 
 Give the records to the coordinator session of spec #92. The developer fills in the section
 "Result of the test".
 
-## Recommendation
+## Decision (proposed)
+
+This section replaces "Decision" of the ADR template until the test is done.
 
 Select candidate C + D if the test protocol passes on macOS and on Windows. It needs no runtime
 on the computer of the user. It keeps `uv run` and `pyproject.toml` as today. The build ticket
 then moves the launcher into `main` and builds `beancount-start.exe` in the CI.
 
 If the command without extension fails on Windows, test candidate D with a program for each
-operating system and a step in `.mcp.json` that selects it with `${VAR:-default}`. If the
+operating system. `.mcp.json` must then select the program. A variable that only one operating
+system sets can do this with `${VAR:-default}`. Which variable is not known yet. If the
 launcher loses its execute permission on macOS, start it with `/bin/sh` in a separate variant
 for macOS.
 
@@ -187,10 +198,10 @@ for macOS.
 
 - **SessionStart hook that downloads uv into `${CLAUDE_PLUGIN_DATA}`.** The
   [plugin components page](https://code.claude.com/docs/en/plugins/components) shows this
-  pattern. Not selected: the hook command has the same problem of one command for each operating
-  system, and the server must wait for the hook.
-- **Ship uv inside the plugin.** Not selected: the plugin then holds an archive of approximately 26 MB (Linux x86-64)
-  for each platform, and the repository grows with each version of uv.
+  pattern. Not selected: the hook also needs one command for each operating system. The server
+  must also wait for the hook.
+- **Ship uv inside the plugin.** Not selected: the plugin then holds a uv archive for each
+  platform. The archive for Linux x86-64 has 26 MB. The repository grows with each version of uv.
 - **Ask the user to install uv (today).** Spec #92 removes this install.
 
 ## Consequences
