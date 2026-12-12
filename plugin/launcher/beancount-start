@@ -1,0 +1,89 @@
+#!/bin/sh
+# Prototype (spike) of ticket #94, spec #92. Do not copy into main.
+#
+# Start the MCP server of the plugin without a user install of uv (macOS and Linux).
+# plugin/.mcp.json starts this file without an extension. On Windows, the same command finds
+# beancount-start.exe (built from src/main.go) instead.
+#
+# 1. If BEANCOUNT_UV is set, use that uv program.
+# 2. Else, if a downloaded uv of the pinned version is in <data>/uv/<version>/, use it.
+# 3. Else, if uv is on PATH and BEANCOUNT_UV_DOWNLOAD is not "always", use it.
+# 4. Else, download the release archive of the pinned uv version from GitHub, check its SHA-256
+#    against the value in this file, unpack it into <data>/uv/<version>/ and use it.
+# <data> is CLAUDE_PLUGIN_DATA (kept across plugin updates), else the plugin folder.
+#
+# Then run: uv run --quiet --project <plugin> beancount-mcp
+# stdin and stdout belong to the MCP protocol. This launcher writes only to stderr.
+# Needs: curl, tar, shasum or sha256sum. A clean macOS has all of them.
+
+set -eu
+
+UV_VERSION=0.11.32
+
+log() { printf '[beancount launcher] %s\n' "$*" >&2; }
+fail() { log "ERROR: $*"; exit 1; }
+
+here=$(cd "$(dirname "$0")" && pwd)
+plugin_root=${CLAUDE_PLUGIN_ROOT:-$(dirname "$here")}
+data=${CLAUDE_PLUGIN_DATA:-$plugin_root}
+uv_dir=$data/uv/$UV_VERSION
+local_uv=$uv_dir/bin/uv
+
+# From https://github.com/astral-sh/uv/releases/download/0.11.32/sha256.sum
+case "$(uname -s)-$(uname -m)" in
+  Darwin-arm64) asset=uv-aarch64-apple-darwin.tar.gz
+    sha=ed336d0ba49db8ef89b2b41fffa372ce63bd032f22a56f001c265891aec32829 ;;
+  Darwin-x86_64) asset=uv-x86_64-apple-darwin.tar.gz
+    sha=77f5ca26c0de20e992a3677a174fe1121ee25c36f9b1434a863f75bf077a05eb ;;
+  Linux-x86_64) asset=uv-x86_64-unknown-linux-gnu.tar.gz
+    sha=aab924fd522efd06f1c5f3b93a243864fc453132c94b2dc49f1371b528a4b967 ;;
+  Linux-aarch64) asset=uv-aarch64-unknown-linux-gnu.tar.gz
+    sha=4d4fa08d95b06642e5800df6a22bd71455f23f988269e18da2847971d8c0bf31 ;;
+  *) asset= ; sha= ;;
+esac
+
+sha256() {
+  if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | cut -d' ' -f1
+  else sha256sum "$1" | cut -d' ' -f1; fi
+}
+
+download() {
+  [ -n "$asset" ] || fail "no uv download for this computer ($(uname -s)-$(uname -m))."
+  url=https://github.com/astral-sh/uv/releases/download/$UV_VERSION/$asset
+  log "uv $UV_VERSION not found. Download $url"
+  mkdir -p "$data/uv"
+  # Unpack into a temporary folder, then rename: a stopped download leaves no half folder.
+  tmp=$(mktemp -d "$data/uv/.tmp-$UV_VERSION-XXXXXX")
+  trap 'rm -rf "$tmp"' EXIT
+  started=$(date +%s)
+  curl --proto '=https' --tlsv1.2 -fsSL -o "$tmp/$asset" "$url" \
+    || fail "download failed for $url. Check the internet connection."
+  log "Downloaded $(wc -c < "$tmp/$asset" | tr -d ' ') bytes in $(( $(date +%s) - started )) s."
+  actual=$(sha256 "$tmp/$asset")
+  [ "$actual" = "$sha" ] || fail "checksum does not match for $asset: expected $sha, got $actual."
+  log "Checksum SHA-256 matches."
+  tar -xzf "$tmp/$asset" -C "$tmp" || fail "tar could not unpack $asset."
+  mkdir -p "$tmp/bin"
+  mv "$tmp/${asset%.tar.gz}/uv" "$tmp/${asset%.tar.gz}/uvx" "$tmp/bin/"
+  rm -rf "$tmp/$asset" "$tmp/${asset%.tar.gz}"
+  if ! mv "$tmp" "$uv_dir" 2>/dev/null; then
+    # A second start downloaded at the same time. Keep its folder, remove ours.
+    [ -x "$local_uv" ] || fail "could not move uv into $uv_dir."
+    rm -rf "$tmp"
+  fi
+  trap - EXIT
+  log "uv $UV_VERSION is in $uv_dir."
+}
+
+if [ -n "${BEANCOUNT_UV:-}" ]; then
+  uv=$BEANCOUNT_UV; log "Use uv from BEANCOUNT_UV: $uv"
+elif [ -x "$local_uv" ]; then
+  uv=$local_uv; log "Use downloaded uv: $uv"
+elif [ "${BEANCOUNT_UV_DOWNLOAD:-}" != always ] && command -v uv >/dev/null 2>&1; then
+  uv=uv; log "Use uv from PATH."
+else
+  download; uv=$local_uv
+fi
+
+log "Start: $uv run --quiet --project $plugin_root beancount-mcp"
+exec "$uv" run --quiet --project "$plugin_root" beancount-mcp

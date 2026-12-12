@@ -1,8 +1,8 @@
 {
   "mcpServers": {
     "beancount": {
-      "command": "uv",
-      "args": ["run", "--quiet", "--project", "${CLAUDE_PLUGIN_ROOT}", "beancount-mcp"],
+      "command": "${CLAUDE_PLUGIN_ROOT}/launcher/beancount-start",
+      "args": [],
       "env": {}
     }
   }
