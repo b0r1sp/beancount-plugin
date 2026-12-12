@@ -64,7 +64,7 @@ against the budget, the balance forecast with the overdraft limit, and the grid 
   - D-29: the legend of `TimeChart` is under the chart at each width.
 - After the merge of T0 to T6, the branch `claude/wonderful-feynman-036dsc` is deleted (R2).
 - Two ADRs have the number 0005 (`0005-demo-books.md`, `0005-eui-component-library.md`). This ADR
-  takes 0006. T1 copies it to `dev/adr/0006-report-in-plugin-ui.md`.
+  takes 0006. T0 copies it to `dev/adr/0006-report-in-plugin-ui.md`.
 
 ## Sources
 
