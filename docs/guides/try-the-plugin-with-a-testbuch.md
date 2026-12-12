@@ -21,9 +21,10 @@ book with made-up example data for a small business. Its account names and texts
    Create a Testbuch for a small business
    ```
 
-3. Claude creates the Testbuch in the folder `~/.beancount/demo-small-business` and tells you the
-   number of transactions. The dates of the Testbuch end with the last full month. To use a
-   different folder, give its full path in the same sentence.
+   Claude puts the Testbuch into the folder `~/.beancount/demo-small-business`. To use a
+   different folder, add its full path to the sentence.
+3. Read the answer of Claude. It shows the folder and the number of transactions of the
+   Testbuch. The dates of the Testbuch end with the last full month.
 4. Try the commands on the Testbuch:
 
    | Command | What you see |
@@ -37,13 +38,16 @@ book with made-up example data for a small business. Its account names and texts
    | Your own book | Command |
    | --- | --- |
    | It is in the default folder `~/.beancount/main`, or you have no book yet | `/beancount:location default` |
-   | It is in a different folder | `/beancount:location`, a space, and the folder from step 1, for example `/beancount:location /Users/<you>/Documents/Beancount` |
+   | It is in a different folder | `/beancount:location`, a space, and the folder from step 1, for example `/beancount:location /Users/<you>/Documents/Beancount` or `/beancount:location C:\Users\<you>\Documents\Beancount` |
 
 ## Result
 
 After step 2, the plugin works with the Testbuch. Each command uses the Testbuch until you go
-back in step 5. After step 5, Claude shows the folder of your own book, and each command uses
-your own book again. The Testbuch stays in its folder.
+back in step 5.
+
+After step 5, [`/beancount:location`](../reference/commands/location.md) shows the folder of your
+own book. Each command uses your own book again. If you have no book yet, Claude offers to create
+one with [`/beancount:init`](../reference/commands/init.md). The Testbuch stays in its folder.
 
 Details for the curious: Claude uses the MCP tool
 [`create_demo_book`](../reference/mcp-tools.md#create_demo_book).
