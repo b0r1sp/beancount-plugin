@@ -41,9 +41,10 @@ export function differencesConfig(book: Book, onOpen: (item: Difference) => void
     title: 'Unterschiede zum Budget',
     itemId: 'id',
     texts: {
-      // The count line needs the dative: "1–12 von 12 Unterschieden" (TB-2).
       singular: 'Unterschied',
-      plural: 'Unterschieden',
+      plural: 'Unterschiede',
+      // The count line needs the dative: "1–12 von 12 Unterschieden" (TB-2).
+      pluralDative: 'Unterschieden',
       searchPlaceholder: 'Unterschiede durchsuchen',
       firstUse: { title: 'Keine Unterschiede zum Budget', body: emptyBody(book) },
       noResults: { title: 'Keine Unterschiede gefunden', body: 'Kein Unterschied passt zur Suche.' },
@@ -54,7 +55,8 @@ export function differencesConfig(book: Book, onOpen: (item: Difference) => void
       { field: 'budget', name: 'Budget', type: 'wholeAmount' },
       { field: 'spent', name: 'Ausgegeben', type: 'wholeAmount' },
       { field: 'difference', name: 'Unterschied', type: 'signedAmount' },
-      { field: 'noteStatus', name: 'Notiz', type: 'status', widthEm: 18 },
+      // Not sortable: the value of a missing note is not a text of the user.
+      { field: 'noteStatus', name: 'Notiz', type: 'status', widthEm: 18, sortable: false },
     ],
     searchFields: ['label', 'note'],
     // A note shows as its text. Only the missing note is a status (HS-3).

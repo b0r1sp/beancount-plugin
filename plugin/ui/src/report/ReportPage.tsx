@@ -8,10 +8,11 @@
 // title; title and text; the default icon of the color), components/display/empty-prompt/,
 // components/display/skeleton/ (EuiSkeletonRectangle with isLoading and contentAriaLabel),
 // components/forms/selection/basic-select/ (EuiSelect in EuiFormRow with a label),
-// components/containers/panel/; see src/chart/TimeChart.tsx for the chart.
+// components/containers/panel/; see src/chart/TimeChart.tsx for the chart and
+// src/report/YearGridTab.tsx for the content of the tabs "Ausgaben" and "Einnahmen".
 // Rules: AP-1, B-1, B-3 and B-5a (no metric row: the chart that answers the primary goal is first),
 // PG-1 (title and a description of one sentence), PG-2 (breadcrumbs in AppFrame), PG-3 (tabs of
-// size "m", the tab in the hash "#bericht/<tab>"), FL-8 (the year in the page header, a select only
+// size "m", the tab and the view of its button group in the hash "#bericht/<tab>/<view>"), FL-8 (the year in the page header, a select only
 // for more years, the selected year in the hash), CR-10 and ST-1 to ST-4 (empty states without a
 // button: the action is only in the chat; a skeleton with a label while the data loads), HS-7 and
 // CR-13 (the badge "Testbuch" has the default color, not a severity color), D-32 (the chart is the
@@ -42,10 +43,13 @@ import { euiI18nMapping } from '../i18n';
 import { DifferenceEventPage } from './DifferenceEventPage';
 import { differences, type Difference } from './differences';
 import { DifferencesTab } from './DifferencesTab';
+import { LoadErrorBanner } from './LoadErrorBanner';
 import { loadReportData } from './loadBook';
 import { bookedUntil, categoryRows, hasBooked, hasBudget, hasTransactions, monthTotals } from './model';
 import { monthChartConfig } from './monthChart';
+import { gridViewPath, parseGridView, type GridView } from './monthGrid';
 import type { Book, CategoryKind, ReportData } from './types';
+import { YearGridTab } from './YearGridTab';
 
 export const REPORT_HASH = '#bericht';
 
@@ -86,6 +90,26 @@ const SKELETON_MAPPING = {
   'euiSkeletonLoading.loadedAriaText': '{contentAriaLabel} geladen',
 };
 
+/**
+ * "einnahmen/unterschied?jahr=2025" → the tab "einnahmen", the view "unterschied" of its button
+ * group and the year 2025. An unknown tab gives "ausgaben". `view` is the part after the tab.
+ */
+export function parseReportPath(subPath?: string): { tab: ReportTabId; view?: string; year?: number } {
+  const [path, query = ''] = (subPath ?? '').split('?');
+  const [tabPart, viewPart] = path.split('/');
+  const tab = TABS.find((item) => item.id === tabPart)?.id ?? TABS[0].id;
+  const year = Number(new URLSearchParams(query).get('jahr'));
+  return { tab, view: viewPart || undefined, year: Number.isInteger(year) && year > 0 ? year : undefined };
+}
+
+/**
+ * The hash of a tab. The newest year is the default and has no part in the hash (PG-3, FL-8).
+ * `view` is the selected view of the button group of the tab; the default view has no part.
+ */
+export function reportHash(tab: ReportTabId, year?: number, view?: string): string {
+  return `${REPORT_HASH}/${tab}${view === undefined ? '' : `/${view}`}${year === undefined ? '' : `?jahr=${year}`}`;
+}
+
 /** A part of the hash as text: a browser can encode a letter of an account, for example "ü". */
 function decodeSegment(segment: string): string {
   try {
@@ -96,29 +120,22 @@ function decodeSegment(segment: string): string {
 }
 
 /**
- * "einnahmen?jahr=2025" → the tab "einnahmen" and the year 2025. An unknown tab gives "ausgaben".
- * "unterschiede/Expenses:Auto-04/verlauf" → the tab "unterschiede" and the segments
- * "Expenses:Auto-04" and "verlauf".
+ * The parts of the hash after the tab: "unterschiede/Expenses:Auto-04/verlauf?jahr=2025" gives
+ * "Expenses:Auto-04" and "verlauf". The tab "Unterschiede" keeps its open row there (PG-3).
  */
-export function parseReportPath(subPath?: string): { tab: ReportTabId; year?: number; segments: string[] } {
-  const [path, query = ''] = (subPath ?? '').split('?');
-  const [first, ...rest] = path.split('/');
-  const tab = TABS.find((item) => item.id === first)?.id ?? TABS[0].id;
-  const year = Number(new URLSearchParams(query).get('jahr'));
-  return {
-    tab,
-    year: Number.isInteger(year) && year > 0 ? year : undefined,
-    segments: rest.filter((segment) => segment !== '').map(decodeSegment),
-  };
+export function reportSegments(subPath?: string): string[] {
+  const [path] = (subPath ?? '').split('?');
+  return path
+    .split('/')
+    .slice(1)
+    .filter((segment) => segment !== '')
+    .map(decodeSegment);
 }
 
-/**
- * The hash of a tab, with the segments after the tab. The newest year is the default and has no
- * part in the hash (PG-3, FL-8).
- */
-export function reportHash(tab: ReportTabId, year?: number, segments: string[] = []): string {
-  const path = [REPORT_HASH, tab, ...segments].join('/');
-  return `${path}${year === undefined ? '' : `?jahr=${year}`}`;
+/** The hash of the tab "Unterschiede" with the open row and, with `history`, its event page. */
+export function differenceHash(year: number | undefined, id?: string, history = false): string {
+  const parts = id === undefined ? [] : history ? [id, HISTORY_SEGMENT] : [id];
+  return reportHash('unterschiede', year, parts.length > 0 ? parts.join('/') : undefined);
 }
 
 /**
@@ -126,11 +143,12 @@ export function reportHash(tab: ReportTabId, year?: number, segments: string[] =
  * difference, "Bericht" is a link back to the open row, and "Verlauf" is the current page.
  */
 export function reportCrumbs(pageLabel: string, subPath?: string): Array<{ label: string; hash?: string }> {
-  const { tab, year, segments } = parseReportPath(subPath);
+  const { tab, year } = parseReportPath(subPath);
+  const segments = reportSegments(subPath);
   if (tab !== 'unterschiede' || segments.length !== 2 || segments[1] !== HISTORY_SEGMENT) {
     return [{ label: pageLabel }];
   }
-  return [{ label: pageLabel, hash: reportHash(tab, year, [segments[0]]) }, { label: HISTORY_CRUMB }];
+  return [{ label: pageLabel, hash: differenceHash(year, segments[0]) }, { label: HISTORY_CRUMB }];
 }
 
 export interface ReportPageProps {
@@ -138,7 +156,7 @@ export interface ReportPageProps {
   subPath?: string;
   /** Loads the books. Default: the data loader of the app. */
   load?: () => Promise<ReportData>;
-  /** Called with the new hash when the user selects a year. Default: it sets `location.hash`. */
+  /** Called with the new hash when the user selects a year or a view. Default: it sets `location.hash`. */
   onNavigate?: (hash: string) => void;
 }
 
@@ -173,15 +191,25 @@ export function ReportPage({
   const book: Book | undefined = books.find((item) => item.year === parsed.year) ?? books[0];
   const differenceItems = useMemo(() => (book ? differences(book) : []), [book]);
   const newestYear = books[0]?.year;
+  // The newest year has no part in the hash (FL-8).
+  const hashYear = book && book.year !== newestYear ? book.year : undefined;
   const hashOf = useCallback(
-    (tabId: ReportTabId, ofYear: number | undefined = book?.year, segments: string[] = []) =>
-      reportHash(tabId, ofYear === newestYear ? undefined : ofYear, segments),
+    (tabId: ReportTabId, ofYear: number | undefined = book?.year, ofView?: string) =>
+      reportHash(tabId, ofYear === newestYear ? undefined : ofYear, ofView),
     [book, newestYear],
   );
   const openDifference = useCallback(
-    (id?: string) => onNavigate(hashOf('unterschiede', undefined, id === undefined ? [] : [id])),
-    [onNavigate, hashOf],
+    (id?: string) => onNavigate(differenceHash(hashYear, id)),
+    [onNavigate, hashYear],
   );
+
+  // A row that the book does not have leaves the hash, so that the hash and the breadcrumbs of
+  // the app agree with the page (PG-2, PG-3).
+  const wantedId = parsed.tab === 'unterschiede' ? reportSegments(subPath)[0] : undefined;
+  const unknownId = data !== null && wantedId !== undefined && !differenceItems.some((item) => item.id === wantedId);
+  useEffect(() => {
+    if (unknownId) onNavigate(differenceHash(hashYear));
+  }, [unknownId, hashYear, onNavigate]);
 
   if (!data) {
     return (
@@ -196,7 +224,8 @@ export function ReportPage({
     );
   }
 
-  const { tab, segments } = parsed;
+  const { tab, view } = parsed;
+  const segments = reportSegments(subPath);
 
   // ST-3: the whole page is empty, so the empty state replaces the page header and the content.
   if (!book || !books.some(hasTransactions)) {
@@ -218,10 +247,13 @@ export function ReportPage({
         book={book}
         difference={eventDifference}
         differences={differenceItems}
-        hash={hashOf('unterschiede', undefined, [eventDifference.id, HISTORY_SEGMENT])}
+        hash={differenceHash(hashYear, eventDifference.id, true)}
       />
     );
   }
+
+  // An unknown view of the hash does not stay in the hash after a change of the year.
+  const viewPath = tabKind ? gridViewPath(tabKind, parseGridView(view)) : undefined;
 
   // The first item of rightSideItems is at the right end (page-header page).
   const rightSideItems = [
@@ -232,7 +264,7 @@ export function ReportPage({
               compressed
               options={books.map((item) => ({ value: String(item.year), text: String(item.year) }))}
               value={String(book.year)}
-              onChange={(event) => onNavigate(hashOf(tab, Number(event.target.value)))}
+              onChange={(event) => onNavigate(hashOf(tab, Number(event.target.value), viewPath))}
             />
           </EuiFormRow>,
         ]
@@ -248,15 +280,18 @@ export function ReportPage({
         rightSideItems={rightSideItems}
       />
       <EuiPageTemplate.Section>
+        {data.loadError && <LoadErrorBanner error={data.loadError} />}
         <ReportContent
           book={book}
           tab={tab}
           kind={tabKind ?? lastKind}
           tabHref={hashOf}
+          gridView={parseGridView(view)}
+          onSelectGridView={(kind, next) => onNavigate(hashOf(tab, book.year, gridViewPath(kind, next)))}
           differences={differenceItems}
           openDifferenceId={openId}
           onOpenDifference={openDifference}
-          differenceHistoryHref={(id) => hashOf('unterschiede', undefined, [id, HISTORY_SEGMENT])}
+          differenceHistoryHref={(id) => differenceHash(hashYear, id, true)}
         />
       </EuiPageTemplate.Section>
     </>
@@ -268,6 +303,8 @@ function ReportContent({
   tab,
   kind,
   tabHref,
+  gridView,
+  onSelectGridView,
   differences: differenceItems,
   openDifferenceId,
   onOpenDifference,
@@ -278,6 +315,9 @@ function ReportContent({
   /** The kind of the chart in panel 1. */
   kind: CategoryKind;
   tabHref: (tab: ReportTabId) => string;
+  /** The view of the year grid of the tabs "Ausgaben" and "Einnahmen". */
+  gridView: GridView;
+  onSelectGridView: (kind: CategoryKind, view: GridView) => void;
   differences: Difference[];
   openDifferenceId?: string;
   onOpenDifference: (id?: string) => void;
@@ -325,17 +365,23 @@ function ReportContent({
             </EuiTab>
           ))}
         </EuiTabs>
-        {tab === 'unterschiede' && (
-          <>
-            <EuiSpacer size="m" />
-            <DifferencesTab
-              book={book}
-              items={differenceItems}
-              openId={openDifferenceId}
-              onOpen={onOpenDifference}
-              historyHref={differenceHistoryHref}
-            />
-          </>
+        <EuiSpacer size="m" />
+        {tab === 'unterschiede' ? (
+          <DifferencesTab
+            book={book}
+            items={differenceItems}
+            openId={openDifferenceId}
+            onOpen={onOpenDifference}
+            historyHref={differenceHistoryHref}
+          />
+        ) : (
+          <YearGridTab
+            book={book}
+            kind={kind}
+            rows={rows}
+            view={gridView}
+            onSelectView={(next) => onSelectGridView(kind, next)}
+          />
         )}
       </EuiPanel>
     </>

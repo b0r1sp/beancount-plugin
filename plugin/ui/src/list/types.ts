@@ -183,6 +183,11 @@ export interface ListTexts {
    */
   singular: string;
   plural: string;
+  /**
+   * The plural after "von" in the count line, when it differs from `plural`:
+   * "1–12 von 12 Unterschieden".
+   */
+  pluralDative?: string;
   /** Placeholder and accessible name of the search field: "Buchungen durchsuchen". */
   searchPlaceholder: string;
   /** Empty state when the data type has no items yet (ST-1, ST-2). */

@@ -31,9 +31,13 @@ export function detailTitle(difference: Difference): string {
   return `${difference.label} im ${formatMonth(difference.monthKey)}`;
 }
 
-/** "Lebensmittel: 412 € über Budget im Oktober 2026": the title of the event page (PT-9). */
+/**
+ * "Lebensmittel: 412 € über Budget im Oktober 2026": the title of the event page (PT-9). A month
+ * without a budget: "Urlaub: 120 € ohne Budget im Februar 2026".
+ */
 export function eventTitle(difference: Difference): string {
   const month = formatMonth(difference.monthKey);
+  if (difference.budget <= 0) return `${difference.label}: ${formatWholeAmount(difference.spent)} ohne Budget im ${month}`;
   const side = sideOf(difference);
   if (side === 'equal') return `${difference.label}: genau im Budget im ${month}`;
   const amount = formatWholeAmount(Math.abs(difference.difference));
@@ -43,6 +47,7 @@ export function eventTitle(difference: Difference): string {
 /** "Die Ausgaben für Lebensmittel liegen im Oktober 2026 412 € über dem Budget." */
 export function differenceSentence(difference: Difference): string {
   const start = `Die Ausgaben für ${difference.label} liegen im ${formatMonth(difference.monthKey)}`;
+  if (difference.budget <= 0) return `${start} bei ${formatWholeAmount(difference.spent)}. Der Monat hat kein Budget.`;
   const side = sideOf(difference);
   if (side === 'equal') return `${start} genau im Budget.`;
   const amount = formatWholeAmount(Math.abs(difference.difference));

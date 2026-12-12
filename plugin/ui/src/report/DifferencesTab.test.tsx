@@ -190,6 +190,8 @@ describe('tab "Unterschiede"', () => {
 
   it('shows the list without details for an unknown row in the hash', async () => {
     await renderReport('#bericht/unterschiede/Expenses:Nichts-01/verlauf');
+    // The unknown row leaves the hash, so the breadcrumbs of the app show the report (PG-2).
+    await waitFor(() => expect(hash()).toBe('#bericht/unterschiede'));
     expect(flyout()).toBeNull();
     expect(screen.getByText('1–10 von 10 Unterschieden')).toBeInTheDocument();
   });
