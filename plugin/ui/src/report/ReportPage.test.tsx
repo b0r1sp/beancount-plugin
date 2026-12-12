@@ -5,7 +5,7 @@ import { demoHousehold } from '../demo/haushalt';
 import { NBSP } from '../format';
 import { stubChartSize } from '../test/chartSize';
 import { renderWithEui } from '../test/renderWithEui';
-import { parseReportPath, reportHash, ReportPage } from './ReportPage';
+import { parseReportPath, reportCrumbs, reportHash, ReportPage } from './ReportPage';
 import type { Book, ReportData } from './types';
 
 stubChartSize();
@@ -31,7 +31,7 @@ describe('ReportPage', () => {
     expect(screen.getByRole('heading', { name: 'Bericht', level: 1 })).toBeInTheDocument();
   });
 
-  it('shows the header, the badge "Testbuch", the chart of the expenses and two tabs', async () => {
+  it('shows the header, the badge "Testbuch", the chart of the expenses and the tabs', async () => {
     await renderReport(demo(), 'ausgaben');
     expect(screen.getByRole('heading', { name: 'Bericht 2026', level: 1 })).toBeInTheDocument();
     expect(screen.getByText('Buchungen bis 7. Dezember 2026.')).toBeInTheDocument();
@@ -42,7 +42,11 @@ describe('ReportPage', () => {
     expect(screen.getByText('Ausgegeben')).toBeInTheDocument();
     expect(screen.getByText('Erwartet bis Monatsende')).toBeInTheDocument();
     expect(screen.getByText('Budget')).toBeInTheDocument();
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Ausgaben', 'Einnahmen']);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Ausgaben',
+      'Einnahmen',
+      'Unterschiede (10)',
+    ]);
     expect(screen.getByRole('tab', { name: 'Ausgaben' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Einnahmen' })).toHaveAttribute('href', '#bericht/einnahmen');
     // One book: no year select. With a budget: no callout.
@@ -166,15 +170,39 @@ describe('ReportPage', () => {
 
 describe('parseReportPath and reportHash', () => {
   it('reads the tab and the year', () => {
-    expect(parseReportPath(undefined)).toEqual({ tab: 'ausgaben', year: undefined });
-    expect(parseReportPath('einnahmen')).toEqual({ tab: 'einnahmen', year: undefined });
-    expect(parseReportPath('einnahmen?jahr=2025')).toEqual({ tab: 'einnahmen', year: 2025 });
-    expect(parseReportPath('?jahr=2025')).toEqual({ tab: 'ausgaben', year: 2025 });
-    expect(parseReportPath('abc?jahr=x')).toEqual({ tab: 'ausgaben', year: undefined });
+    expect(parseReportPath(undefined)).toEqual({ tab: 'ausgaben', year: undefined, segments: [] });
+    expect(parseReportPath('einnahmen')).toEqual({ tab: 'einnahmen', year: undefined, segments: [] });
+    expect(parseReportPath('einnahmen?jahr=2025')).toEqual({ tab: 'einnahmen', year: 2025, segments: [] });
+    expect(parseReportPath('?jahr=2025')).toEqual({ tab: 'ausgaben', year: 2025, segments: [] });
+    expect(parseReportPath('abc?jahr=x')).toEqual({ tab: 'ausgaben', year: undefined, segments: [] });
+  });
+
+  it('reads the open difference and the event page (PG-3)', () => {
+    expect(parseReportPath('unterschiede/Expenses:Auto-04')).toEqual({
+      tab: 'unterschiede',
+      year: undefined,
+      segments: ['Expenses:Auto-04'],
+    });
+    expect(parseReportPath('unterschiede/Expenses:B%C3%BCcher-04/verlauf?jahr=2025')).toEqual({
+      tab: 'unterschiede',
+      year: 2025,
+      segments: ['Expenses:Bücher-04', 'verlauf'],
+    });
   });
 
   it('writes the tab and the year', () => {
     expect(reportHash('ausgaben')).toBe('#bericht/ausgaben');
     expect(reportHash('einnahmen', 2025)).toBe('#bericht/einnahmen?jahr=2025');
+    expect(reportHash('unterschiede', 2025, ['Expenses:Auto-04', 'verlauf'])).toBe(
+      '#bericht/unterschiede/Expenses:Auto-04/verlauf?jahr=2025',
+    );
+  });
+
+  it('gives the breadcrumbs of the event page a link back to the open row (PG-2)', () => {
+    expect(reportCrumbs('Bericht', 'unterschiede/Expenses:Auto-04')).toEqual([{ label: 'Bericht' }]);
+    expect(reportCrumbs('Bericht', 'unterschiede/Expenses:Auto-04/verlauf?jahr=2025')).toEqual([
+      { label: 'Bericht', hash: '#bericht/unterschiede/Expenses:Auto-04?jahr=2025' },
+      { label: 'Verlauf' },
+    ]);
   });
 });

@@ -17,7 +17,11 @@
 // CR-13 (the badge "Testbuch" has the default color, not a severity color), D-32 (the chart is the
 // main content: its title is a heading of level 2), T-1 (info callout), F-8, F-10 and F-13 (each
 // value through format.ts), V-11 and the glossary (target group "Private").
-import { useEffect, useMemo, useState } from 'react';
+// The tab "Unterschiede" (src/report/DifferencesTab.tsx) keeps the open row in the hash:
+// "#bericht/unterschiede/<id>". "#bericht/unterschiede/<id>/verlauf" shows the event page of the
+// difference (PT-9) in place of the report. Panel 1 of the tab shows the chart of the last selected
+// tab "Ausgaben" or "Einnahmen". The count of the tab label is text in brackets (PG-3).
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   EuiBadge,
   EuiCallOut,
@@ -33,8 +37,11 @@ import {
   EuiTabs,
 } from '@elastic/eui';
 import { TimeChart } from '../chart/TimeChart';
-import { formatLongDate, formatWholeAmount } from '../format';
+import { formatCount, formatLongDate, formatWholeAmount } from '../format';
 import { euiI18nMapping } from '../i18n';
+import { DifferenceEventPage } from './DifferenceEventPage';
+import { differences, type Difference } from './differences';
+import { DifferencesTab } from './DifferencesTab';
 import { loadReportData } from './loadBook';
 import { bookedUntil, categoryRows, hasBooked, hasBudget, hasTransactions, monthTotals } from './model';
 import { monthChartConfig } from './monthChart';
@@ -42,13 +49,22 @@ import type { Book, CategoryKind, ReportData } from './types';
 
 export const REPORT_HASH = '#bericht';
 
-/** The tabs of the page, in their order. Tickets #78 and #79 of spec #73 add two more tabs. */
+/**
+ * The tabs of the page, in their order. A tab with a `kind` shows the chart of its kind. Ticket
+ * #79 of spec #73 adds one more tab.
+ */
 const TABS = [
   { id: 'ausgaben', label: 'Ausgaben', kind: 'expense' },
   { id: 'einnahmen', label: 'Einnahmen', kind: 'income' },
-] as const satisfies ReadonlyArray<{ id: string; label: string; kind: CategoryKind }>;
+  { id: 'unterschiede', label: 'Unterschiede', kind: undefined },
+] as const satisfies ReadonlyArray<{ id: string; label: string; kind?: CategoryKind }>;
 
 export type ReportTabId = (typeof TABS)[number]['id'];
+
+/** The last part of the hash of the event page of a difference. */
+export const HISTORY_SEGMENT = 'verlauf';
+/** The breadcrumb of the event page of a difference. */
+const HISTORY_CRUMB = 'Verlauf';
 
 /** The empty state of a tab without a booked amount (ST-1, ST-2: the action is only in the chat). */
 const NO_BOOKED = {
@@ -70,17 +86,51 @@ const SKELETON_MAPPING = {
   'euiSkeletonLoading.loadedAriaText': '{contentAriaLabel} geladen',
 };
 
-/** "einnahmen?jahr=2025" → the tab "einnahmen" and the year 2025. An unknown tab gives "ausgaben". */
-export function parseReportPath(subPath?: string): { tab: ReportTabId; year?: number } {
-  const [path, query = ''] = (subPath ?? '').split('?');
-  const tab = TABS.find((item) => item.id === path.split('/')[0])?.id ?? TABS[0].id;
-  const year = Number(new URLSearchParams(query).get('jahr'));
-  return { tab, year: Number.isInteger(year) && year > 0 ? year : undefined };
+/** A part of the hash as text: a browser can encode a letter of an account, for example "ü". */
+function decodeSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
 }
 
-/** The hash of a tab. The newest year is the default and has no part in the hash (PG-3, FL-8). */
-export function reportHash(tab: ReportTabId, year?: number): string {
-  return `${REPORT_HASH}/${tab}${year === undefined ? '' : `?jahr=${year}`}`;
+/**
+ * "einnahmen?jahr=2025" → the tab "einnahmen" and the year 2025. An unknown tab gives "ausgaben".
+ * "unterschiede/Expenses:Auto-04/verlauf" → the tab "unterschiede" and the segments
+ * "Expenses:Auto-04" and "verlauf".
+ */
+export function parseReportPath(subPath?: string): { tab: ReportTabId; year?: number; segments: string[] } {
+  const [path, query = ''] = (subPath ?? '').split('?');
+  const [first, ...rest] = path.split('/');
+  const tab = TABS.find((item) => item.id === first)?.id ?? TABS[0].id;
+  const year = Number(new URLSearchParams(query).get('jahr'));
+  return {
+    tab,
+    year: Number.isInteger(year) && year > 0 ? year : undefined,
+    segments: rest.filter((segment) => segment !== '').map(decodeSegment),
+  };
+}
+
+/**
+ * The hash of a tab, with the segments after the tab. The newest year is the default and has no
+ * part in the hash (PG-3, FL-8).
+ */
+export function reportHash(tab: ReportTabId, year?: number, segments: string[] = []): string {
+  const path = [REPORT_HASH, tab, ...segments].join('/');
+  return `${path}${year === undefined ? '' : `?jahr=${year}`}`;
+}
+
+/**
+ * The breadcrumbs of the page "Bericht" after the app name (PG-2). On the event page of a
+ * difference, "Bericht" is a link back to the open row, and "Verlauf" is the current page.
+ */
+export function reportCrumbs(pageLabel: string, subPath?: string): Array<{ label: string; hash?: string }> {
+  const { tab, year, segments } = parseReportPath(subPath);
+  if (tab !== 'unterschiede' || segments.length !== 2 || segments[1] !== HISTORY_SEGMENT) {
+    return [{ label: pageLabel }];
+  }
+  return [{ label: pageLabel, hash: reportHash(tab, year, [segments[0]]) }, { label: HISTORY_CRUMB }];
 }
 
 export interface ReportPageProps {
@@ -110,6 +160,29 @@ export function ReportPage({
     };
   }, [load]);
 
+  // Panel 1 of the tab "Unterschiede" shows the chart of the last selected tab with a kind.
+  const parsed = parseReportPath(subPath);
+  const tabKind: CategoryKind | undefined = TABS.find((item) => item.id === parsed.tab)?.kind;
+  const [lastKind, setLastKind] = useState<CategoryKind>('expense');
+  useEffect(() => {
+    if (tabKind) setLastKind(tabKind);
+  }, [tabKind]);
+
+  // The newest year is first in the select and is the default.
+  const books = useMemo(() => [...(data?.books ?? [])].sort((a, b) => b.year - a.year), [data]);
+  const book: Book | undefined = books.find((item) => item.year === parsed.year) ?? books[0];
+  const differenceItems = useMemo(() => (book ? differences(book) : []), [book]);
+  const newestYear = books[0]?.year;
+  const hashOf = useCallback(
+    (tabId: ReportTabId, ofYear: number | undefined = book?.year, segments: string[] = []) =>
+      reportHash(tabId, ofYear === newestYear ? undefined : ofYear, segments),
+    [book, newestYear],
+  );
+  const openDifference = useCallback(
+    (id?: string) => onNavigate(hashOf('unterschiede', undefined, id === undefined ? [] : [id])),
+    [onNavigate, hashOf],
+  );
+
   if (!data) {
     return (
       <>
@@ -123,10 +196,7 @@ export function ReportPage({
     );
   }
 
-  // The newest year is first in the select and is the default.
-  const books = [...data.books].sort((a, b) => b.year - a.year);
-  const { tab, year } = parseReportPath(subPath);
-  const book = books.find((item) => item.year === year) ?? books[0];
+  const { tab, segments } = parsed;
 
   // ST-3: the whole page is empty, so the empty state replaces the page header and the content.
   if (!book || !books.some(hasTransactions)) {
@@ -138,9 +208,20 @@ export function ReportPage({
     );
   }
 
-  const newestYear = books[0].year;
-  const hashOf = (tabId: ReportTabId, ofYear: number = book.year) =>
-    reportHash(tabId, ofYear === newestYear ? undefined : ofYear);
+  // The event page of one difference replaces the report (PT-9). An unknown id shows the list.
+  const openId = tab === 'unterschiede' ? segments[0] : undefined;
+  const eventDifference =
+    segments[1] === HISTORY_SEGMENT ? differenceItems.find((item) => item.id === openId) : undefined;
+  if (eventDifference) {
+    return (
+      <DifferenceEventPage
+        book={book}
+        difference={eventDifference}
+        differences={differenceItems}
+        hash={hashOf('unterschiede', undefined, [eventDifference.id, HISTORY_SEGMENT])}
+      />
+    );
+  }
 
   // The first item of rightSideItems is at the right end (page-header page).
   const rightSideItems = [
@@ -167,7 +248,16 @@ export function ReportPage({
         rightSideItems={rightSideItems}
       />
       <EuiPageTemplate.Section>
-        <ReportContent book={book} tab={tab} tabHref={hashOf} />
+        <ReportContent
+          book={book}
+          tab={tab}
+          kind={tabKind ?? lastKind}
+          tabHref={hashOf}
+          differences={differenceItems}
+          openDifferenceId={openId}
+          onOpenDifference={openDifference}
+          differenceHistoryHref={(id) => hashOf('unterschiede', undefined, [id, HISTORY_SEGMENT])}
+        />
       </EuiPageTemplate.Section>
     </>
   );
@@ -176,13 +266,23 @@ export function ReportPage({
 function ReportContent({
   book,
   tab,
+  kind,
   tabHref,
+  differences: differenceItems,
+  openDifferenceId,
+  onOpenDifference,
+  differenceHistoryHref,
 }: {
   book: Book;
   tab: ReportTabId;
+  /** The kind of the chart in panel 1. */
+  kind: CategoryKind;
   tabHref: (tab: ReportTabId) => string;
+  differences: Difference[];
+  openDifferenceId?: string;
+  onOpenDifference: (id?: string) => void;
+  differenceHistoryHref: (id: string) => string;
 }) {
-  const { kind } = TABS.find((item) => item.id === tab)!;
   // The callout is about the book. The chart shows a budget only when the rows of its tab have one.
   const withBudget = useMemo(() => hasBudget(book), [book]);
   const rows = useMemo(() => categoryRows(book, kind), [book, kind]);
@@ -221,10 +321,22 @@ function ReportContent({
         <EuiTabs size="m" bottomBorder={false}>
           {TABS.map((item) => (
             <EuiTab key={item.id} href={tabHref(item.id)} isSelected={item.id === tab}>
-              {item.label}
+              {item.id === 'unterschiede' ? `${item.label} (${formatCount(differenceItems.length)})` : item.label}
             </EuiTab>
           ))}
         </EuiTabs>
+        {tab === 'unterschiede' && (
+          <>
+            <EuiSpacer size="m" />
+            <DifferencesTab
+              book={book}
+              items={differenceItems}
+              openId={openDifferenceId}
+              onOpen={onOpenDifference}
+              historyHref={differenceHistoryHref}
+            />
+          </>
+        )}
       </EuiPanel>
     </>
   );
