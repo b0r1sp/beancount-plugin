@@ -1,6 +1,6 @@
 # Undo a change
 
-Revert a wrong import or a wrong entry. The book is again as before the change.
+Undo a wrong import or a wrong entry. The book is again as before the change.
 
 ## Before you start
 

@@ -14,18 +14,6 @@ CSV, OFX or QFX file. For the Bank Austria "Umsatzliste", see
   your `Downloads` folder.
 - Claude proposes the account of the statement. Check it.
 
-## Copy the path of a file
-
-The plugin needs the full path of the statement file: the folders and the name of the file. Copy
-it from Finder or File Explorer:
-
-| Computer | Steps |
-| --- | --- |
-| macOS | 1. Open Finder and find the file. 2. Right-click the file. 3. Hold the Option key. 4. Select "Copy … as Pathname". |
-| Windows | 1. Open File Explorer and find the file. 2. Right-click the file. 3. Select "Copy as path". On Windows 11, select "Show more options" first if you do not see it. |
-
-Then paste the path into your message after `/beancount:ingest` and a space.
-
 ## Steps
 
 1. Copy the path of the statement file (see [Copy the path of a file](#copy-the-path-of-a-file)).
@@ -52,5 +40,27 @@ statement.
 
 [`/beancount:status`](../reference/commands/status.md) shows the new change in the list of recent
 changes. If the import was wrong, see [Undo a change](undo-a-change.md).
+
+## Copy the path of a file
+
+The plugin needs the full path of a file or a folder: the folders and the name. Copy it from
+Finder or File Explorer.
+
+On macOS:
+
+1. Open Finder and find the file.
+2. Right-click the file.
+3. Hold the Option key.
+4. Select "Copy … as Pathname".
+
+On Windows:
+
+1. Open File Explorer and find the file.
+2. Right-click the file. On Windows 11, select "Show more options" if you do not see the next
+   item.
+3. Select "Copy as path". The path has quotes around it. Leave them.
+
+Then paste the path into your message after the command and a space, for example after
+`/beancount:ingest`.
 
 Details for the curious: [`propose_transactions`](../reference/mcp-tools.md#propose_transactions) and [`commit_proposal`](../reference/mcp-tools.md#commit_proposal).

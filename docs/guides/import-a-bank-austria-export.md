@@ -13,8 +13,9 @@ recognises the file by its content.
 
 ## Steps
 
-1. Optional: tell Claude your IBAN, for example "My IBAN for the checking account is AT…". Then
-   the plugin can tell your own account from the other party of each payment.
+1. Optional: tell Claude your IBAN, for example "My IBAN for the checking account is AT…". Claude
+   shows you how to add it to the account in the book. Then the plugin can tell your own account
+   from the other party of each payment.
 2. Copy the path of the `.xls` file. The steps are in
    [Copy the path of a file](import-a-bank-statement.md#copy-the-path-of-a-file).
 3. Type [`/beancount:ingest`](../reference/commands/ingest.md), a space, and paste the path. Send

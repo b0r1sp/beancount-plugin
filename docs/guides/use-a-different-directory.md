@@ -1,7 +1,7 @@
 # Use a different directory for the book
 
 Keep the book in a directory that you select, for example in your documents, on a second disk or
-in a folder that you synchronize. We recommend a directory that you can see in Finder or File
+in a directory that you synchronize. We recommend a directory that you can see in Finder or File
 Explorer, for example `Documents/Beancount`. The default directory `~/.beancount/main` is hidden.
 
 ## Before you start
@@ -24,8 +24,8 @@ Select the procedure that fits:
 
 To move a book:
 
-1. Move the full directory of the book to the new location. Include the hidden folders in it.
-   [Location of your data](../learn.md#location-of-your-data) tells how to show hidden folders.
+1. Move the full directory of the book to the new location. Include the hidden directories in it.
+   [Location of your data](../learn.md#location-of-your-data) tells how to show hidden directories.
 2. Type [`/beancount:location`](../reference/commands/location.md), a space, and the new full
    path.
 
