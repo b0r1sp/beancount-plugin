@@ -83,8 +83,8 @@ repairs are in the next commit of `proto/2026-12-11-list-query-syntax`.
 | R4 | `2-error.png` | FL-9 | During an error, the table shows the last valid search; nothing says so. | The count line says "1–3 von 3 Buchungen, Ergebnis der letzten gültigen Suche". | repaired |
 | R5 | `querySyntax.ts` `germanError` | E-8, E-14 | Each other parse error gave "Eine Klammer oder ein Anführungszeichen fehlt." | Own messages: open quote, open parenthesis, value missing at the end, "ODER" outside a group, unexpected sign; otherwise a neutral text with a repair. | repaired |
 | R6 | `querySyntax.ts` messages | E-14, V-1, E-11, L-11 | The repair was "Beispiel: …", no "du", no period. | "Gib eine Zahl ein, zum Beispiel betrag>12,50." Each message ends with a period. Plan §4 and §7 corrected: V-1 sets "du". | repaired |
-| R7 | help, field | CR-1, L-1, AP-9 | The English keyword `OR` in the German UI. | `ODER` is accepted and shown; `OR` still works. | repaired, confirm with the developer |
-| R8 | help | V-11, CR-1 | The help showed `empfaenger`, the column says "Empfänger". | The help shows `empfänger`; the ASCII form still works (Q3). | repaired, confirm with the developer |
+| R7 | help, field | CR-1, L-1, AP-9 | The English keyword `OR` in the German UI. | `ODER` is accepted and shown; `OR` still works. | repaired, confirmed by the developer (2026-12-12) |
+| R8 | help | V-11, CR-1 | The help showed `empfaenger`, the column says "Empfänger". | The help shows `empfänger`; the ASCII form still works (Q3). | repaired, confirmed by the developer (2026-12-12) |
 | R9 | help | H-22, V-15 | The operators were one paragraph; code wrapped; "größer und kleiner" for 4 operators. | `EuiDescriptionList`, one operator per row; `EuiCode` without wrap; "größer oder gleich". | repaired |
 | R10 | help | P-8, H-16 | No type and no format of the fields. | Each field has its type and formats ("Datum: 01.01.2026, Monat: 11.2026, Jahr: 2026"). | repaired |
 | R11 | toolbar | H-21 | "Suchsyntax" was after the filter group, not next to or under the field. | The link is in `helpText` of the `EuiFormRow`, under the field. | repaired |

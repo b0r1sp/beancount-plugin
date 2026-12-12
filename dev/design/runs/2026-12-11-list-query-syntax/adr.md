@@ -50,8 +50,8 @@ component that all lists use.
 - The build writes the code again on `main` (phase B of `develop`); it does not copy the prototype.
 - `dev/language-standard/help.md` gets rules for a search syntax; `dev/design/patterns.md` PT-10
   gets the search syntax.
-- The developer must confirm two changes of the review: `ODER` in place of `OR` (R7), and field
-  names with umlauts (R8).
+- The developer confirmed two changes of the review with the release (2026-12-12): `ODER` in
+  place of `OR` (R7), and field names with umlauts (R8).
 - A push flyout has no focus trap and no dialog role. The build moves the focus to the title,
   closes on Escape and gives the focus back to the link.
 - With the flyout open, the toolbar wraps. The build checks the toolbar (TB-2).
