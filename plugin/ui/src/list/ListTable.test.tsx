@@ -313,6 +313,39 @@ describe('ListTable search syntax feld:wert (spec #81, ADR 0006)', () => {
     expect(screen.getByText('1–2 von 2 Einträge')).toBeInTheDocument();
   });
 
+  it('changes a message that shows at once when the text gets a different error', () => {
+    vi.useFakeTimers();
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    type('betrag>12x');
+    act(() => {
+      vi.advanceTimersByTime(QUERY_ERROR_DELAY_MS);
+    });
+    expect(screen.getByText(numberError, { selector: '.euiFormErrorText' })).toBeInTheDocument();
+    type('foo:1');
+    expect(screen.queryByText(numberError, { selector: '.euiFormErrorText' })).not.toBeInTheDocument();
+    expect(screen.getByText(/^„foo“ ist kein Feld dieser Liste\./, { selector: '.euiFormErrorText' })).toBeInTheDocument();
+  });
+
+  it('keeps the filter button and the table in agreement when an option is a part of a different option', async () => {
+    const config = makeConfig({
+      status: {
+        field: 'status',
+        display: 'health',
+        values: { ok: { label: 'Nicht offen', severity: 'good' }, check: { label: 'Offen', severity: 'warning' } },
+      },
+    });
+    renderWithEui(<ListTable config={config} items={items} />);
+    fireEvent.click(statusFilter());
+    fireEvent.click(await screen.findByRole('option', { name: /^Offen/ }));
+    expect(searchBox().value).toBe('status=offen');
+    expect(screen.getByText('1–15 von 15 Einträge')).toBeInTheDocument();
+    expect(statusFilter()).toHaveAccessibleName(/1 aktive Filter/);
+    // A typed "contains" clause finds both texts, and the button marks both options.
+    type('status:offen');
+    expect(screen.getByText('1–25 von 45 Einträge')).toBeInTheDocument();
+    expect(statusFilter()).toHaveAccessibleName(/2 aktive Filter/);
+  });
+
   it('does not show an error that the user repairs during the pause', () => {
     vi.useFakeTimers();
     renderWithEui(<ListTable config={makeConfig()} items={items} />);

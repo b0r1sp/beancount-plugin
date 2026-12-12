@@ -7,9 +7,9 @@ Status: accepted, 2026-12-12
 The developer first asked for a query mode with BQL (Beancount Query Language) for advanced users.
 The developer then made the scope smaller: the search of the base list `ListTable` (PT-10) must
 work like the advanced search of Jira (JQL), with the syntax of `EuiSearchBar` and the form
-`feld:wert`. The spec is issue #81. BQL, a new page, an MCP tool and a code editor are out of scope. The connection of the
-UI to the book is a separate spec (#71). UI class: K2, because the change extends an existing
-component that all lists use.
+`feld:wert`. The spec is issue #81. BQL, a new page, an MCP tool and a code editor are out of
+scope. The connection of the UI to the book is a separate spec (#71). UI class: K2, because the
+change extends an existing component that all lists use.
 
 ## Decision
 

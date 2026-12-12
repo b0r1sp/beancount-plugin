@@ -77,10 +77,12 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
       column that "Spalten auswählen" shows on request. The search syntax takes its field names
       from the columns: the title "Empfänger" gives the field `empfänger` (H-28). A `text`,
       `status`, `tags`, `number`, `amount` or `date` column is a field, also when it is hidden. A
-      list needs no other configuration for the search syntax. Give each column its own title.
+      list needs no other configuration for the search syntax. Give each column its own title:
+      of two columns with the same title, only the first is a field.
    4. `searchFields`, `filters` and `status` (each status value with a text and a severity, HS-0 to
       HS-5). A word without a field searches the `searchFields`. A filter button writes the clause
-      of its field into the search text. The search reads the text of a status, not its value.
+      of its field into the search text. A filter without a column is a field with the name of its
+      `label`. The search reads the text of a status, not its value.
    5. `defaultSort`: transactions by date, the newest first (PG-9).
    6. `rowActions`: verb and noun for each label (CR-2). The first 2 actions show in the row; more
       go into "…" (PG-10).

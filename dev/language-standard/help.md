@@ -104,6 +104,18 @@ All mechanisms in this section are optional.
 - **H-24** A popover closes when the user clicks outside it. A flyout has a "Close" button in the
   footer.
 
+### Legend of definitions for a chart or a table
+
+- **H-25** If a chart or a table uses acronyms or special terms, add a text link with a list icon
+  in the primary color. Put the link near the upper-right corner of the chart or the section.
+  Open a popover when the user clicks the link.
+- **H-26** The popover title uses the same words as the link text. The body is a definition list
+  or a table with one term per row. Write each acronym as it shows in the chart, then its full
+  form. Example: link "Definitions", popover title "Definitions", item "Largest contentful paint
+  (LCP)" in bold text and the definition under it.
+- **H-27** Put all related definitions of a chart or a table in one location. Do not distribute
+  them over many tooltips.
+
 ### Search syntax in a search field
 
 These rules apply to a search field that reads conditions in the form `feld:wert`, for example
@@ -133,15 +145,3 @@ These rules apply to a search field that reads conditions in the form `feld:wert
   `status:(offen ODER neu)`. A typed condition marks the control (FL-9). Give the link
   "Suchsyntax anzeigen" under the field (H-21). Its reference lists the fields of this list with
   type and format, the operators and examples from the data of the list (H-22).
-
-### Legend of definitions for a chart or a table
-
-- **H-25** If a chart or a table uses acronyms or special terms, add a text link with a list icon
-  in the primary color. Put the link near the upper-right corner of the chart or the section.
-  Open a popover when the user clicks the link.
-- **H-26** The popover title uses the same words as the link text. The body is a definition list
-  or a table with one term per row. Write each acronym as it shows in the chart, then its full
-  form. Example: link "Definitions", popover title "Definitions", item "Largest contentful paint
-  (LCP)" in bold text and the definition under it.
-- **H-27** Put all related definitions of a chart or a table in one location. Do not distribute
-  them over many tooltips.

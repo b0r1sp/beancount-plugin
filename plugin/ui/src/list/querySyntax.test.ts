@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { executeQuery, fieldValues, findField, parseQuery, queryFields, setFieldValues } from './querySyntax';
+import { executeQuery, fieldMatches, findField, parseQuery, queryFields, setFieldValues } from './querySyntax';
 import type { ListConfig } from './types';
 
 interface Item {
@@ -177,6 +177,14 @@ describe('search with a field (spec #81)', () => {
     expect(find('datum:(2026-11-03 ODER 2026-12-05)')).toEqual(['1', '4']);
     expect(find('(status:neu ODER datum<2026-11-10)')).toEqual(['1', '4', '5']);
   });
+
+  it('reads the form feld:(a ODER b) of a number or a date also inside parentheses', () => {
+    expect(find('(betrag:(-112 ODER 12.5))')).toEqual(['3', '5']);
+    expect(find('(status:offen ODER betrag:(-112 ODER 12.5))')).toEqual(['1', '3', '5']);
+    expect(find('(datum:(2026-11-03 ODER 2026-12-05) ODER status:gebucht)')).toEqual(['1', '2', '3', '4']);
+    expect(find('(status:(offen ODER neu))')).toEqual(['1', '4', '5']);
+    expect(errorOf('(status:offen ODER -betrag:(1 ODER 2))')).toBe('„(“ passt an dieser Stelle nicht. Sieh in der Suchsyntax nach.');
+  });
 });
 
 describe('search without a field (P-2)', () => {
@@ -238,7 +246,16 @@ describe('error messages (CR-1, E-12 to E-14)', () => {
 
   it('names "ODER" and "OR" outside of parentheses', () => {
     expect(errorOf('status:offen ODER status:neu')).toBe('„ODER“ steht nur in einer Klammer. Schreib zum Beispiel ( … ODER … ).');
-    expect(errorOf('nord OR süd')).toBe('„OR“ steht nur in einer Klammer. Schreib zum Beispiel ( … OR … ).');
+    expect(errorOf('nord OR süd')).toBe('„OR“ steht nur in einer Klammer. Schreib zum Beispiel ( … ODER … ).');
+  });
+
+  it('names two conditions in parentheses without "ODER"', () => {
+    const message = 'In einer Klammer steht ODER zwischen den Bedingungen. Schreib zum Beispiel ( … ODER … ).';
+    expect(errorOf('(nord süd)')).toBe(message);
+    expect(errorOf('-(status:offen betrag>100)')).toBe(message);
+    expect(errorOf('(nord ODER süd "am platz")')).toBe(message);
+    expect(errorOf('status:(offen neu)')).toBe(message);
+    expect(errorOf('status:(offen ODER neu "x")')).toBe(message);
   });
 
   it('names a missing value', () => {
@@ -253,7 +270,7 @@ describe('error messages (CR-1, E-12 to E-14)', () => {
     expect(errorOf('empfänger>nord')).toBe('„>“ passt an dieser Stelle nicht. Sieh in der Suchsyntax nach.');
     expect(errorOf('(status:offen ODER (betrag>5))')).toBe('„(“ passt an dieser Stelle nicht. Sieh in der Suchsyntax nach.');
     expect(errorOf('()')).toBe('„)“ passt an dieser Stelle nicht. Sieh in der Suchsyntax nach.');
-    expect(errorOf('(nord süd)')).toBe('Die Suche passt nicht zur Suchsyntax. Sieh in der Suchsyntax nach.');
+    expect(errorOf('(nord ODER ODER süd)')).toBe('Die Suche passt nicht zur Suchsyntax. Sieh in der Suchsyntax nach.');
   });
 
   it('gives no error for a text without an error', () => {
@@ -265,20 +282,39 @@ describe('filter buttons read and write their clause (FL-9, P2)', () => {
   const status = fields[3];
   const category = fields[5];
 
-  it('reads the values of the clause of a field', () => {
-    expect(fieldValues('status:offen', fields, status)).toEqual(['offen']);
-    expect(fieldValues('nord STATUS:(Offen ODER "neu") betrag>5', fields, status)).toEqual(['offen', 'neu']);
-    expect(fieldValues('nord betrag>5', fields, status)).toEqual([]);
+  const marked = (text: string, options = ['Neu', 'Offen', 'Gebucht']) =>
+    options.filter((option) => fieldMatches(text, fields, status, option));
+
+  it('marks the options that the clause of the field finds', () => {
+    expect(marked('status:offen')).toEqual(['Offen']);
+    expect(marked('nord STATUS:(Offen ODER "neu") betrag>5')).toEqual(['Neu', 'Offen']);
+    expect(marked('status:e')).toEqual(['Neu', 'Offen', 'Gebucht']);
+    expect(marked('nord betrag>5')).toEqual([]);
   });
 
-  it('does not read a negated clause, a clause in parentheses or a clause with "="', () => {
-    expect(fieldValues('-status:offen', fields, status)).toEqual([]);
-    expect(fieldValues('(status:offen ODER betrag>5)', fields, status)).toEqual([]);
-    expect(fieldValues('status=offen', fields, status)).toEqual([]);
+  it('marks only the exact option for a clause with "="', () => {
+    expect(marked('status=offen', ['Offen', 'Nicht offen'])).toEqual(['Offen']);
+    expect(marked('status:offen', ['Offen', 'Nicht offen'])).toEqual(['Offen', 'Nicht offen']);
+    expect(marked('status=(offen ODER "nicht offen")', ['Offen', 'Nicht offen', 'Neu'])).toEqual(['Offen', 'Nicht offen']);
+  });
+
+  it('does not read a negated clause or a clause in parentheses', () => {
+    expect(marked('-status:offen')).toEqual([]);
+    expect(marked('(status:offen ODER betrag>5)')).toEqual([]);
   });
 
   it('reads the clause in a text with an error', () => {
-    expect(fieldValues('status:offen betrag>12x', fields, status)).toEqual(['offen']);
+    expect(marked('status:offen betrag>12x')).toEqual(['Offen']);
+  });
+
+  it('writes "=" if a value is a part of a different option, and then finds only the value', () => {
+    const options = ['Energie', 'Haus', 'Haus und Garten'];
+    expect(setFieldValues('nord', fields, category, ['Haus'], options)).toBe('nord kategorie=haus');
+    expect(setFieldValues('', fields, category, ['Haus', 'Energie'], options)).toBe('kategorie=(haus ODER energie)');
+    expect(setFieldValues('', fields, category, ['Energie'], options)).toBe('kategorie:energie');
+    expect(setFieldValues('kategorie=haus nord', fields, category, ['Haus und Garten'], options)).toBe('kategorie:"haus und garten" nord');
+    expect(find('kategorie=(haus ODER energie)')).toEqual(['3']);
+    expect(find('kategorie:haus')).toEqual(['5']);
   });
 
   it('adds the clause at the end', () => {
@@ -309,6 +345,7 @@ describe('filter buttons read and write their clause (FL-9, P2)', () => {
     const text = setFieldValues('', fields, category, ['Haus und Garten', 'Energie']);
     expect(text).toBe('kategorie:("haus und garten" ODER energie)');
     expect(find(text)).toEqual(['3', '5']);
-    expect(fieldValues(text, fields, category)).toEqual(['haus und garten', 'energie']);
+    expect(fieldMatches(text, fields, category, 'Haus und Garten')).toBe(true);
+    expect(fieldMatches(text, fields, category, 'Gehalt')).toBe(false);
   });
 });

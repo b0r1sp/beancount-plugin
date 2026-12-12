@@ -151,7 +151,9 @@ const messages = {
     `${quote(value)} ist kein Datum. Gib ein Datum ein, zum Beispiel ${field}>=2026-01-01.`,
   openQuote: () => 'Ein Anführungszeichen ist nicht geschlossen. Setz am Ende des Textes ein zweites Anführungszeichen.',
   openParenthesis: () => 'Eine Klammer ist nicht geschlossen. Ergänze die fehlende Klammer.',
-  orOutside: (keyword: string) => `${quote(keyword)} steht nur in einer Klammer. Schreib zum Beispiel ( … ${keyword} … ).`,
+  // The example always shows the German keyword (H-29).
+  orOutside: (keyword: string) => `${quote(keyword)} steht nur in einer Klammer. Schreib zum Beispiel ( … ODER … ).`,
+  orMissing: () => 'In einer Klammer steht ODER zwischen den Bedingungen. Schreib zum Beispiel ( … ODER … ).',
   missingValue: (typed: string) => `Nach ${quote(typed)} fehlt ein Wert. Gib einen Wert ein oder lösch ${quote(typed)}.`,
   unexpected: (sign: string) => `${quote(sign)} passt an dieser Stelle nicht. Sieh in der Suchsyntax nach.`,
   other: () => 'Die Suche passt nicht zur Suchsyntax. Sieh in der Suchsyntax nach.',
@@ -213,6 +215,13 @@ export function scanQuery<T>(text: string, fields: Array<QueryField<T>>): { toke
   /** Reads the values of `feld:(a ODER b)` from the parenthesis at `i`. */
   const readValueGroup = (): string[] => {
     const values: string[] = [];
+    // True after a value: the next word must be "ODER".
+    let afterValue = false;
+    const addValue = (value: string) => {
+      if (afterValue) fail(messages.orMissing());
+      values.push(value);
+      afterValue = true;
+    };
     i += 1;
     for (;;) {
       while (isSpace(i)) i += 1;
@@ -228,10 +237,11 @@ export function scanQuery<T>(text: string, fields: Array<QueryField<T>>): { toke
         fail(messages.unexpected('('));
         i += 1;
       } else if (text[i] === '"') {
-        values.push(readPhrase());
+        addValue(readPhrase());
       } else {
         const word = readWord();
-        if (!OR_KEYWORDS.includes(word)) values.push(word);
+        if (OR_KEYWORDS.includes(word)) afterValue = false;
+        else addValue(word);
       }
     }
   };
@@ -295,6 +305,8 @@ export function scanQuery<T>(text: string, fields: Array<QueryField<T>>): { toke
         };
         const message = clauseError(token, fields);
         if (message) fail(message);
+        // "Not one of these numbers" has no form inside a group of the grammar.
+        else if (isGroup && negated && depth > 0 && token.field?.kind !== 'string') fail(messages.unexpected('('));
         tokens.push(token);
       } else if (/^[:=<>]/.test(word)) {
         fail(messages.unexpected(word[0]));
@@ -305,6 +317,13 @@ export function scanQuery<T>(text: string, fields: Array<QueryField<T>>): { toke
     }
   }
   if (depth > 0) fail(messages.openParenthesis());
+  // The grammar reads only "ODER" between the conditions of a group.
+  let inGroup = false;
+  tokens.forEach((token, index) => {
+    if (token.type === 'open') inGroup = true;
+    else if (token.type === 'close') inGroup = false;
+    else if (inGroup && token.type !== 'or' && ['term', 'clause'].includes(tokens[index - 1].type)) fail(messages.orMissing());
+  });
   return { tokens, error };
 }
 
@@ -345,8 +364,12 @@ function toEuiSyntax<T>(tokens: Array<QueryToken<T>>): string {
         const values = token.values.map((value) => (kind === 'number' ? value : kind === 'date' ? `'${value}'` : phrase(value)));
         if (!token.isGroup) out += `${minus}${key}${token.operator}${values[0]}`;
         else if (kind === 'string') out += `${minus}${key}${token.operator}(${values.join(' OR ')})`;
-        // The grammar reads the form "feld:(a OR b)" only for text. For a number or a date: one clause for each value.
-        else out += `${minus}(${values.map((value) => `${key}${token.operator}${value}`).join(' OR ')}${kind === 'number' ? NO_ITEM : ''})`;
+        // The grammar reads the form "feld:(a OR b)" only for text. For a number or a date: one
+        // clause for each value, in an own group or as alternatives of the group around it.
+        else {
+          const clauses = values.map((value) => `${key}${token.operator}${value}`).join(' OR ');
+          out += token.depth > 0 ? clauses : `${minus}(${clauses}${kind === 'number' ? NO_ITEM : ''})`;
+        }
         break;
       }
     }
@@ -369,7 +392,13 @@ export function parseQuery<T>(text: string, fields: Array<QueryField<T>>): Query
   if (error) return { ok: false, message: error, tokens };
   const schema = { strict: true, fields: Object.fromEntries(fields.map((field) => [field.key, { type: field.kind }])) };
   try {
-    return { ok: true, query: Query.parse(toEuiSyntax(tokens), { schema }), tokens };
+    const query = Query.parse(toEuiSyntax(tokens), { schema });
+    // Query.parse accepts a group inside a group, but Query.execute throws for it.
+    const hasNestedGroup = query.ast.clauses.some(
+      (clause) => clause.type === 'group' && clause.value.some((inner) => inner.type === 'group'),
+    );
+    if (hasNestedGroup) return { ok: false, message: messages.other(), tokens };
+    return { ok: true, query, tokens };
   } catch (caught) {
     return { ok: false, message: grammarError(caught instanceof Error ? caught.message : String(caught)), tokens };
   }
@@ -402,18 +431,32 @@ export function executeQuery<T>(
 
 // ---- Filter buttons: a button reads and writes the clause of its field (FL-9, spec #81 P2) ----
 
-/** The clauses that a filter button owns: `feld:wert` outside of parentheses, without a minus. */
+/**
+ * The clauses that a filter button owns: `feld:wert` and `feld=wert` outside of parentheses,
+ * without a minus.
+ */
 function filterClauses<T>(tokens: Array<QueryToken<T>>, field: QueryField<T>) {
   return tokens.filter(
     (token): token is Extract<QueryToken<T>, { type: 'clause' }> =>
-      token.type === 'clause' && token.field === field && token.operator === ':' && !token.negated && token.depth === 0,
+      token.type === 'clause' &&
+      token.field === field &&
+      (token.operator === ':' || token.operator === '=') &&
+      !token.negated &&
+      token.depth === 0,
   );
 }
 
-/** The values of the clause of a filter button, in lowercase. */
-export function fieldValues<T>(text: string, fields: Array<QueryField<T>>, field: QueryField<T>): string[] {
+/**
+ * True if the clauses of a filter button find an item with this text of the option. The answer is
+ * the answer of the search: `feld:wert` finds a text that contains the value, `feld=wert` the
+ * exact text. So the marked options are the options that the table shows.
+ */
+export function fieldMatches<T>(text: string, fields: Array<QueryField<T>>, field: QueryField<T>, option: string): boolean {
   const { tokens } = scanQuery(text, fields);
-  return filterClauses(tokens, field).flatMap((clause) => clause.values.map(lower));
+  const wanted = lower(option);
+  return filterClauses(tokens, field).some((clause) =>
+    clause.values.some((value) => (clause.operator === '=' ? wanted === lower(value) : wanted.includes(lower(value)))),
+  );
 }
 
 /** A value as the filter button writes it: lowercase, in quotes if it has a space or a sign of the syntax. */
@@ -425,13 +468,24 @@ function writeValue(value: string): string {
 /**
  * Changes only the clause of one field in the text: `status:offen`, `status:(offen ODER neu)`, or
  * no clause for no value. The other text stays as the end user typed it (spec #81, review R3).
+ * `options` are the texts of all options of the filter. If a value is a part of a different
+ * option ("Auto" and "Autoversicherung"), the clause uses "=", so that it finds only the value.
  */
-export function setFieldValues<T>(text: string, fields: Array<QueryField<T>>, field: QueryField<T>, values: string[]): string {
+export function setFieldValues<T>(
+  text: string,
+  fields: Array<QueryField<T>>,
+  field: QueryField<T>,
+  values: string[],
+  options: string[] = values,
+): string {
   const { tokens } = scanQuery(text, fields);
   const clauses = filterClauses(tokens, field);
   const name = clauses[0]?.name ?? field.name;
   const written = values.map(writeValue);
-  const clause = written.length === 0 ? '' : written.length === 1 ? `${name}:${written[0]}` : `${name}:(${written.join(' ODER ')})`;
+  const isPartOfOther = values.some((value) => options.some((option) => lower(option) !== lower(value) && lower(option).includes(lower(value))));
+  const operator = isPartOfOther ? '=' : ':';
+  const clause =
+    written.length === 0 ? '' : written.length === 1 ? `${name}${operator}${written[0]}` : `${name}${operator}(${written.join(' ODER ')})`;
   if (clauses.length === 0) {
     const before = text.trimEnd();
     return clause === '' ? text : before === '' ? clause : `${before} ${clause}`;

@@ -65,7 +65,7 @@ import {
 import { formatCount, formatCountRange } from '../format';
 import { toEuiColumn, type ItemLink } from './columns';
 import { PAGE_SIZE_OPTIONS, loadPageSize, savePageSize } from './pageSize';
-import { executeQuery, fieldValues, parseQuery, queryFields, setFieldValues, type ParsedQuery } from './querySyntax';
+import { executeQuery, fieldMatches, parseQuery, queryFields, setFieldValues, type ParsedQuery } from './querySyntax';
 import type { ActionResult, Confirmation, ListConfig, ListFilter } from './types';
 import { useResultToast } from './useResultToast';
 import type { EuiIconType } from '@elastic/eui/src/components/icon/icon';
@@ -181,6 +181,8 @@ export function ListTable<T extends object>({
       setQueryError(null);
       return undefined;
     }
+    // A message that shows already follows the text at once, so that it names no old text (E-8).
+    setQueryError((shown) => (shown === null ? shown : parseError));
     const timer = window.setTimeout(() => setQueryError(parseError), QUERY_ERROR_DELAY_MS);
     return () => window.clearTimeout(timer);
   }, [parseError]);
@@ -409,9 +411,7 @@ export function ListTable<T extends object>({
               const values = filterValues(config, filter, items);
               // A typed clause marks the button; a click writes the clause (FL-9).
               const field = fields.find((candidate) => candidate.field === filter.field);
-              const typed = field ? fieldValues(search, fields, field) : [];
-              const queryValue = (label: string) => label.toLocaleLowerCase('de');
-              const active = values.filter(({ label }) => typed.includes(queryValue(label)));
+              const active = field ? values.filter(({ label }) => fieldMatches(search, fields, field, label)) : [];
               const options: EuiSelectableOption[] = values.map(({ value, label }) => ({
                 key: value,
                 label,
@@ -445,8 +445,9 @@ export function ListTable<T extends object>({
                     options={options}
                     onChange={(next) => {
                       if (!field) return;
-                      const checked = next.filter((option) => option.checked === 'on').map((option) => queryValue(option.label));
-                      changeSearch(setFieldValues(search, fields, field, checked));
+                      const checked = next.filter((option) => option.checked === 'on').map((option) => option.label);
+                      const labels = values.map((option) => option.label);
+                      changeSearch(setFieldValues(search, fields, field, checked, labels));
                     }}
                   >
                     {(list, search) => (
