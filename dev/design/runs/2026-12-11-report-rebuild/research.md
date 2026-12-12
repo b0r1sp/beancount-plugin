@@ -47,6 +47,45 @@ commit `8e536b0`), `plugin/ui` on `main` (commit `ed67cbf`, spec #41), the patte
 | Real data | Prototype: `tools/export_report_ui.py`, `local.json`. `main`: no export; PR #62 added `create_demo_book`. | adapt | Write the export again on `main` with tests (see plan Q8). `local.json` stays ignored by git. |
 | Kitchen sink | Prototype: `KitchenSink.tsx`. `plugin/ui`: the catalog page. | do not rebuild | The catalog of `plugin/ui` replaces it. |
 
+## Model of TimeChart (screenshot of the developer, 2026-12-12)
+
+The developer gave a screenshot of the Kibana alert page "Avg latency is 557 ms in the last 5
+mins" as the model of `TimeChart` (Q3a). It is the source of REF-E5. The image is not in the
+repository. It shows four chart panels of one system (D-1, D-1a):
+
+| Panel | Width | Content |
+| --- | --- | --- |
+| Latency | full | One line over time. A red band from the threshold to the top of the axis, starting at the alert. A vertical red marker line with a warning icon on top. A thin threshold line. A small time range bar under the plot. |
+| Throughput | half | Two lines: the value and its average, in two colors. |
+| Error rate | half | One line on a log axis and a flat threshold line in a second color. |
+| Alerts history | full | Subtitle "Last 30 days". Two metrics above the chart: "28 Alerts triggered" (red), "45 minutes Avg time to recover". Two lines, a band above the threshold, many marker lines with a warning icon; a marker for many alerts shows a count badge ("8", "2"). |
+
+Parts that each panel shares:
+
+- Panel header: title in bold at the upper left; a link with an arrow at the upper right
+  ("View in APM", "View errors", "View alerts").
+- Value axis with short numbers ("3,000 ms", "1,500 ms", "0 ms"); time axis with times or dates.
+- Axis caption under the time axis: "@timestamp per 30 seconds".
+- Legend under the chart: a colored dot and the series name, also for one series.
+
+Decision for `TimeChart`: one panel component with a header (title, optional subtitle, optional
+link at the right, D-6a), the plot, an optional explanation line and an optional legend. A
+configuration sets the series (line, dashed line, bars; value or average), the bands (above or
+below a threshold, from a date), reference lines, and markers (icon, label, optional count).
+The two metrics above the history chart are not part of `TimeChart`; a page puts them in its
+own panel (B-6, BU-5).
+
+Differences from the standard (the standard decides, CR rules):
+
+| Screenshot | Rule | `TimeChart` |
+| --- | --- | --- |
+| Short titles: "Latency", "Throughput" | D-7: measure, unit, period, split | Full title: "Ausgaben 2026 je Monat in €: Budget und Ist". |
+| Axis caption "@timestamp per 30 seconds" | D-7, D-9a: the title tells the interval; no data-source names | No axis caption; the interval is in the title. |
+| Legend for one series ("Average latency") | D-17: legend only for more than one series | Legend only from 2 series. |
+| Band and marker in red only | D-36, CR-4: a text label for each band and marker | Label at the marker, explanation line under the chart. |
+| English, "3,000 ms" | CR-1, F-1, F-5 | German, "3 Tsd. €" or whole euros through `format.ts`. |
+| Count badge on a marker in red | CR-4, HS-9 | Count as text in the marker label, the badge color from HS-9. |
+
 ## New references
 
-None. The EUI pages are in the plan, section 10.
+None. The EUI pages are in the plan, section 10. The screenshot adds detail to REF-E5.

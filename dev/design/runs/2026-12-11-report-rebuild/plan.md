@@ -1,6 +1,6 @@
 # Plan: Rebuild the report UI prototype from the components of plugin/ui
 
-Status: grilling (step 5), round 2. Section 9 holds the decisions. Open: the screenshot for `TimeChart`, the slices (section 11).
+Status: grilling (step 5), round 2. Section 9 holds the decisions. Open: the slices (section 11) and the decision about a new prototype (section 8). The model of `TimeChart` is in `research.md`.
 
 ## 1. Goal
 
@@ -140,7 +140,7 @@ The terms "Budget" or "Plan", "Empfänger" or "Zahlungspartner" depend on Q1.
 | R2 | How to remove the name of the private project from the prototype branch? | Commit `8e536b0` now; delete the branch after the merge of the rebuild. | — |
 | Q1 | Which target group sets the words? | "Private": Haushaltsbuch, Budget, Kategorie, Empfänger, Ausgaben, Einnahmen. | glossary, V-11 |
 | Q2 | How do the report and the catalog share `plugin/ui`? | `index.html` is the app "Haushaltsbuch" with the side menu (Übersicht › Bericht; Buch › Buchungen, Regeln). The catalog moves to `katalog.html` and stays as it is. | PT-11, PG-2 |
-| Q3a | Is there a basic chart component? | No: `Sparkline` and `ThresholdChart` each build their own chart. Build a base component `TimeChart` with one configuration object (series, bands, reference lines, markers, explanation line; theme and accessible text set once). New pattern PT-12. The developer gives a screenshot as the model of `TimeChart`. | D-1, D-1a, D-2, D-31, D-33 |
+| Q3a | Is there a basic chart component? | No: `Sparkline` and `ThresholdChart` each build their own chart. Build a base component `TimeChart` with one configuration object (series, bands, reference lines, markers, explanation line; theme and accessible text set once). New pattern PT-12. Model: the screenshot of the Kibana alert page (REF-E5), described in `research.md`, section "Model of TimeChart". | D-1, D-1a, D-2, D-31, D-33 |
 | Q3b | How is the year grid built? | New reusable component `MonthGrid` on a custom `EuiTable` (new pattern PT-13), with a catalog page. Not `EuiDataGrid`: it cuts amounts and has no group rows. | PG-4 to PG-8 |
 | Q4 | How does the balance forecast get a band under the limit, a forecast series and a "today" marker? | The developer selected "extend `ThresholdChart`". With Q3a, `ThresholdChart` becomes a configuration of `TimeChart`, and `TimeChart` gets the band side "above" or "below", a dashed forecast series and a "today" marker. | PT-9, D-36 |
 | Q5 | What opens from a row of "Abweichungen"? | `DetailFlyout` (PT-8): budget, actual, deviation, note or "Notiz fehlt", the transactions of the month. Its link "Verlauf ansehen" opens `EventDetailPage` (PT-9) with the cumulative chart of the month. | PT-8, PT-9 |
@@ -167,7 +167,7 @@ Paths are under `https://eui.elastic.co/docs/`. Read 2026-12-11.
 
 | Ticket | Visible result | Blocked by |
 | --- | --- | --- |
-| T1 | `TimeChart` (PT-12) with a catalog page `#zeitverlauf`; `ThresholdChart` is a configuration of it, `#ereignis` looks the same. Copies the ADR to `dev/adr/`. | screenshot of the developer |
+| T1 | `TimeChart` (PT-12) with a catalog page `#zeitverlauf` that shows the four panels of the model in German, with demo data. `ThresholdChart` is a configuration of it; `#ereignis` looks the same. Copies the ADR to `dev/adr/`. | — |
 | T2 | App "Haushaltsbuch" on `index.html`, catalog on `katalog.html`. Demo household and report model. Page "Bericht 2026" with the tabs "Ausgaben" and "Einnahmen" and the chart "Budget und Ist je Monat". | T1 |
 | T3 | `MonthGrid` (PT-13) with a catalog page, in the tabs "Ausgaben" and "Einnahmen" with the modes "Ist", "Budget", "Abweichung". | T2 |
 | T4 | Tab "Abweichungen": `ListTable`, `DetailFlyout`, link "Verlauf ansehen" to `EventDetailPage`. | T2 |
