@@ -24,6 +24,8 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ### Changed
 
+- The [quick start](quick-start/claude-desktop.md) needs no terminal: Claude installs uv and git
+  from the **Code** tab. The commands to install them yourself are in a closed block.
 - The documentation for end users moved to `docs/`. The [index](README.md) links to each page.
 - The [README of the repository](https://github.com/b0r1sp/beancount-plugin#readme) is a landing
   page with a section for users and a section for developers.
