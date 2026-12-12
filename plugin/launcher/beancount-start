@@ -56,7 +56,7 @@ download() {
   tmp=$(mktemp -d "$data/uv/.tmp-$UV_VERSION-XXXXXX")
   trap 'rm -rf "$tmp"' EXIT
   started=$(date +%s)
-  curl --proto '=https' --tlsv1.2 -fsSL -o "$tmp/$asset" "$url" \
+  curl --proto '=https' --tlsv1.2 --connect-timeout 20 --max-time 600 -fsSL -o "$tmp/$asset" "$url" \
     || fail "download failed for $url. Check the internet connection."
   log "Downloaded $(wc -c < "$tmp/$asset" | tr -d ' ') bytes in $(( $(date +%s) - started )) s."
   actual=$(sha256 "$tmp/$asset")
@@ -66,10 +66,13 @@ download() {
   mkdir -p "$tmp/bin"
   mv "$tmp/${asset%.tar.gz}/uv" "$tmp/${asset%.tar.gz}/uvx" "$tmp/bin/"
   rm -rf "$tmp/$asset" "$tmp/${asset%.tar.gz}"
-  if ! mv "$tmp" "$uv_dir" 2>/dev/null; then
-    # A second start downloaded at the same time. Keep its folder, remove ours.
-    [ -x "$local_uv" ] || fail "could not move uv into $uv_dir."
+  # mv moves a folder INTO an existing folder. So check first: a second start can have
+  # downloaded at the same time. Then keep its folder and remove ours.
+  if [ -d "$uv_dir" ]; then
+    [ -x "$local_uv" ] || fail "$uv_dir exists without uv. Remove the folder and start again."
     rm -rf "$tmp"
+  elif ! mv "$tmp" "$uv_dir"; then
+    fail "could not move uv into $uv_dir."
   fi
   trap - EXIT
   log "uv $UV_VERSION is in $uv_dir."

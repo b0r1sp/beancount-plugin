@@ -132,7 +132,8 @@ func download(uvDir string) string {
 	logf("uv %s not found. Download %s", uvVersion, url)
 
 	started := time.Now()
-	resp, err := http.Get(url)
+	client := &http.Client{Timeout: 10 * time.Minute}
+	resp, err := client.Get(url)
 	if err != nil {
 		fail("download failed: %v. Check the internet connection.", err)
 	}
@@ -168,6 +169,10 @@ func download(uvDir string) string {
 	if err := unpack(name, data, bin); err != nil {
 		os.RemoveAll(tmp)
 		fail("could not unpack %s: %v", name, err)
+	}
+	if _, err := os.Stat(filepath.Join(bin, exeName())); err != nil {
+		os.RemoveAll(tmp)
+		fail("%s is not in %s.", exeName(), name)
 	}
 	local := filepath.Join(uvDir, "bin", exeName())
 	if err := os.Rename(tmp, uvDir); err != nil {
